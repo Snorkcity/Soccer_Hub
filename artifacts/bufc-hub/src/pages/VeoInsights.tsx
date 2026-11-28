@@ -37,6 +37,7 @@ import {
   type VeoDirectionReview,
   type HubMatchOption,
   type VeoScoreMismatch,
+  type VeoRecordingType,
   useGetClubs,
   getGetClubsQueryKey,
 } from "@workspace/api-client-react";
@@ -58,6 +59,7 @@ import { SectionGroup } from "@/components/SectionGroup";
 import { useActiveLeague } from "@/contexts/LeagueContext";
 import { VeoSeasonPlayers } from "@/components/veo/VeoSeasonPlayers";
 import { VeoMatchPlayers } from "@/components/veo/VeoMatchPlayers";
+import { VeoRecordingTypeControl, RECORDING_TYPE_LABELS } from "@/components/veo/VeoRecordingTypeControl";
 import { VeoRecordingDiscovery } from "@/components/veo/VeoRecordingDiscovery";
 import { useAssistant } from "@/contexts/AssistantContext";
 import {
@@ -398,6 +400,7 @@ export default function VeoInsights() {
   const [view, setView] = useState<"season" | "match">("season");
   const [subView, setSubView] = useState<"team" | "players">("team");
   const [linkFocusRequest, setLinkFocusRequest] = useState(0);
+  const [seasonRecordingType, setSeasonRecordingType] = useState<VeoRecordingType | "all">("all");
 
   const listParams = { leagueId: activeLeagueId ?? 0 };
   const { data: listData, isLoading: listLoading } = useListVeoMatches(listParams, {
@@ -455,7 +458,12 @@ export default function VeoInsights() {
     view,
   ]);
 
-  const seasonParams = { leagueId: activeLeagueId ?? 0 };
+  const seasonParams = {
+    leagueId: activeLeagueId ?? 0,
+    ...(seasonRecordingType !== "all" ? { recordingType: seasonRecordingType } : {}),
+  };
+  // Match view passing must stay unfiltered by recording type.
+  const matchPassingParams = { leagueId: activeLeagueId ?? 0 };
   const { data: seasonData, isLoading: seasonLoading } = useGetVeoSeason(seasonParams, {
     query: {
       enabled: view === "season" && activeLeagueId != null,
@@ -474,7 +482,7 @@ export default function VeoInsights() {
   // trend charts AND the match view (looked up by veo row id).
   const { data: seasonPassingData, isLoading: seasonPassingLoading } = useGetVeoSeasonPassing(seasonParams, {
     query: {
-      enabled: activeLeagueId != null,
+      enabled: view === "season" && activeLeagueId != null,
       queryKey: getGetVeoSeasonPassingQueryKey(seasonParams),
     },
   });
@@ -484,10 +492,16 @@ export default function VeoInsights() {
       queryKey: getGetVeoGoalSequencesQueryKey(seasonParams),
     },
   });
-  const { data: goalReviewsData } = useGetVeoGoalSequenceReviews(seasonParams, {
-    query: { enabled: view === "season" && activeLeagueId != null, queryKey: getGetVeoGoalSequenceReviewsQueryKey(seasonParams) },
+  const { data: goalReviewsData } = useGetVeoGoalSequenceReviews(matchPassingParams, {
+    query: { enabled: view === "season" && activeLeagueId != null, queryKey: getGetVeoGoalSequenceReviewsQueryKey(matchPassingParams) },
   });
-  const analyticsEnabled = seasonPassingData?.analyticsEnabled ?? true;
+  const { data: matchPassingData, isLoading: matchPassingLoading } = useGetVeoSeasonPassing(matchPassingParams, {
+    query: {
+      enabled: view === "match" && activeLeagueId != null,
+      queryKey: getGetVeoSeasonPassingQueryKey(matchPassingParams),
+    },
+  });
+  const analyticsEnabled = (view === "match" ? matchPassingData?.analyticsEnabled : seasonPassingData?.analyticsEnabled) ?? true;
 
   const syncMut = useVeoSync();
   async function runSync() {
@@ -626,7 +640,7 @@ export default function VeoInsights() {
                   {synced.map((m) => (
                     <SelectItem key={m.id} value={String(m.id)}>
                       <span className="flex items-center gap-1.5">
-                        {m.matchCode ? `${m.matchCode} · ` : "Unlinked Veo recording · "}{opponentOf(m)}{fmtDate(m.startsAt) ? ` · ${fmtDate(m.startsAt)}` : ""}
+                        {m.matchCode ? `${m.matchCode} · ` : m.recordingType === "friendly" || m.recordingType === "training_game" ? `${RECORDING_TYPE_LABELS[m.recordingType]} · ` : "Unlinked Veo recording · "}{opponentOf(m)}{fmtDate(m.startsAt) ? ` · ${fmtDate(m.startsAt)}` : ""}
                         {m.pendingAnalytics && (
                           <span className="inline-flex items-center gap-0.5 rounded text-[10px] font-medium px-1 py-0.5 bg-amber-500/15 text-amber-600 dark:text-amber-400 shrink-0">
                             <Clock className="h-2.5 w-2.5" />
@@ -639,9 +653,32 @@ export default function VeoInsights() {
                 </SelectContent>
               </Select>
             )}
+            {view === "season" && (
+              <Select value={seasonRecordingType} onValueChange={(v) => setSeasonRecordingType(v as VeoRecordingType | "all")}>
+                <SelectTrigger className="ml-auto w-full bg-background sm:w-[210px]" data-testid="select-season-recording-type"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All recordings</SelectItem>
+                  <SelectItem value="competitive">Competitive matches</SelectItem>
+                  <SelectItem value="friendly">Friendlies</SelectItem>
+                  <SelectItem value="training_game">Training games</SelectItem>
+                  <SelectItem value="unclassified">Unclassified</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
           </div>
 
-          {view === "match" && currentSummary && !currentSummary.matchCode && (
+          {view === "match" && currentId != null && (
+            <VeoRecordingTypeControl key={`${activeLeagueId}-${currentId}`} leagueId={activeLeagueId!} veoId={currentId} year={activeSeason?.year} />
+          )}
+
+          {view === "match" && currentSummary && !currentSummary.matchCode && (currentSummary.recordingType === "friendly" || currentSummary.recordingType === "training_game") && (
+            <div className="rounded-md border border-border/60 bg-muted/30 p-3 text-sm text-muted-foreground" data-testid="text-standalone-recording">
+              <span className="font-medium text-foreground">Standalone {currentSummary.recordingType === "friendly" ? "friendly" : "training game"} recording.</span>{" "}
+              No official fixture is needed. Veo stats show here for review and stay out of official stats and the ladder.
+            </div>
+          )}
+
+          {view === "match" && currentSummary && !currentSummary.matchCode && currentSummary.recordingType !== "friendly" && currentSummary.recordingType !== "training_game" && (
             <div className="flex flex-col gap-2 rounded-md border border-amber-500/30 bg-amber-500/5 p-3 text-sm sm:flex-row sm:items-center">
               <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
               <div className="min-w-0 flex-1">
@@ -677,7 +714,7 @@ export default function VeoInsights() {
                 />
               )
             ) : (
-              <VeoSeasonPlayers key={`${activeLeagueId}-${activeSeason?.year}`} leagueId={activeLeagueId!} year={activeSeason?.year} />
+              <VeoSeasonPlayers key={`${activeLeagueId}-${activeSeason?.year}`} leagueId={activeLeagueId!} year={activeSeason?.year} recordingType={seasonRecordingType === "all" ? undefined : seasonRecordingType} />
             )
           ) : matchLoading || !match ? (
             <Card><CardContent className="py-16 text-center text-muted-foreground">Loading match…</CardContent></Card>
@@ -690,15 +727,15 @@ export default function VeoInsights() {
               <MatchView
                 match={match}
                 events={events}
-                passing={seasonPassingData?.matches.find((p) => p.id === currentId) ?? null}
-                passingLoading={seasonPassingLoading}
+                passing={matchPassingData?.matches.find((p) => p.id === currentId) ?? null}
+                passingLoading={matchPassingLoading}
                 analyticsEnabled={analyticsEnabled}
                 timing={matchTiming}
               />
             )
           ) : (
             currentId != null ? (
-              <VeoMatchPlayers leagueId={activeLeagueId!} veoId={currentId} />
+              <VeoMatchPlayers key={`${activeLeagueId}-${currentId}`} leagueId={activeLeagueId!} veoId={currentId} year={activeSeason?.year} />
             ) : (
               <Card><CardContent className="py-16 text-center text-muted-foreground">No match selected.</CardContent></Card>
             )

@@ -5756,6 +5756,7 @@ export const ListVeoMatchesQueryParams = zod.object({
 
 export const ListVeoMatchesResponse = zod.object({
   "matches": zod.array(zod.object({
+  "recordingType": zod.enum(['competitive', 'friendly', 'training_game', 'unclassified']).optional(),
   "id": zod.number(),
   "veoMatchId": zod.string(),
   "title": zod.string().nullish(),
@@ -5780,6 +5781,7 @@ export const ListVeoMatchesResponse = zod.object({
  * @summary Season-wide per-match Veo event counts (for/against by event type)
  */
 export const GetVeoSeasonQueryParams = zod.object({
+  "recordingType": zod.enum(['competitive', 'friendly', 'training_game', 'unclassified']).optional(),
   "leagueId": zod.coerce.number()
 })
 
@@ -5819,6 +5821,7 @@ export const GetVeoSeasonResponse = zod.object({
  * @summary Season-wide shot locations and minutes across every synced match
  */
 export const GetVeoSeasonShotsQueryParams = zod.object({
+  "recordingType": zod.enum(['competitive', 'friendly', 'training_game', 'unclassified']).optional(),
   "leagueId": zod.coerce.number()
 })
 
@@ -5847,6 +5850,7 @@ export const GetVeoSeasonShotsResponse = zod.object({
  * @summary Season-wide per-match possession & passing summaries from Veo RAS analytics
  */
 export const GetVeoSeasonPassingQueryParams = zod.object({
+  "recordingType": zod.enum(['competitive', 'friendly', 'training_game', 'unclassified']).optional(),
   "leagueId": zod.coerce.number()
 })
 
@@ -5903,6 +5907,7 @@ export const GetVeoSeasonPassingResponse = zod.object({
  * @summary Veo-detected goal action sequences (complete Analytics 2 feeds only)
  */
 export const GetVeoGoalSequencesQueryParams = zod.object({
+  "recordingType": zod.enum(['competitive', 'friendly', 'training_game', 'unclassified']).optional(),
   "leagueId": zod.coerce.number(),
   "matchId": zod.coerce.string().optional().describe('Hub text match id; limits results for Data Entry')
 })
@@ -6348,10 +6353,61 @@ export const VeoRemoveMatchResponse = zod.object({
 })
 
 
+export const GetVeoRecordingSettingsQueryParams = zod.object({
+  "leagueId": zod.coerce.number(),
+  "veoId": zod.coerce.number(),
+  "year": zod.coerce.string().optional()
+})
+
+export const GetVeoRecordingSettingsResponse = zod.object({
+  "recordingType": zod.enum(['competitive', 'friendly', 'training_game', 'unclassified']),
+  "campaignYear": zod.string().nullable(),
+  "canEdit": zod.boolean(),
+  "focusClub": zod.string(),
+  "linked": zod.boolean(),
+  "assignments": zod.array(zod.object({
+  "identityKey": zod.string(),
+  "rosterPlayerId": zod.number(),
+  "playerName": zod.string()
+})),
+  "roster": zod.array(zod.object({
+  "id": zod.number(),
+  "playerName": zod.string(),
+  "squad": zod.string()
+}))
+})
+
+
+
+
+export const updateVeoRecordingSettingsBodyYearRegExp = new RegExp('^\\d{4}$');
+export const updateVeoRecordingSettingsBodyIdentityKeyMax = 500;
+
+
+
+
+export const UpdateVeoRecordingSettingsBody = zod.object({
+  "leagueId": zod.number().min(1),
+  "veoId": zod.number().min(1),
+  "year": zod.string().regex(updateVeoRecordingSettingsBodyYearRegExp).optional(),
+  "recordingType": zod.enum(['competitive', 'friendly', 'training_game', 'unclassified']).optional(),
+  "identityKey": zod.string().min(1).max(updateVeoRecordingSettingsBodyIdentityKeyMax).optional(),
+  "rosterPlayerId": zod.number().min(1).nullish()
+})
+
+export const UpdateVeoRecordingSettingsResponse = zod.object({
+  "ok": zod.boolean()
+})
+
+
 /**
  * @summary Analytics 2 player metrics for one Veo match (camera-derived, not GPS)
  */
+export const getVeoPlayerMatchQueryYearRegExp = new RegExp('^\\d{4}$');
+
+
 export const GetVeoPlayerMatchQueryParams = zod.object({
+  "year": zod.coerce.string().regex(getVeoPlayerMatchQueryYearRegExp).optional(),
   "leagueId": zod.coerce.number(),
   "veoId": zod.coerce.number().describe('veo_matches.id (DB row id, not Veo UUID)')
 })
@@ -6366,6 +6422,7 @@ export const GetVeoPlayerMatchResponse = zod.object({
   "players": zod.array(zod.object({
   "identityKey": zod.string(),
   "identity": zod.object({
+  "rosterPlayerId": zod.number().nullish(),
   "veoPlayerId": zod.string().nullish(),
   "jerseyNumber": zod.number().nullish(),
   "veoPlayerName": zod.string().nullish(),
@@ -6449,6 +6506,7 @@ export const getVeoPlayerSeasonQueryYearRegExp = new RegExp('^\\d{4}$');
 
 
 export const GetVeoPlayerSeasonQueryParams = zod.object({
+  "recordingType": zod.enum(['competitive', 'friendly', 'training_game', 'unclassified']).optional(),
   "leagueId": zod.coerce.number(),
   "year": zod.coerce.string().regex(getVeoPlayerSeasonQueryYearRegExp).optional()
 })
@@ -6460,6 +6518,7 @@ export const GetVeoPlayerSeasonResponse = zod.object({
   "players": zod.array(zod.object({
   "identityKey": zod.string(),
   "identity": zod.object({
+  "rosterPlayerId": zod.number().nullish(),
   "veoPlayerId": zod.string().nullish(),
   "jerseyNumber": zod.number().nullish(),
   "veoPlayerName": zod.string().nullish(),

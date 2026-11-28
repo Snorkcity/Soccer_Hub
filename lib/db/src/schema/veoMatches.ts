@@ -23,6 +23,11 @@ export const veoMatchesTable = pgTable(
     confirmedSource: jsonb("confirmed_source").$type<{
       clubSlug: string; teamSlug: string; teamId: string; campaignYear: string;
     }>(),
+    recordingType: text("recording_type").$type<"competitive" | "friendly" | "training_game" | "unclassified">(),
+    // Coach edits remain separate from Veo source payloads and survive refresh.
+    playerAssignments: jsonb("player_assignments").$type<Record<string, {
+      rosterPlayerId: number; playerName: string; club: string; year: string;
+    }>>(),
     title: text("title"),
     opponent: text("opponent"),
     // ISO datetime string of kick-off (Veo recording `start`).

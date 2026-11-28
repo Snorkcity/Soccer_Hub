@@ -187,6 +187,18 @@ identity so lineup corrections can remap without rewriting source data.
 
 ## Interim Veo player-profile UX
 
+**Coach-confirmed scope:** standalone friendlies and training games need no Dribl fixture. Label their recording type and let coaches include or exclude them in Veo season analysis without changing official results.
+
+**Why:** preseason games can use rotation and have no official entry; the coach wants their video evidence available nonetheless.
+
+**How to apply:** retain the confirmed campaign independently of the recording date and fixture linkage. Keep jersey naming recording-specific, using that club's campaign squad (Firsts/U23 where explicitly shared). Never carry a shirt assignment automatically into another game.
+
+**Coach-confirmed reporting rule:** naming is primarily for Belconnen players. Opponent numbers and statistics must not enter Belconnen player reporting; keep opponents separately browsable for danger-player scouting, including official names when a fixture supplies them. Unknown-team rows stay separate rather than being guessed onto Belconnen.
+
+**Why:** the coach explicitly distinguished own-player development reporting from opponent scouting.
+
+**How to apply:** keep team ownership in every player and aggregation key, default the player views to our team, and reject own-player naming of opponent/unassigned source rows.
+
 **Rule:** keep Match → Players simple while Veo's event metrics mature: use a single-player dropdown to filter the table, with own and opponent players first and unresolved/unassigned jersey rows last. Preserve those rows rather than guessing identities.
 
 **Why:** current Veo coverage varies by recording and does not yet provide a reliable, well-defined duel metric. A radar/profile chart would overstate precision until the underlying event set and samples are stronger.

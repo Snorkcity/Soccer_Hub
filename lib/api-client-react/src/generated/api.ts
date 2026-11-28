@@ -124,6 +124,7 @@ import type {
   GetVeoMatchParams,
   GetVeoPlayerMatchParams,
   GetVeoPlayerSeasonParams,
+  GetVeoRecordingSettingsParams,
   GetVeoReportStatsParams,
   GetVeoSeason200,
   GetVeoSeasonParams,
@@ -301,6 +302,8 @@ import type {
   VeoPlayerSeasonResponse,
   VeoRecordingImportInput,
   VeoRecordingImportResult,
+  VeoRecordingSettings,
+  VeoRecordingSettingsInput,
   VeoRefetchInput,
   VeoRemoveInput,
   VeoReportStats,
@@ -14566,6 +14569,149 @@ export const useVeoRemoveMatch = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getVeoRemoveMatchMutationOptions(options));
+    }
+
+export const getGetVeoRecordingSettingsUrl = (params: GetVeoRecordingSettingsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/veo/recording-settings?${stringifiedParams}` : `/api/veo/recording-settings`
+}
+
+export const getVeoRecordingSettings = async (params: GetVeoRecordingSettingsParams, options?: RequestInit): Promise<VeoRecordingSettings> => {
+
+  return customFetch<VeoRecordingSettings>(getGetVeoRecordingSettingsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetVeoRecordingSettingsQueryKey = (params?: GetVeoRecordingSettingsParams,) => {
+    return [
+    `/api/veo/recording-settings`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetVeoRecordingSettingsQueryOptions = <TData = Awaited<ReturnType<typeof getVeoRecordingSettings>>, TError = ErrorType<unknown>>(params: GetVeoRecordingSettingsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getVeoRecordingSettings>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetVeoRecordingSettingsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getVeoRecordingSettings>>> = ({ signal }) => getVeoRecordingSettings(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getVeoRecordingSettings>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetVeoRecordingSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof getVeoRecordingSettings>>>
+export type GetVeoRecordingSettingsQueryError = ErrorType<unknown>
+
+
+
+export function useGetVeoRecordingSettings<TData = Awaited<ReturnType<typeof getVeoRecordingSettings>>, TError = ErrorType<unknown>>(
+ params: GetVeoRecordingSettingsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getVeoRecordingSettings>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetVeoRecordingSettingsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateVeoRecordingSettingsUrl = () => {
+
+
+
+
+  return `/api/veo/recording-settings`
+}
+
+export const updateVeoRecordingSettings = async (veoRecordingSettingsInput: VeoRecordingSettingsInput, options?: RequestInit): Promise<OkResponse> => {
+
+  return customFetch<OkResponse>(getUpdateVeoRecordingSettingsUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(veoRecordingSettingsInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateVeoRecordingSettingsMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateVeoRecordingSettings>>, TError,{data: BodyType<VeoRecordingSettingsInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateVeoRecordingSettings>>, TError,{data: BodyType<VeoRecordingSettingsInput>}, TContext> => {
+
+const mutationKey = ['updateVeoRecordingSettings'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateVeoRecordingSettings>>, {data: BodyType<VeoRecordingSettingsInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateVeoRecordingSettings(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateVeoRecordingSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof updateVeoRecordingSettings>>>
+    export type UpdateVeoRecordingSettingsMutationBody = BodyType<VeoRecordingSettingsInput>
+    export type UpdateVeoRecordingSettingsMutationError = ErrorType<unknown>
+
+    export const useUpdateVeoRecordingSettings = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateVeoRecordingSettings>>, TError,{data: BodyType<VeoRecordingSettingsInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateVeoRecordingSettings>>,
+        TError,
+        {data: BodyType<VeoRecordingSettingsInput>},
+        TContext
+      > => {
+      return useMutation(getUpdateVeoRecordingSettingsMutationOptions(options));
     }
 
 export const getGetVeoPlayerMatchUrl = (params: GetVeoPlayerMatchParams,) => {

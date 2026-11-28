@@ -6,8 +6,10 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { VeoMatchSummaryProcessingStatus } from './veoMatchSummaryProcessingStatus';
+import type { VeoRecordingType } from './veoRecordingType';
 
 export interface VeoMatchSummary {
+  recordingType?: VeoRecordingType;
   id: number;
   veoMatchId: string;
   title?: string | null;

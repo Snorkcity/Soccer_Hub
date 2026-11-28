@@ -3610,6 +3610,7 @@ paths:
       tags: [veo]
       summary: Season-wide per-match Veo event counts (for/against by event type)
       parameters:
+        - { name: recordingType, in: query, schema: { $ref: "#/components/schemas/VeoRecordingType" } }
         - name: leagueId
           in: query
           required: true
@@ -3633,6 +3634,7 @@ paths:
       tags: [veo]
       summary: Season-wide shot locations and minutes across every synced match
       parameters:
+        - { name: recordingType, in: query, schema: { $ref: "#/components/schemas/VeoRecordingType" } }
         - name: leagueId
           in: query
           required: true
@@ -3656,6 +3658,7 @@ paths:
       tags: [veo]
       summary: Season-wide per-match possession & passing summaries from Veo RAS analytics
       parameters:
+        - { name: recordingType, in: query, schema: { $ref: "#/components/schemas/VeoRecordingType" } }
         - name: leagueId
           in: query
           required: true
@@ -3682,6 +3685,7 @@ paths:
       tags: [veo]
       summary: Veo-detected goal action sequences (complete Analytics 2 feeds only)
       parameters:
+        - { name: recordingType, in: query, schema: { $ref: "#/components/schemas/VeoRecordingType" } }
         - name: leagueId
           in: query
           required: true
@@ -3854,12 +3858,42 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/VeoSetLinkResult" }
 
+  /veo/recording-settings:
+    get:
+      operationId: getVeoRecordingSettings
+      tags: [veo]
+      parameters:
+        - { name: leagueId, in: query, required: true, schema: { type: integer } }
+        - { name: veoId, in: query, required: true, schema: { type: integer } }
+        - { name: year, in: query, required: false, schema: { type: string } }
+      responses:
+        "200":
+          description: Recording classification and own-club player assignments
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VeoRecordingSettings" }
+    patch:
+      operationId: updateVeoRecordingSettings
+      tags: [veo]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/VeoRecordingSettingsInput" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OkResponse" }
+
   /veo/player-match:
     get:
       operationId: getVeoPlayerMatch
       tags: [veo]
       summary: Analytics 2 player metrics for one Veo match (camera-derived, not GPS)
       parameters:
+        - { name: year, in: query, schema: { type: string, pattern: '^\d{4}$' } }
         - name: leagueId
           in: query
           required: true
@@ -3888,6 +3922,7 @@ paths:
       tags: [veo]
       summary: Analytics 2 season aggregates across all synced recordings (camera-derived, not GPS)
       parameters:
+        - { name: recordingType, in: query, schema: { $ref: "#/components/schemas/VeoRecordingType" } }
         - name: leagueId
           in: query
           required: true
@@ -4336,6 +4371,7 @@ components:
       type: object
       required: [identityStatus]
       properties:
+        rosterPlayerId: { type: ["integer", "null"] }
         veoPlayerId:     { type: ["string", "null"] }
         jerseyNumber:    { type: ["integer", "null"] }
         veoPlayerName:   { type: ["string", "null"] }
@@ -4384,6 +4420,49 @@ components:
         eventTimeline:
           type: array
           items: { $ref: "#/components/schemas/VeoEventTimelineEntry" }
+
+    VeoRecordingType:
+      type: string
+      enum: [competitive, friendly, training_game, unclassified]
+    VeoRecordingSettingsInput:
+      type: object
+      required: [leagueId, veoId]
+      properties:
+        leagueId: { type: integer, minimum: 1 }
+        veoId: { type: integer, minimum: 1 }
+        year: { type: string, pattern: '^\d{4}$' }
+        recordingType: { $ref: "#/components/schemas/VeoRecordingType" }
+        identityKey: { type: string, minLength: 1, maxLength: 500 }
+        rosterPlayerId: { type: ["integer", "null"], minimum: 1 }
+    VeoRecordingAssignment:
+      type: object
+      required: [identityKey, rosterPlayerId, playerName]
+      properties:
+        identityKey: { type: string }
+        rosterPlayerId: { type: integer }
+        playerName: { type: string }
+    VeoRecordingRosterPlayer:
+      type: object
+      required: [id, playerName, squad]
+      properties:
+        id: { type: integer }
+        playerName: { type: string }
+        squad: { type: string }
+    VeoRecordingSettings:
+      type: object
+      required: [recordingType, campaignYear, canEdit, assignments, roster, focusClub, linked]
+      properties:
+        recordingType: { $ref: "#/components/schemas/VeoRecordingType" }
+        campaignYear: { type: ["string", "null"] }
+        canEdit: { type: boolean }
+        focusClub: { type: string }
+        linked: { type: boolean }
+        assignments:
+          type: array
+          items: { $ref: "#/components/schemas/VeoRecordingAssignment" }
+        roster:
+          type: array
+          items: { $ref: "#/components/schemas/VeoRecordingRosterPlayer" }
 
     VeoPlayerMatchResponse:
       type: object
@@ -4458,6 +4537,7 @@ components:
       type: object
       required: [id, veoMatchId, synced]
       properties:
+        recordingType: { $ref: "#/components/schemas/VeoRecordingType" }
         id: { type: integer }
         veoMatchId: { type: string }
         title: { type: string, nullable: true }

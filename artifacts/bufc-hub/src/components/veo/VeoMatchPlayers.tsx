@@ -14,6 +14,8 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "
 import { AlertCircle, Info, User, ChevronRight, Hash, Activity, Clock } from "lucide-react";
 import { teamLabel, VeoPlayerTeamBadge } from "./VeoPlayerTeamBadge";
 import { compareVeoPlayerTeamSide } from "@/lib/veoPlayerOrdering";
+import { useVeoRecordingSettings } from "./VeoRecordingTypeControl";
+import { VeoPlayerAssignSelect } from "./VeoPlayerAssignSelect";
 
 type MetricGroup = "Summary" | "Physical" | "Attacking" | "Possession";
 type TeamFilter = "all" | VeoPlayerTeam["side"];
@@ -168,16 +170,17 @@ function EventTimeline({ events }: { events: VeoEventTimelineEntry[] }) {
   );
 }
 
-export function VeoMatchPlayers({ leagueId, veoId }: { leagueId: number, veoId: number }) {
+export function VeoMatchPlayers({ leagueId, veoId, year }: { leagueId: number, veoId: number, year?: string }) {
   const [metricGroup, setMetricGroup] = useState<MetricGroup>("Summary");
   const [playerFilter, setPlayerFilter] = useState("all");
   const [eventType, setEventType] = useState("all");
-  const [teamFilter, setTeamFilter] = useState<TeamFilter>("all");
+  const [teamFilter, setTeamFilter] = useState<TeamFilter>("own");
+  const { data: settings } = useVeoRecordingSettings(leagueId, veoId, year);
   const [selectedPlayer, setSelectedPlayer] = useState<VeoPlayerRecord | null>(null);
   const [sortField, setSortField] = useState<string | null>(null);
   const [sortAsc, setSortAsc] = useState(false);
 
-  const matchParams = { leagueId, veoId };
+  const matchParams = { leagueId, veoId, ...(year ? { year } : {}) };
   const { data, isLoading, isError, error } = useGetVeoPlayerMatch(matchParams, {
     query: {
       enabled: leagueId > 0 && veoId > 0,
@@ -249,7 +252,8 @@ export function VeoMatchPlayers({ leagueId, veoId }: { leagueId: number, veoId: 
   const handlePlayerSelect = (value: string) => {
     setPlayerFilter(value);
     if (value !== "all") {
-      setTeamFilter("all");
+      const picked = players.find((p) => p.identityKey === value);
+      setTeamFilter(picked ? picked.team.side : "all");
     }
   };
 
@@ -382,6 +386,14 @@ export function VeoMatchPlayers({ leagueId, veoId }: { leagueId: number, veoId: 
         Camera-derived estimate (Veo Analytics 2) — not wearable GPS. Unassigned rows stay separate because no safe team match was available.
       </div>
 
+      {teamFilter !== "opponent" && settings && (
+        <div className="p-2.5 rounded-md border border-border/60 text-xs text-muted-foreground" data-testid="text-assign-scope">
+          <span className="font-medium text-foreground">Naming applies to this recording only.</span>{" "}
+          Pick a {settings.campaignYear ?? "campaign"} Firsts/U23 player beside our jersey rows to name or correct them; clear to restore the Veo or official name. Opponent players stay browsable for scouting and never enter our reports.
+          {!settings.canEdit && " You have read-only access."}
+        </div>
+      )}
+
       <div className="rounded-md border overflow-hidden bg-card">
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left whitespace-nowrap">
@@ -421,6 +433,7 @@ export function VeoMatchPlayers({ leagueId, veoId }: { leagueId: number, veoId: 
                     <td className="py-2 px-3 sticky left-0 z-10 bg-background group-hover:bg-muted/30 transition-colors shadow-[1px_0_0_hsl(var(--border))]">
                       <div className="flex items-center justify-between gap-4">
                         <IdentityBadge identity={row.identity} team={row.team} />
+                        <VeoPlayerAssignSelect leagueId={leagueId} veoId={veoId} year={year} row={row} settings={settings} />
                         <ChevronRight className="h-3.5 w-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
                       </div>
                     </td>

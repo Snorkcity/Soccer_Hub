@@ -28,6 +28,7 @@ import assistantRouter from "./assistant";
 import driblRouter from "./dribl";
 import veoRouter from "./veo";
 import veoDiscoveryRouter from "./veoDiscovery";
+import veoRecordingSettingsRouter from "./veoRecordingSettings";
 import curriculumDocumentsRouter from "./curriculumDocuments";
 
 const router: IRouter = Router();
@@ -61,6 +62,7 @@ router.use(assistantRouter);
 router.use(driblRouter);
 router.use(veoRouter);
 router.use(veoDiscoveryRouter);
+router.use(veoRecordingSettingsRouter);
 router.use(curriculumDocumentsRouter);
 
 export default router;

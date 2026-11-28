@@ -4,9 +4,11 @@ import {
   leaguePlayerStatsTable,
   matchesTable,
   playerStatsTable,
+  seasonsTable,
   veoMatchesTable,
 } from "@workspace/db";
 import { canonicalShirtNumber } from "./veoAnalytics2Store";
+import { recordingRoster } from "./veoRecording";
 import type {
   Analytics2TeamContext,
   ParsedPlayer,
@@ -25,6 +27,8 @@ export interface Analytics2MatchIdentityContext {
   parserContext: Analytics2TeamContext;
   squadPlayers: SquadPlayer[];
   ownPlayerIdsByName: Map<string, Set<number>>;
+  rosterPlayers?: Array<{ id: number; playerName: string; squad: string }>;
+  playerAssignments?: Record<string, { rosterPlayerId: number; playerName: string; club: string; year: string }>;
 }
 
 function normaliseName(name: string): string {
@@ -58,7 +62,10 @@ export async function loadAnalytics2MatchIdentityContext(input: {
   };
 
   const veoRows = await db
-    .select({ matchId: veoMatchesTable.matchId })
+    .select({
+      matchId: veoMatchesTable.matchId, confirmedSource: veoMatchesTable.confirmedSource,
+      playerAssignments: veoMatchesTable.playerAssignments,
+    })
     .from(veoMatchesTable)
     .where(
       and(
@@ -68,19 +75,30 @@ export async function loadAnalytics2MatchIdentityContext(input: {
     )
     .limit(1);
   const hubMatchId = veoRows[0]?.matchId;
-  if (hubMatchId == null) return fallback;
+  const applyRoster = async (year: string | null) => {
+    fallback.rosterPlayers = await recordingRoster(input.leagueId, year, input.focusClub);
+    fallback.playerAssignments = Object.fromEntries(Object.entries(veoRows[0]?.playerAssignments ?? {})
+      .filter(([, a]) => a.club === input.focusClub && a.year === year));
+  };
+  if (hubMatchId == null) {
+    await applyRoster(veoRows[0]?.confirmedSource?.campaignYear ?? null);
+    return fallback;
+  }
 
   const matchRows = await db
     .select({
       matchId: matchesTable.matchId,
       seasonId: matchesTable.seasonId,
       opponent: matchesTable.opponent,
+      year: seasonsTable.year,
     })
     .from(matchesTable)
+    .innerJoin(seasonsTable, eq(seasonsTable.id, matchesTable.seasonId))
     .where(eq(matchesTable.id, hubMatchId))
     .limit(1);
   const match = matchRows[0];
   if (!match) return fallback;
+  await applyRoster(match.year);
 
   const rawSquadPlayers = await db
     .select({
@@ -155,6 +173,8 @@ export async function loadAnalytics2MatchIdentityContext(input: {
     },
     squadPlayers,
     ownPlayerIdsByName,
+    rosterPlayers: fallback.rosterPlayers,
+    playerAssignments: fallback.playerAssignments,
   };
 }
 
@@ -202,10 +222,23 @@ export function enrichAnalytics2PlayerIdentities(
   players: ParsedPlayer[],
   context: Analytics2MatchIdentityContext,
 ): ParsedPlayer[] {
-  return players.map((player) => ({
-    ...player,
-    identity: resolveIdentityForSide(player, context),
-  }));
+  return players.map((player) => {
+    let identity = resolveIdentityForSide(player, context);
+    if (player.team.side === "own") {
+      const assignment = context.playerAssignments?.[player.identityKey];
+      const assigned = assignment && context.rosterPlayers?.find(p => p.id === assignment.rosterPlayerId);
+      if (assigned) {
+        identity = {
+          ...player.identity, hubPlayerId: null, hubPlayerName: assigned.playerName,
+          rosterPlayerId: assigned.id, identityStatus: "resolved",
+        };
+      } else if (identity.identityStatus === "resolved" && identity.hubPlayerName) {
+        const rosterMatches = context.rosterPlayers?.filter(p => normaliseName(p.playerName) === normaliseName(identity.hubPlayerName!)) ?? [];
+        if (rosterMatches.length === 1) identity = { ...identity, rosterPlayerId: rosterMatches[0].id };
+      }
+    }
+    return { ...player, identity };
+  });
 }
 
 export function countPlayersByTeam(

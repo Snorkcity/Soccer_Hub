@@ -9,6 +9,8 @@ import type { VeoPlayerIdentityIdentityStatus } from './veoPlayerIdentityIdentit
 
 export interface VeoPlayerIdentity {
   /** @nullable */
+  rosterPlayerId?: number | null;
+  /** @nullable */
   veoPlayerId?: string | null;
   /** @nullable */
   jerseyNumber?: number | null;

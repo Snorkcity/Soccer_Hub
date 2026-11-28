@@ -7,6 +7,10 @@
  */
 
 export type GetVeoPlayerMatchParams = {
+/**
+ * @pattern ^\d{4}$
+ */
+year?: string;
 leagueId: number;
 /**
  * veo_matches.id (DB row id, not Veo UUID)

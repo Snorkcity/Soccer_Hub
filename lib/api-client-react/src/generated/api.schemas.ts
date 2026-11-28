@@ -342,6 +342,8 @@ export const VeoPlayerIdentityIdentityStatus = {
 
 export interface VeoPlayerIdentity {
   /** @nullable */
+  rosterPlayerId?: number | null;
+  /** @nullable */
   veoPlayerId?: string | null;
   /** @nullable */
   jerseyNumber?: number | null;
@@ -395,6 +397,59 @@ export interface VeoPlayerRecord {
   /** Beta fields from Veo not yet mapped to stable metrics */
   unknownMetrics: VeoPlayerRecordUnknownMetrics;
   eventTimeline: VeoEventTimelineEntry[];
+}
+
+export type VeoRecordingType = typeof VeoRecordingType[keyof typeof VeoRecordingType];
+
+
+export const VeoRecordingType = {
+  competitive: 'competitive',
+  friendly: 'friendly',
+  training_game: 'training_game',
+  unclassified: 'unclassified',
+} as const;
+
+export interface VeoRecordingSettingsInput {
+  /** @minimum 1 */
+  leagueId: number;
+  /** @minimum 1 */
+  veoId: number;
+  /** @pattern ^\d{4}$ */
+  year?: string;
+  recordingType?: VeoRecordingType;
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  identityKey?: string;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  rosterPlayerId?: number | null;
+}
+
+export interface VeoRecordingAssignment {
+  identityKey: string;
+  rosterPlayerId: number;
+  playerName: string;
+}
+
+export interface VeoRecordingRosterPlayer {
+  id: number;
+  playerName: string;
+  squad: string;
+}
+
+export interface VeoRecordingSettings {
+  recordingType: VeoRecordingType;
+  /** @nullable */
+  campaignYear: string | null;
+  canEdit: boolean;
+  focusClub: string;
+  linked: boolean;
+  assignments: VeoRecordingAssignment[];
+  roster: VeoRecordingRosterPlayer[];
 }
 
 export type VeoPlayerMatchResponseStatus = typeof VeoPlayerMatchResponseStatus[keyof typeof VeoPlayerMatchResponseStatus];
@@ -475,6 +530,7 @@ export interface VeoLeague {
 export type VeoMatchSummaryProcessingStatus = string | { [key: string]: unknown } | null;
 
 export interface VeoMatchSummary {
+  recordingType?: VeoRecordingType;
   id: number;
   veoMatchId: string;
   title?: string | null;
@@ -5641,6 +5697,7 @@ export type ListVeoMatches200 = {
 };
 
 export type GetVeoSeasonParams = {
+recordingType?: VeoRecordingType;
 leagueId: number;
 };
 
@@ -5649,6 +5706,7 @@ export type GetVeoSeason200 = {
 };
 
 export type GetVeoSeasonShotsParams = {
+recordingType?: VeoRecordingType;
 leagueId: number;
 };
 
@@ -5657,6 +5715,7 @@ export type GetVeoSeasonShots200 = {
 };
 
 export type GetVeoSeasonPassingParams = {
+recordingType?: VeoRecordingType;
 leagueId: number;
 };
 
@@ -5667,6 +5726,7 @@ export type GetVeoSeasonPassing200 = {
 };
 
 export type GetVeoGoalSequencesParams = {
+recordingType?: VeoRecordingType;
 leagueId: number;
 /**
  * Hub text match id; limits results for Data Entry
@@ -5687,7 +5747,17 @@ export type ListVeoLinksParams = {
 leagueId: number;
 };
 
+export type GetVeoRecordingSettingsParams = {
+leagueId: number;
+veoId: number;
+year?: string;
+};
+
 export type GetVeoPlayerMatchParams = {
+/**
+ * @pattern ^\d{4}$
+ */
+year?: string;
 leagueId: number;
 /**
  * veo_matches.id (DB row id, not Veo UUID)
@@ -5696,6 +5766,7 @@ veoId: number;
 };
 
 export type GetVeoPlayerSeasonParams = {
+recordingType?: VeoRecordingType;
 leagueId: number;
 /**
  * @pattern ^\d{4}$

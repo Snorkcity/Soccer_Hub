@@ -5,8 +5,10 @@
  * Belconnen United FC Performance Hub API
  * OpenAPI spec version: 0.1.0
  */
+import type { VeoRecordingType } from './veoRecordingType';
 
 export type GetVeoGoalSequencesParams = {
+recordingType?: VeoRecordingType;
 leagueId: number;
 /**
  * Hub text match id; limits results for Data Entry

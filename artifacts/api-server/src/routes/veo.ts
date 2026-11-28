@@ -30,8 +30,10 @@ import {
   type Analytics2Bundle,
 } from "../lib/veo";
 import { countSuccessfulFrontThirdPasses } from "../lib/veoPassing";
+import { recordingTypeCondition, recordingTypeExpression } from "../lib/veoRecording";
 import { logger } from "../lib/logger";
-import { getSessionUser, canSeeLeague } from "../middlewares/entryAuth";
+import { getSessionUser, canSeeLeague, canSeeYear } from "../middlewares/entryAuth";
+import { focusClubForLeagueRequest } from "../lib/focusClub";
 import { parseAnalytics2Bundle, aggregateSeason } from "../lib/veoAnalytics2Parser";
 import {
   analytics2StatusFromBundle,
@@ -641,6 +643,7 @@ router.get("/veo/matches", async (req, res) => {
       syncedAt: veoMatchesTable.syncedAt,
       processingStatus: veoMatchesTable.processingStatus,
       campaignYear: sql<string | null>`${veoMatchesTable.confirmedSource}->>'campaignYear'`,
+      recordingType: recordingTypeExpression,
       matchCode: matchesTable.matchId,
       hubOpponent: matchesTable.opponent,
       // True when events are present but the RAS pass-analytics pipeline hasn't
@@ -677,7 +680,7 @@ router.get("/veo/season", async (req, res) => {
     })
     .from(veoMatchesTable)
     .leftJoin(matchesTable, eq(veoMatchesTable.matchId, matchesTable.id))
-    .where(and(eq(veoMatchesTable.leagueId, leagueId), sql`${veoMatchesTable.events} IS NOT NULL`, sql`${veoMatchesTable.removedAt} IS NULL`))
+    .where(and(eq(veoMatchesTable.leagueId, leagueId), recordingTypeCondition(req.query.recordingType), sql`${veoMatchesTable.events} IS NOT NULL`, sql`${veoMatchesTable.removedAt} IS NULL`))
     .orderBy(sql`${veoMatchesTable.startsAt} ASC NULLS LAST`);
   const matches = rows.map((r) => {
     const countsFor: Record<string, number> = {};
@@ -731,7 +734,7 @@ router.get("/veo/season-shots", async (req, res) => {
     })
     .from(veoMatchesTable)
     .leftJoin(matchesTable, eq(veoMatchesTable.matchId, matchesTable.id))
-    .where(and(eq(veoMatchesTable.leagueId, leagueId), sql`${veoMatchesTable.events} IS NOT NULL`, sql`${veoMatchesTable.removedAt} IS NULL`))
+    .where(and(eq(veoMatchesTable.leagueId, leagueId), recordingTypeCondition(req.query.recordingType), sql`${veoMatchesTable.events} IS NOT NULL`, sql`${veoMatchesTable.removedAt} IS NULL`))
     .orderBy(sql`${veoMatchesTable.startsAt} ASC NULLS LAST`);
   const matches = rows.map((r) => {
     const events = Array.isArray(r.events)
@@ -932,7 +935,7 @@ router.get("/veo/season-passing", async (req, res) => {
     })
     .from(veoMatchesTable)
     .leftJoin(matchesTable, eq(veoMatchesTable.matchId, matchesTable.id))
-    .where(and(eq(veoMatchesTable.leagueId, leagueId), sql`${veoMatchesTable.passDetails} IS NOT NULL`, sql`${veoMatchesTable.removedAt} IS NULL`))
+    .where(and(eq(veoMatchesTable.leagueId, leagueId), recordingTypeCondition(req.query.recordingType), sql`${veoMatchesTable.passDetails} IS NOT NULL`, sql`${veoMatchesTable.removedAt} IS NULL`))
     .orderBy(sql`${veoMatchesTable.startsAt} ASC NULLS LAST`);
   const matches = rows.flatMap((r) => {
     const summary = summarisePassDetails(
@@ -989,6 +992,7 @@ router.get("/veo/goal-sequences", async (req, res) => {
     )
     .where(and(
       eq(veoMatchesTable.leagueId, leagueId),
+      recordingTypeCondition(req.query.recordingType),
       sql`${veoMatchesTable.removedAt} IS NULL`,
       ...(matchId ? [eq(matchesTable.matchId, matchId)] : []),
     ))
@@ -1976,8 +1980,12 @@ router.get("/veo/player-match", async (req, res): Promise<void> => {
       title: veoMatchesTable.title,
       opponent: veoMatchesTable.opponent,
       startsAt: veoMatchesTable.startsAt,
+      confirmedSource: veoMatchesTable.confirmedSource,
+      linkedYear: seasonsTable.year,
     })
     .from(veoMatchesTable)
+    .leftJoin(matchesTable, eq(matchesTable.id, veoMatchesTable.matchId))
+    .leftJoin(seasonsTable, eq(seasonsTable.id, matchesTable.seasonId))
     .where(
       and(
         eq(veoMatchesTable.id, veoId),
@@ -1989,6 +1997,16 @@ router.get("/veo/player-match", async (req, res): Promise<void> => {
 
   if (!veoMatchRow[0]) { res.status(404).json({ error: "Veo match not found in this league" }); return; }
   const { veoMatchId, title, opponent, startsAt } = veoMatchRow[0];
+  const actualYear = veoMatchRow[0].linkedYear ?? veoMatchRow[0].confirmedSource?.campaignYear;
+  if ((!user.isSuperadmin && user.leagues.get(leagueId)?.seasonModules != null && !actualYear)
+    || (actualYear && !canSeeYear(user, leagueId, actualYear, "veo"))) {
+    res.status(404).json({ error: "Recording not found." }); return;
+  }
+  const [ownedLeague] = await db.select({ focusClub: leaguesTable.focusClub }).from(leaguesTable)
+    .where(eq(leaguesTable.id, leagueId)).limit(1);
+  if (await focusClubForLeagueRequest(req, leagueId) !== (ownedLeague?.focusClub ?? "Belconnen")) {
+    res.status(404).json({ error: "Recording not found." }); return;
+  }
 
   // Fetch Analytics 2 row.
   const a2Rows = await db
@@ -2062,7 +2080,7 @@ router.get("/veo/player-season", async (req, res): Promise<void> => {
     res.status(400).json({ error: queryParse.error.message });
     return;
   }
-  const { leagueId, year } = queryParse.data;
+  const { leagueId, year, recordingType } = queryParse.data;
 
   const user = await getSessionUser(req);
   if (!user) { res.status(401).json({ error: "Not signed in" }); return; }
@@ -2075,6 +2093,9 @@ router.get("/veo/player-season", async (req, res): Promise<void> => {
     .where(eq(leaguesTable.id, leagueId))
     .limit(1);
   const focusClub = leagueRow[0]?.focusClub ?? "Belconnen";
+  if (await focusClubForLeagueRequest(req, leagueId) !== focusClub) {
+    res.status(404).json({ error: "Recordings not found." }); return;
+  }
 
   // Fetch all non-removed veo_matches with their Analytics 2 bundles.
   const matchRows = await db
@@ -2086,7 +2107,7 @@ router.get("/veo/player-season", async (req, res): Promise<void> => {
       confirmedSource: veoMatchesTable.confirmedSource,
     })
     .from(veoMatchesTable)
-    .where(and(eq(veoMatchesTable.leagueId, leagueId), sql`${veoMatchesTable.removedAt} IS NULL`))
+    .where(and(eq(veoMatchesTable.leagueId, leagueId), recordingTypeCondition(recordingType), sql`${veoMatchesTable.removedAt} IS NULL`))
     .orderBy(sql`${veoMatchesTable.startsAt} ASC NULLS LAST`);
 
   const a2Rows = await db

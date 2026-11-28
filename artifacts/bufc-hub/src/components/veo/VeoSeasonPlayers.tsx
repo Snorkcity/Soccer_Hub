@@ -5,7 +5,8 @@ import {
   type VeoSeasonPlayerRow,
   type VeoPlayerIdentity,
   type VeoPlayerTeam,
-  type VeoPlayerStableMetrics
+  type VeoPlayerStableMetrics,
+  type VeoRecordingType
 } from "@workspace/api-client-react";
 import { Card, CardContent } from "@/components/ui/core";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -80,20 +81,20 @@ function IdentityBadge({ identity, team }: { identity: VeoPlayerIdentity; team: 
   );
 }
 
-export function VeoSeasonPlayers({ leagueId, year }: { leagueId: number; year?: string }) {
+export function VeoSeasonPlayers({ leagueId, year, recordingType }: { leagueId: number; year?: string; recordingType?: VeoRecordingType }) {
   const [metricGroup, setMetricGroup] = useState<MetricGroup>("Summary");
   const [mode, setMode] = useState<"totals" | "per90">("totals");
   const [search, setSearch] = useState("");
   const [minMatches, setMinMatches] = useState(1);
   const [opponent, setOpponent] = useState("all");
-  const [teamFilter, setTeamFilter] = useState<TeamFilter>("all");
+  const [teamFilter, setTeamFilter] = useState<TeamFilter>("own");
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
   const [selectedPlayerKey, setSelectedPlayerKey] = useState<string | null>(null);
   const [sortField, setSortField] = useState<string | null>(null);
   const [sortAsc, setSortAsc] = useState(false);
 
-  const seasonParams = { leagueId, ...(year ? { year } : {}) };
+  const seasonParams = { leagueId, ...(year ? { year } : {}), ...(recordingType ? { recordingType } : {}) };
   const { data, isLoading, isError, error } = useGetVeoPlayerSeason(seasonParams, {
     query: {
       enabled: leagueId > 0,

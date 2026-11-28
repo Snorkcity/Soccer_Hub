@@ -61,6 +61,7 @@ export interface PlayerStableMetrics {
 
 // ── Per-player identity ────────────────────────────────────────────────────────
 export interface PlayerIdentityInfo {
+  rosterPlayerId?: number | null;
   veoPlayerId: string | null;
   jerseyNumber: number | null;
   veoPlayerName: string | null;   // known_name ?? "first last"
@@ -798,6 +799,9 @@ function seasonKey(
   const hasDurableTeamScope =
     player.team.side === "own" ||
     (player.team.side === "opponent" && player.team.sourceTeamId != null);
+  if (player.team.side === "own" && player.identity.rosterPlayerId != null) {
+    return `own:roster:${player.identity.rosterPlayerId}`;
+  }
   if (hasDurableTeamScope && player.identity.hubPlayerId != null) {
     return `${teamScope}:hub:${player.identity.hubPlayerId}`;
   }
