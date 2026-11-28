@@ -7,6 +7,7 @@
  */
 
 export interface PlayerLeaderboardEntry {
+  sourceNote?: string;
   playerId: number;
   playerName: string;
   /** @nullable */

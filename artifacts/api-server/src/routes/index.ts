@@ -8,6 +8,7 @@ import matchesRouter from "./matches";
 import playerStatsRouter from "./playerStats";
 import goalsRouter from "./goals";
 import gpsSessionsRouter from "./gpsSessions";
+import playerStatSourcesRouter from "./playerStatSources";
 import gpsTrainingRouter from "./gpsTraining";
 import gpsPlayerPositionsRouter from "./gpsPlayerPositions";
 import gpsDevelopmentRouter from "./gpsDevelopment";
@@ -63,6 +64,7 @@ router.use(driblRouter);
 router.use(veoRouter);
 router.use(veoDiscoveryRouter);
 router.use(veoRecordingSettingsRouter);
+router.use(playerStatSourcesRouter);
 router.use(curriculumDocumentsRouter);
 
 export default router;

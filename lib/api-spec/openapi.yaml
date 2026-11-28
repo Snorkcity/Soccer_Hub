@@ -4112,6 +4112,35 @@ paths:
         "404":
           description: Document not found
 
+  /veo/player-stat-sources:
+    get:
+      operationId: getPlayerStatSources
+      tags: [veo]
+      parameters:
+        - { in: query, name: leagueId, required: true, schema: { type: integer } }
+        - { in: query, name: veoId, required: true, schema: { type: integer } }
+        - { in: query, name: year, schema: { type: string } }
+      responses:
+        "200":
+          description: Selected own-player statistics and their original evidence
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlayerStatSources" }
+  /entry/player-stat-sources:
+    put:
+      operationId: updatePlayerStatSources
+      tags: [entry]
+      requestBody:
+        required: true
+        content:
+          application/json:
+              schema: { $ref: "#/components/schemas/PlayerStatSourceUpdate" }
+      responses:
+        "200":
+          description: Updated selection
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlayerStatSources" }
 components:
   schemas:
     TrainingGpsPart:
@@ -5905,6 +5934,7 @@ components:
     PlayerLeaderboardEntry:
       type: object
       properties:
+        sourceNote: { type: string }
         playerId:             { type: integer }
         playerName:           { type: string }
         position:             { type: ["string", "null"] }
@@ -6285,6 +6315,9 @@ components:
     MatchReportResponse:
       type: object
       properties:
+        selectedPlayerStats:
+          type: array
+          items: { $ref: "#/components/schemas/SelectedPlayerStatistics" }
         header: { $ref: "#/components/schemas/MatchReportHeader" }
         tiles:
           type: array
@@ -7122,6 +7155,7 @@ components:
     PlayerTimelineMatch:
       type: object
       properties:
+        minutesSource: { type: string, enum: [official, veo, unknown] }
         matchId:   { type: string }
         matchDate: { type: ["string", "null"] }
         opponent:  { type: ["string", "null"] }
@@ -8829,3 +8863,93 @@ components:
           type: object
           additionalProperties: { type: string }
       required: [content]
+
+    PlayerSourceMetricKey:
+      type: string
+      enum: [minutesPlayed, goals, assists, passes, passesSuccessful, passSuccess, distanceMetres, topSpeedKmh, avgSpeedKmh, sprints, hir, sprintDistanceMetres, playerLoad]
+    PlayerSourceChoice:
+      type: string
+      enum: [auto, veo, off]
+    PlayerSourceMetric:
+      type: object
+      required: [key, label, unit, value, source, officialValue, gpsValue, veoValue, choice, needsReview]
+      properties:
+        key: { $ref: "#/components/schemas/PlayerSourceMetricKey" }
+        label: { type: string }
+        unit: { type: string }
+        value: { type: [number, "null"] }
+        source: { type: string, enum: [official, gps, veo, veo_confirmed, missing] }
+        officialValue: { type: [number, "null"] }
+        gpsValue: { type: [number, "null"] }
+        veoValue: { type: [number, "null"] }
+        choice: { $ref: "#/components/schemas/PlayerSourceChoice" }
+        needsReview: { type: boolean }
+    SelectedPlayerStatistics:
+      type: object
+      required: [rosterPlayerId, playerName, shirtNumber, gpsName, metrics]
+      properties:
+        rosterPlayerId: { type: integer }
+        playerName: { type: string }
+        shirtNumber: { type: [integer, "null"] }
+        gpsName: { type: [string, "null"] }
+        gpsMappingMode: { type: string, enum: [auto, none, explicit] }
+        metrics:
+          type: array
+          items: { $ref: "#/components/schemas/PlayerSourceMetric" }
+    PlayerStatSources:
+      type: object
+      required: [leagueId, veoId, matchId, year, canEdit, enabled, manualGoalsComplete, manualAssistsComplete, gpsKey, gpsGroups, gpsNames, players, revision]
+      properties:
+        leagueId: { type: integer }
+        veoId: { type: integer }
+        matchId: { type: [integer, "null"] }
+        year: { type: [string, "null"] }
+        canEdit: { type: boolean }
+        enabled: { type: boolean }
+        manualGoalsComplete: { type: boolean }
+        manualAssistsComplete: { type: boolean }
+        gpsKey: { type: [string, "null"] }
+        gpsGroups:
+          type: array
+          items:
+            type: object
+            required: [key, label, playerCount]
+            properties:
+              key: { type: string }
+              label: { type: string }
+              playerCount: { type: integer }
+        gpsNames:
+          type: array
+          items: { type: string }
+        players:
+          type: array
+          items: { $ref: "#/components/schemas/SelectedPlayerStatistics" }
+        revision: { type: string }
+    PlayerStatSourceUpdate:
+      type: object
+      required: [leagueId, veoId, year, revision]
+      properties:
+        leagueId: { type: integer }
+        veoId: { type: integer }
+        year: { type: string }
+        revision: { type: string }
+        enabled: { type: boolean }
+        gpsKey: { type: [string, "null"] }
+        manualGoalsComplete: { type: boolean }
+        manualAssistsComplete: { type: boolean }
+        rosterPlayerId: { type: integer }
+        gpsName: { type: [string, "null"] }
+        choices:
+          type: array
+          maxItems: 13
+          items:
+            type: object
+            required: [key, choice]
+            properties:
+              key: { $ref: "#/components/schemas/PlayerSourceMetricKey" }
+              choice: { $ref: "#/components/schemas/PlayerSourceChoice" }
+        confirmVeo:
+          type: array
+          maxItems: 2
+          items: { type: string, enum: [goals, assists] }
+        clearConfirmations: { type: boolean }

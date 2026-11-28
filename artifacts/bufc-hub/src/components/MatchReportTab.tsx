@@ -36,6 +36,7 @@ import {
 import { useLeagueModules } from "@/hooks/useLeagueModules";
 import { useActiveLeague } from "@/contexts/LeagueContext";
 import { VeoReportPanel } from "@/components/VeoReportPanel";
+import { SelectedPlayerStatsTable } from "@/components/veo/SelectedPlayerStatsTable";
 import type { FootballMatchReportModel } from "@/lib/matchReportPptx";
 import { useAssistant } from "@/contexts/AssistantContext";
 
@@ -356,6 +357,16 @@ export default function MatchReportTab({ teamId, seasonId }: Props) {
             : selectedId != null && activeLeagueId != null && selectedMatch && (
                 <VeoReportPanel leagueId={activeLeagueId} matchRowId={selectedId} opponent={selectedMatch.opponent} preloaded={liveVeo?.linked ? liveVeo : undefined} />
               )}
+
+          {report.selectedPlayerStats && (
+            <Card data-testid="card-selected-player-stats">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base">Player statistics (selected sources)</CardTitle>
+                <CardDescription className="text-xs">Each value shows where it came from. Set on the Veo page.</CardDescription>
+              </CardHeader>
+              <CardContent><SelectedPlayerStatsTable players={report.selectedPlayerStats} /></CardContent>
+            </Card>
+          )}
 
           {/* ── GPS + previous meetings ────────────────────────────────────── */}
           {(report.gps || report.previousMeetings.length > 0) && (

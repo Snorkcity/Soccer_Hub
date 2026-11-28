@@ -1769,6 +1769,7 @@ export const GetPlayerLeaderboardQueryParams = zod.object({
 })
 
 export const GetPlayerLeaderboardResponseItem = zod.object({
+  "sourceNote": zod.string().optional(),
   "playerId": zod.number(),
   "playerName": zod.string(),
   "position": zod.string().nullish(),
@@ -1879,6 +1880,25 @@ export const GetMatchReportQueryParams = zod.object({
 })
 
 export const GetMatchReportResponse = zod.object({
+  "selectedPlayerStats": zod.array(zod.object({
+  "rosterPlayerId": zod.number(),
+  "playerName": zod.string(),
+  "shirtNumber": zod.number().nullable(),
+  "gpsName": zod.string().nullable(),
+  "gpsMappingMode": zod.enum(['auto', 'none', 'explicit']).optional(),
+  "metrics": zod.array(zod.object({
+  "key": zod.enum(['minutesPlayed', 'goals', 'assists', 'passes', 'passesSuccessful', 'passSuccess', 'distanceMetres', 'topSpeedKmh', 'avgSpeedKmh', 'sprints', 'hir', 'sprintDistanceMetres', 'playerLoad']),
+  "label": zod.string(),
+  "unit": zod.string(),
+  "value": zod.number().nullable(),
+  "source": zod.enum(['official', 'gps', 'veo', 'veo_confirmed', 'missing']),
+  "officialValue": zod.number().nullable(),
+  "gpsValue": zod.number().nullable(),
+  "veoValue": zod.number().nullable(),
+  "choice": zod.enum(['auto', 'veo', 'off']),
+  "needsReview": zod.boolean()
+}))
+})).optional(),
   "header": zod.object({
   "matchType": zod.enum(['competitive', 'friendly', 'training_game']).optional().describe('Coach-confirmed friendlies and training games appear in season analysis but never contribute to the competition ladder.'),
   "matchLabel": zod.string(),
@@ -2090,6 +2110,25 @@ export const GetOpponentMatchReportQueryParams = zod.object({
 })
 
 export const GetOpponentMatchReportResponse = zod.object({
+  "selectedPlayerStats": zod.array(zod.object({
+  "rosterPlayerId": zod.number(),
+  "playerName": zod.string(),
+  "shirtNumber": zod.number().nullable(),
+  "gpsName": zod.string().nullable(),
+  "gpsMappingMode": zod.enum(['auto', 'none', 'explicit']).optional(),
+  "metrics": zod.array(zod.object({
+  "key": zod.enum(['minutesPlayed', 'goals', 'assists', 'passes', 'passesSuccessful', 'passSuccess', 'distanceMetres', 'topSpeedKmh', 'avgSpeedKmh', 'sprints', 'hir', 'sprintDistanceMetres', 'playerLoad']),
+  "label": zod.string(),
+  "unit": zod.string(),
+  "value": zod.number().nullable(),
+  "source": zod.enum(['official', 'gps', 'veo', 'veo_confirmed', 'missing']),
+  "officialValue": zod.number().nullable(),
+  "gpsValue": zod.number().nullable(),
+  "veoValue": zod.number().nullable(),
+  "choice": zod.enum(['auto', 'veo', 'off']),
+  "needsReview": zod.boolean()
+}))
+})).optional(),
   "header": zod.object({
   "matchType": zod.enum(['competitive', 'friendly', 'training_game']).optional().describe('Coach-confirmed friendlies and training games appear in season analysis but never contribute to the competition ladder.'),
   "matchLabel": zod.string(),
@@ -2567,6 +2606,7 @@ export const GetPlayerTimelineResponse = zod.object({
   "player": zod.string(),
   "club": zod.string(),
   "matches": zod.array(zod.object({
+  "minutesSource": zod.enum(['official', 'veo', 'unknown']).optional(),
   "matchId": zod.string(),
   "matchDate": zod.string().nullable(),
   "opponent": zod.string().nullable(),
@@ -6878,6 +6918,115 @@ export const DeleteCurriculumDocumentBody = zod.object({
 
 export const DeleteCurriculumDocumentResponse = zod.object({
   "ok": zod.boolean()
+})
+
+
+export const GetPlayerStatSourcesQueryParams = zod.object({
+  "leagueId": zod.coerce.number(),
+  "veoId": zod.coerce.number(),
+  "year": zod.coerce.string().optional()
+})
+
+export const GetPlayerStatSourcesResponse = zod.object({
+  "leagueId": zod.number(),
+  "veoId": zod.number(),
+  "matchId": zod.number().nullable(),
+  "year": zod.string().nullable(),
+  "canEdit": zod.boolean(),
+  "enabled": zod.boolean(),
+  "manualGoalsComplete": zod.boolean(),
+  "manualAssistsComplete": zod.boolean(),
+  "gpsKey": zod.string().nullable(),
+  "gpsGroups": zod.array(zod.object({
+  "key": zod.string(),
+  "label": zod.string(),
+  "playerCount": zod.number()
+})),
+  "gpsNames": zod.array(zod.string()),
+  "players": zod.array(zod.object({
+  "rosterPlayerId": zod.number(),
+  "playerName": zod.string(),
+  "shirtNumber": zod.number().nullable(),
+  "gpsName": zod.string().nullable(),
+  "gpsMappingMode": zod.enum(['auto', 'none', 'explicit']).optional(),
+  "metrics": zod.array(zod.object({
+  "key": zod.enum(['minutesPlayed', 'goals', 'assists', 'passes', 'passesSuccessful', 'passSuccess', 'distanceMetres', 'topSpeedKmh', 'avgSpeedKmh', 'sprints', 'hir', 'sprintDistanceMetres', 'playerLoad']),
+  "label": zod.string(),
+  "unit": zod.string(),
+  "value": zod.number().nullable(),
+  "source": zod.enum(['official', 'gps', 'veo', 'veo_confirmed', 'missing']),
+  "officialValue": zod.number().nullable(),
+  "gpsValue": zod.number().nullable(),
+  "veoValue": zod.number().nullable(),
+  "choice": zod.enum(['auto', 'veo', 'off']),
+  "needsReview": zod.boolean()
+}))
+})),
+  "revision": zod.string()
+})
+
+
+export const updatePlayerStatSourcesBodyChoicesMax = 13;
+
+export const updatePlayerStatSourcesBodyConfirmVeoMax = 2;
+
+
+
+export const UpdatePlayerStatSourcesBody = zod.object({
+  "leagueId": zod.number(),
+  "veoId": zod.number(),
+  "year": zod.string(),
+  "revision": zod.string(),
+  "enabled": zod.boolean().optional(),
+  "gpsKey": zod.string().nullish(),
+  "manualGoalsComplete": zod.boolean().optional(),
+  "manualAssistsComplete": zod.boolean().optional(),
+  "rosterPlayerId": zod.number().optional(),
+  "gpsName": zod.string().nullish(),
+  "choices": zod.array(zod.object({
+  "key": zod.enum(['minutesPlayed', 'goals', 'assists', 'passes', 'passesSuccessful', 'passSuccess', 'distanceMetres', 'topSpeedKmh', 'avgSpeedKmh', 'sprints', 'hir', 'sprintDistanceMetres', 'playerLoad']),
+  "choice": zod.enum(['auto', 'veo', 'off'])
+})).max(updatePlayerStatSourcesBodyChoicesMax).optional(),
+  "confirmVeo": zod.array(zod.enum(['goals', 'assists'])).max(updatePlayerStatSourcesBodyConfirmVeoMax).optional(),
+  "clearConfirmations": zod.boolean().optional()
+})
+
+export const UpdatePlayerStatSourcesResponse = zod.object({
+  "leagueId": zod.number(),
+  "veoId": zod.number(),
+  "matchId": zod.number().nullable(),
+  "year": zod.string().nullable(),
+  "canEdit": zod.boolean(),
+  "enabled": zod.boolean(),
+  "manualGoalsComplete": zod.boolean(),
+  "manualAssistsComplete": zod.boolean(),
+  "gpsKey": zod.string().nullable(),
+  "gpsGroups": zod.array(zod.object({
+  "key": zod.string(),
+  "label": zod.string(),
+  "playerCount": zod.number()
+})),
+  "gpsNames": zod.array(zod.string()),
+  "players": zod.array(zod.object({
+  "rosterPlayerId": zod.number(),
+  "playerName": zod.string(),
+  "shirtNumber": zod.number().nullable(),
+  "gpsName": zod.string().nullable(),
+  "gpsMappingMode": zod.enum(['auto', 'none', 'explicit']).optional(),
+  "metrics": zod.array(zod.object({
+  "key": zod.enum(['minutesPlayed', 'goals', 'assists', 'passes', 'passesSuccessful', 'passSuccess', 'distanceMetres', 'topSpeedKmh', 'avgSpeedKmh', 'sprints', 'hir', 'sprintDistanceMetres', 'playerLoad']),
+  "label": zod.string(),
+  "unit": zod.string(),
+  "value": zod.number().nullable(),
+  "source": zod.enum(['official', 'gps', 'veo', 'veo_confirmed', 'missing']),
+  "officialValue": zod.number().nullable(),
+  "gpsValue": zod.number().nullable(),
+  "veoValue": zod.number().nullable(),
+  "choice": zod.enum(['auto', 'veo', 'off']),
+  "needsReview": zod.boolean()
+}))
+})),
+  "revision": zod.string()
 })
 
 

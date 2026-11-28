@@ -14,8 +14,10 @@ import type { MatchReportHeader } from './matchReportHeader';
 import type { MatchReportInsight } from './matchReportInsight';
 import type { MatchReportMeeting } from './matchReportMeeting';
 import type { MatchReportTile } from './matchReportTile';
+import type { SelectedPlayerStatistics } from './selectedPlayerStatistics';
 
 export interface MatchReportResponse {
+  selectedPlayerStats?: SelectedPlayerStatistics[];
   header: MatchReportHeader;
   tiles: MatchReportTile[];
   goals: MatchReportGoal[];

@@ -1,4 +1,4 @@
-import { pgTable, serial, text, integer, boolean, numeric } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, integer, boolean, numeric, jsonb } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -9,6 +9,17 @@ export const matchesTable = pgTable("matches", {
   id: serial("id").primaryKey(),
   matchId: text("match_id").notNull(),
   matchType: text("match_type").notNull().default("competitive"),
+  playerSourceSettings: jsonb("player_source_settings").$type<{
+    enabled?: boolean;
+    gpsKey?: string | null;
+    manualGoalsComplete?: boolean;
+    manualAssistsComplete?: boolean;
+    players?: Record<string, {
+      gpsName?: string | null;
+      choices?: Record<string, "auto" | "veo" | "off">;
+      confirmed?: Record<string, { value: number; recording: string; jersey: number | null }>;
+    }>;
+  }>(),
   matchDate: text("match_date"),
   venue: text("venue"),
   opponent: text("opponent").notNull(),

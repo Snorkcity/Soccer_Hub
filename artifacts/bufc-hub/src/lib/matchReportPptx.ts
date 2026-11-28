@@ -361,6 +361,50 @@ export async function generateFootballMatchReport(
     addFooter(s);
   }
 
+  // Selected sources are frozen with saved reports, never recomputed on export.
+  // Do not turn aggregate camera counts into invented timed goal events.
+  const selectedPlayers = report.selectedPlayerStats ?? [];
+  const groups = [
+    ["minutesPlayed", "goals", "assists", "passes", "passesSuccessful", "passSuccess"],
+    ["distanceMetres", "topSpeedKmh", "avgSpeedKmh", "sprints", "hir", "sprintDistanceMetres", "playerLoad"],
+  ];
+  const short: Record<string, string> = {
+    minutesPlayed: "Min", goals: "Goals", assists: "Assists", passes: "Passes",
+    passesSuccessful: "Completed", passSuccess: "Pass %",
+    distanceMetres: "Distance m", topSpeedKmh: "Top km/h", avgSpeedKmh: "Avg km/h",
+    sprints: "Veo sprints", hir: "Veo HIR", sprintDistanceMetres: "GPS sprint m", playerLoad: "GPS load",
+  };
+  const sourceCodes = { official: "M", gps: "G", veo: "V", veo_confirmed: "VC", missing: "—" };
+  for (const keys of groups) {
+    if (!selectedPlayers.some(p => p.metrics.some(m => keys.includes(m.key) && m.value != null))) continue;
+    for (let start = 0; start < selectedPlayers.length; start += 10) {
+      const s = pptx.addSlide();
+      s.background = { color: BG };
+      addHeader(s, keys[0] === "minutesPlayed" ? "Player football statistics" : "Player physical statistics",
+        "Selected sources · manual/Dribl protected · wearable GPS takes priority over camera estimates");
+      const rows: Cell[][] = [[
+        { text: "Player", options: { bold: true, color: SKY, fill: { color: TINT } } },
+        ...keys.map(key => ({ text: short[key], options: { bold: true, color: SKY, fill: { color: TINT } } })),
+      ]];
+      for (const player of selectedPlayers.slice(start, start + 10)) {
+        rows.push([
+          { text: player.playerName, options: { color: INK } },
+          ...keys.map(key => {
+            const m = player.metrics.find(m => m.key === key);
+            return { text: m?.value == null ? "—" : `${Number(m.value.toFixed(1))} (${sourceCodes[m.source]})`,
+              options: { color: m?.source === "veo" ? ORANGE : INK } };
+          }),
+        ]);
+      }
+      s.addTable(rows as never, {
+        x: 0.55, y: 1.6, w: 12.2, colW: [2.4, ...keys.map(() => 9.8 / keys.length)],
+        fontSize: 10, rowH: 0.40, border: { type: "solid", color: LINE, pt: 0.5 }, valign: "middle",
+      });
+      addInsightBar(s, "M = manual/Dribl · G = wearable GPS · V = Veo camera estimate · VC = coach-reviewed Veo count. — = unknown, not zero. Camera running thresholds differ from GPS.");
+      addFooter(s);
+    }
+  }
+
   // ── Closing ────────────────────────────────────────────────────────────────
   {
     const s = pptx.addSlide();

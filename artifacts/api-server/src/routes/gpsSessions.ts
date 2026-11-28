@@ -53,7 +53,7 @@ function mapRow(r: typeof gpsSessionsTable.$inferSelect) {
 }
 
 /** Squad label from the Catapult round suffix — mirrors the frontend convention. */
-function squadOfRound(round: string | null | undefined): string {
+export function squadOfRound(round: string | null | undefined): string {
   if (!round) return "1sts";
   if (/-(u?23s?)$/i.test(round)) return "U23";
   if (/-(res|r)$/i.test(round)) return "Reserves";

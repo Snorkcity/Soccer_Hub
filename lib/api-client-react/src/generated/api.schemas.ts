@@ -2213,6 +2213,7 @@ export interface SeasonSummary {
 }
 
 export interface PlayerLeaderboardEntry {
+  sourceNote?: string;
   playerId: number;
   playerName: string;
   /** @nullable */
@@ -2673,7 +2674,84 @@ export interface MatchReportMeeting {
   result: string | null;
 }
 
+export type SelectedPlayerStatisticsGpsMappingMode = typeof SelectedPlayerStatisticsGpsMappingMode[keyof typeof SelectedPlayerStatisticsGpsMappingMode];
+
+
+export const SelectedPlayerStatisticsGpsMappingMode = {
+  auto: 'auto',
+  none: 'none',
+  explicit: 'explicit',
+} as const;
+
+export type PlayerSourceMetricKey = typeof PlayerSourceMetricKey[keyof typeof PlayerSourceMetricKey];
+
+
+export const PlayerSourceMetricKey = {
+  minutesPlayed: 'minutesPlayed',
+  goals: 'goals',
+  assists: 'assists',
+  passes: 'passes',
+  passesSuccessful: 'passesSuccessful',
+  passSuccess: 'passSuccess',
+  distanceMetres: 'distanceMetres',
+  topSpeedKmh: 'topSpeedKmh',
+  avgSpeedKmh: 'avgSpeedKmh',
+  sprints: 'sprints',
+  hir: 'hir',
+  sprintDistanceMetres: 'sprintDistanceMetres',
+  playerLoad: 'playerLoad',
+} as const;
+
+export type PlayerSourceMetricSource = typeof PlayerSourceMetricSource[keyof typeof PlayerSourceMetricSource];
+
+
+export const PlayerSourceMetricSource = {
+  official: 'official',
+  gps: 'gps',
+  veo: 'veo',
+  veo_confirmed: 'veo_confirmed',
+  missing: 'missing',
+} as const;
+
+export type PlayerSourceChoice = typeof PlayerSourceChoice[keyof typeof PlayerSourceChoice];
+
+
+export const PlayerSourceChoice = {
+  auto: 'auto',
+  veo: 'veo',
+  off: 'off',
+} as const;
+
+export interface PlayerSourceMetric {
+  key: PlayerSourceMetricKey;
+  label: string;
+  unit: string;
+  /** @nullable */
+  value: number | null;
+  source: PlayerSourceMetricSource;
+  /** @nullable */
+  officialValue: number | null;
+  /** @nullable */
+  gpsValue: number | null;
+  /** @nullable */
+  veoValue: number | null;
+  choice: PlayerSourceChoice;
+  needsReview: boolean;
+}
+
+export interface SelectedPlayerStatistics {
+  rosterPlayerId: number;
+  playerName: string;
+  /** @nullable */
+  shirtNumber: number | null;
+  /** @nullable */
+  gpsName: string | null;
+  gpsMappingMode?: SelectedPlayerStatisticsGpsMappingMode;
+  metrics: PlayerSourceMetric[];
+}
+
 export interface MatchReportResponse {
+  selectedPlayerStats?: SelectedPlayerStatistics[];
   header: MatchReportHeader;
   tiles: MatchReportTile[];
   goals: MatchReportGoal[];
@@ -3421,6 +3499,15 @@ export interface OpponentProfilePlayer {
   assists: number;
 }
 
+export type PlayerTimelineMatchMinutesSource = typeof PlayerTimelineMatchMinutesSource[keyof typeof PlayerTimelineMatchMinutesSource];
+
+
+export const PlayerTimelineMatchMinutesSource = {
+  official: 'official',
+  veo: 'veo',
+  unknown: 'unknown',
+} as const;
+
 export type PlayerTimelineMatchStatus = typeof PlayerTimelineMatchStatus[keyof typeof PlayerTimelineMatchStatus];
 
 
@@ -3433,6 +3520,7 @@ export const PlayerTimelineMatchStatus = {
 } as const;
 
 export interface PlayerTimelineMatch {
+  minutesSource?: PlayerTimelineMatchMinutesSource;
   matchId: string;
   /** @nullable */
   matchDate: string | null;
@@ -5287,6 +5375,64 @@ export interface InterviewWriteupResponse {
   content: InterviewWriteupResponseContent;
 }
 
+export type PlayerStatSourcesGpsGroupsItem = {
+  key: string;
+  label: string;
+  playerCount: number;
+};
+
+export interface PlayerStatSources {
+  leagueId: number;
+  veoId: number;
+  /** @nullable */
+  matchId: number | null;
+  /** @nullable */
+  year: string | null;
+  canEdit: boolean;
+  enabled: boolean;
+  manualGoalsComplete: boolean;
+  manualAssistsComplete: boolean;
+  /** @nullable */
+  gpsKey: string | null;
+  gpsGroups: PlayerStatSourcesGpsGroupsItem[];
+  gpsNames: string[];
+  players: SelectedPlayerStatistics[];
+  revision: string;
+}
+
+export type PlayerStatSourceUpdateChoicesItem = {
+  key: PlayerSourceMetricKey;
+  choice: PlayerSourceChoice;
+};
+
+export type PlayerStatSourceUpdateConfirmVeoItem = typeof PlayerStatSourceUpdateConfirmVeoItem[keyof typeof PlayerStatSourceUpdateConfirmVeoItem];
+
+
+export const PlayerStatSourceUpdateConfirmVeoItem = {
+  goals: 'goals',
+  assists: 'assists',
+} as const;
+
+export interface PlayerStatSourceUpdate {
+  leagueId: number;
+  veoId: number;
+  year: string;
+  revision: string;
+  enabled?: boolean;
+  /** @nullable */
+  gpsKey?: string | null;
+  manualGoalsComplete?: boolean;
+  manualAssistsComplete?: boolean;
+  rosterPlayerId?: number;
+  /** @nullable */
+  gpsName?: string | null;
+  /** @maxItems 13 */
+  choices?: PlayerStatSourceUpdateChoicesItem[];
+  /** @maxItems 2 */
+  confirmVeo?: PlayerStatSourceUpdateConfirmVeoItem[];
+  clearConfirmations?: boolean;
+}
+
 export type ListPlayersParams = {
 teamId?: number;
 seasonId?: number;
@@ -5804,5 +5950,11 @@ matchRowId: number;
 
 export type ListAssistantMatchesParams = {
 leagueId: number;
+};
+
+export type GetPlayerStatSourcesParams = {
+leagueId: number;
+veoId: number;
+year?: string;
 };
 

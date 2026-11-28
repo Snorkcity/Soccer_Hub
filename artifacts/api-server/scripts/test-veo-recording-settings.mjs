@@ -1,8 +1,9 @@
 // Development-only regression: synthetic campaigns, recordings and accounts.
-// No Veo calls, official fixtures, GPS rows or existing records are changed.
+// No Veo calls, official fixtures or existing records are changed.
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import { createRequire } from "node:module";
+import { checkPlayerSources } from "./player-source-checks.mjs";
 const require = createRequire(new URL("../../../lib/db/package.json", import.meta.url));
 const { Client } = require("pg");
 const db = new Client({ connectionString: process.env.DEV_DATABASE_URL });
@@ -169,6 +170,8 @@ try {
   const sheet = await api(`/entry/player-stats?seasonId=${seasons[0]}&matchId=R98-SYN-OPP&club=Synthetic%20club`);
   assert.equal(sheet.rows.length, 2); assert.ok(sheet.rows.every(r => r.started === null && r.minsPlayed === null));
   assert.equal((await db.query("SELECT count(*)::int as n FROM player_stats WHERE match_id=$1", [training.belconnenMatchId])).rows[0].n, 2);
+  await checkPlayerSources({ db, api, leagueId, otherId, veoId: ids.recordings[0], oldVeoId: ids.recordings[2],
+    rosterIds, matchId: training.belconnenMatchId, seasonId: seasons[0], teamId: team.id });
   await post("/entry/goal", { ...fixture, matchId: "R98-SYN-OPP", scorerTeam: "Synthetic club",
     scorer: "Own U23", assist: "Own Firsts", minuteScored: 10 }, 201);
   let leaderboard = await api(`/analytics/player-leaderboard?${analyticalParams}`);
@@ -230,6 +233,7 @@ try {
 } finally {
   await browser?.close();
   if (ids.leagues.length) {
+    await db.query("DELETE FROM gps_sessions WHERE league_id=ANY($1::int[])", [ids.leagues]);
     const scope = "(SELECT id FROM seasons WHERE league_id=ANY($1::int[]))";
     await db.query(`DELETE FROM goals WHERE match_id IN (SELECT id FROM matches WHERE season_id IN ${scope})`, [ids.leagues]);
     await db.query(`DELETE FROM player_stats WHERE match_id IN (SELECT id FROM matches WHERE season_id IN ${scope})`, [ids.leagues]);

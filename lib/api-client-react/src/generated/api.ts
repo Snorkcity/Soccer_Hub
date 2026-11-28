@@ -111,6 +111,7 @@ import type {
   GetPlayerDnaParams,
   GetPlayerImpactParams,
   GetPlayerLeaderboardParams,
+  GetPlayerStatSourcesParams,
   GetPlayerTallyParams,
   GetPlayerTimelineParams,
   GetSeasonReportParams,
@@ -239,6 +240,8 @@ import type {
   PlayerLeaderboardEntry,
   PlayerStat,
   PlayerStatInput,
+  PlayerStatSourceUpdate,
+  PlayerStatSources,
   PlayerTallyResponse,
   PlayerTimelineResponse,
   PlayerUpdate,
@@ -15412,5 +15415,148 @@ export const useDeleteCurriculumDocument = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getDeleteCurriculumDocumentMutationOptions(options));
+    }
+
+export const getGetPlayerStatSourcesUrl = (params: GetPlayerStatSourcesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/veo/player-stat-sources?${stringifiedParams}` : `/api/veo/player-stat-sources`
+}
+
+export const getPlayerStatSources = async (params: GetPlayerStatSourcesParams, options?: RequestInit): Promise<PlayerStatSources> => {
+
+  return customFetch<PlayerStatSources>(getGetPlayerStatSourcesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPlayerStatSourcesQueryKey = (params?: GetPlayerStatSourcesParams,) => {
+    return [
+    `/api/veo/player-stat-sources`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetPlayerStatSourcesQueryOptions = <TData = Awaited<ReturnType<typeof getPlayerStatSources>>, TError = ErrorType<unknown>>(params: GetPlayerStatSourcesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPlayerStatSources>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPlayerStatSourcesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPlayerStatSources>>> = ({ signal }) => getPlayerStatSources(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPlayerStatSources>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetPlayerStatSourcesQueryResult = NonNullable<Awaited<ReturnType<typeof getPlayerStatSources>>>
+export type GetPlayerStatSourcesQueryError = ErrorType<unknown>
+
+
+
+export function useGetPlayerStatSources<TData = Awaited<ReturnType<typeof getPlayerStatSources>>, TError = ErrorType<unknown>>(
+ params: GetPlayerStatSourcesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPlayerStatSources>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetPlayerStatSourcesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdatePlayerStatSourcesUrl = () => {
+
+
+
+
+  return `/api/entry/player-stat-sources`
+}
+
+export const updatePlayerStatSources = async (playerStatSourceUpdate: PlayerStatSourceUpdate, options?: RequestInit): Promise<PlayerStatSources> => {
+
+  return customFetch<PlayerStatSources>(getUpdatePlayerStatSourcesUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(playerStatSourceUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdatePlayerStatSourcesMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePlayerStatSources>>, TError,{data: BodyType<PlayerStatSourceUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updatePlayerStatSources>>, TError,{data: BodyType<PlayerStatSourceUpdate>}, TContext> => {
+
+const mutationKey = ['updatePlayerStatSources'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updatePlayerStatSources>>, {data: BodyType<PlayerStatSourceUpdate>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  updatePlayerStatSources(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdatePlayerStatSourcesMutationResult = NonNullable<Awaited<ReturnType<typeof updatePlayerStatSources>>>
+    export type UpdatePlayerStatSourcesMutationBody = BodyType<PlayerStatSourceUpdate>
+    export type UpdatePlayerStatSourcesMutationError = ErrorType<unknown>
+
+    export const useUpdatePlayerStatSources = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePlayerStatSources>>, TError,{data: BodyType<PlayerStatSourceUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updatePlayerStatSources>>,
+        TError,
+        {data: BodyType<PlayerStatSourceUpdate>},
+        TContext
+      > => {
+      return useMutation(getUpdatePlayerStatSourcesMutationOptions(options));
     }
 

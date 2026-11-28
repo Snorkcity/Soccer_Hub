@@ -2380,6 +2380,15 @@ export default function SeasonStats() {
 
         {/* ════════════════ PLAYER INSIGHTS ════════════════ */}
         <TabsContent value="player" className="space-y-4 mt-4">
+          {leaderboard?.some(p => p.sourceNote) && (
+            <details className="rounded-lg border border-amber-400/30 bg-amber-400/5 p-3 text-sm" data-testid="player-source-notes">
+              <summary className="cursor-pointer font-medium">Player totals include selected Veo figures</summary>
+              <p className="mt-2 text-muted-foreground">Only reviewed Veo goals and assists count. Camera minutes are estimates. Goal timing, types and partnerships still require goal-event records; unknown starts are not inferred.</p>
+              <ul className="mt-2 space-y-1">{leaderboard.filter(p => p.sourceNote).map(p => (
+                <li key={p.playerId}><strong>{p.playerName}</strong> — {p.sourceNote}</li>
+              ))}</ul>
+            </details>
+          )}
           <SectionGroup
             id="player-insights"
             defaultExpandedDesktop={["individual"]}
@@ -4388,7 +4397,7 @@ function tlStatusColor(statusNum: number, accent: string): string {
 
 function TimelineTooltip({ active, payload, accent = TL_DEFAULT_ACCENT }: {
   active?: boolean;
-  payload?: Array<{ payload: { matchId: string; matchDate: string | null; opponent: string | null; statusNum: number; minutes: number } }>;
+  payload?: Array<{ payload: { matchId: string; matchDate: string | null; opponent: string | null; statusNum: number; minutes: number; minutesSource?: string } }>;
   accent?: string;
 }) {
   if (!active || !payload?.length) return null;
@@ -4399,7 +4408,7 @@ function TimelineTooltip({ active, payload, accent = TL_DEFAULT_ACCENT }: {
       {d.matchDate && <div className="text-muted-foreground">{d.matchDate}</div>}
       <div className="flex justify-between gap-6"><span className="text-muted-foreground">Opponent</span><span>{d.opponent ?? "—"}</span></div>
       <div className="flex justify-between gap-6 font-semibold"><span className="text-muted-foreground">Result</span><span style={{ color: tlStatusColor(d.statusNum, accent) }}>{TL_STATUS_LABEL[d.statusNum]}</span></div>
-      <div className="flex justify-between gap-6"><span className="text-muted-foreground">Minutes</span><span>{d.minutes === 0 && (d.statusNum === 1.5 || d.statusNum === 0.5) ? "Not recorded" : d.minutes}</span></div>
+      <div className="flex justify-between gap-6"><span className="text-muted-foreground">Minutes</span><span>{d.minutesSource === "unknown" || (!d.minutesSource && d.minutes === 0 && (d.statusNum === 1.5 || d.statusNum === 0.5)) ? "Not recorded" : d.minutes}{d.minutesSource === "veo" ? " · Veo estimate" : ""}</span></div>
     </div>
   );
 }

@@ -5,9 +5,11 @@
  * Belconnen United FC Performance Hub API
  * OpenAPI spec version: 0.1.0
  */
+import type { PlayerTimelineMatchMinutesSource } from './playerTimelineMatchMinutesSource';
 import type { PlayerTimelineMatchStatus } from './playerTimelineMatchStatus';
 
 export interface PlayerTimelineMatch {
+  minutesSource?: PlayerTimelineMatchMinutesSource;
   matchId: string;
   /** @nullable */
   matchDate: string | null;

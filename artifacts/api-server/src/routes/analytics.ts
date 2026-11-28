@@ -1,5 +1,8 @@
 import { Router, type IRouter } from "express";
 import { createHash } from "node:crypto";
+import { selectedStatsForMatches, supplementByOpponent, gpsGroupKey } from "../lib/playerStatSources";
+import { squadOfRound as gpsSquadOfRound } from "./gpsSessions";
+import { nameKey as sourcePlayerNameKey } from "../lib/playerStatSelection";
 import { eq, and, sql, inArray, desc, ne, isNotNull } from "drizzle-orm";
 import { db, matchesTable, goalsTable, playerStatsTable, gpsSessionsTable, gpsPlayerAliasesTable, gpsPlayerPositionsTable, teamsTable, seasonsTable, leaguesTable, leagueMatchesTable, leagueGoalsTable, leaguePlayerStatsTable } from "@workspace/db";
 import { isCompetitiveMatch } from "../lib/hubMatchType";
@@ -315,7 +318,7 @@ router.get("/analytics/player-leaderboard", async (req, res): Promise<void> => {
       const mins = s.minsPlayed ?? 0;
       const winStart = s.started ? 0 : Math.max(0, L - mins);
       const winEnd = s.started ? mins : L;
-      for (const g of goalsByMatch.get(s.matchId) ?? []) {
+      for (const g of s.started == null ? [] : goalsByMatch.get(s.matchId) ?? []) {
         const on = g.minute == null || mins <= 0 ? mins > 0 : g.minute >= winStart && g.minute <= winEnd;
         if (!on) continue;
         if (g.ours) e.goalsFor++; else e.goalsConceded++;
@@ -345,8 +348,29 @@ router.get("/analytics/player-leaderboard", async (req, res): Promise<void> => {
     if (assistId !== undefined) playerMap[assistId].assists++;
   }
 
+  // Selections are read-only supplements, not fabricated manual goal events.
+  // Confirmed native values already contributed above; add only selected Veo
+  // gaps, and never infer an on-field minute window from camera playing time.
+  const selections = await selectedStatsForMatches(matchIds, focusClub);
+  const sourceNotes = new Map<number, Set<string>>();
+  for (const players of selections.values()) for (const player of players) {
+    const entry = Object.values(playerMap).find(p => sourcePlayerNameKey(p.playerName) === sourcePlayerNameKey(player.playerName));
+    if (!entry) continue;
+    for (const metric of player.metrics) {
+      if (metric.value == null || (metric.source !== "veo" && metric.source !== "veo_confirmed")) continue;
+      if (metric.key === "minutesPlayed") entry.minsPlayed += metric.value;
+      else if (metric.key === "goals") entry.goals += metric.value;
+      else if (metric.key === "assists") entry.assists += metric.value;
+      else continue;
+      const notes = sourceNotes.get(entry.playerId) ?? new Set<string>();
+      notes.add(metric.key === "minutesPlayed" ? "Veo-estimated minutes" : `coach-confirmed Veo ${metric.label.toLowerCase()}`);
+      sourceNotes.set(entry.playerId, notes);
+    }
+  }
+
   const leaderboard = Object.values(playerMap).map(p => ({
     ...p,
+    ...(sourceNotes.has(p.playerId) ? { sourceNote: `Includes ${[...sourceNotes.get(p.playerId)!].join(" and ")}.` } : {}),
     minsPerGoal:         p.goals > 0          ? Math.round(p.minsPlayed / p.goals)          : null,
     minsPerAssist:       p.assists > 0        ? Math.round(p.minsPlayed / p.assists)         : null,
     minsPerGoalConceded: p.goalsConceded > 0  ? Math.round(p.minsPlayed / p.goalsConceded)   : null,
@@ -1348,6 +1372,8 @@ router.get("/analytics/assists-by-opponent", async (req, res): Promise<void> => 
     if (!assistsByPlayerOpp[g.assist]) assistsByPlayerOpp[g.assist] = {};
     assistsByPlayerOpp[g.assist][opp] = (assistsByPlayerOpp[g.assist][opp] ?? 0) + 1;
   }
+  await supplementByOpponent({ matches, focusClub, metric: "assists", counts: assistsByPlayerOpp,
+    minutes: minsByPlayerOpp, totalMinutes: totalMinsByPlayer });
 
   const allOpponentsSet = new Set<string>();
   const players = Object.entries(assistsByPlayerOpp).map(([playerName, byOpp]) => {
@@ -1516,6 +1542,8 @@ router.get("/analytics/goals-by-opponent", async (req, res): Promise<void> => {
     if (!goalsByPlayerOpp[g.scorer]) goalsByPlayerOpp[g.scorer] = {};
     goalsByPlayerOpp[g.scorer][opp] = (goalsByPlayerOpp[g.scorer][opp] ?? 0) + 1;
   }
+  await supplementByOpponent({ matches, focusClub, metric: "goals", counts: goalsByPlayerOpp,
+    minutes: minsByPlayerOpp, totalMinutes: totalMinsByPlayer });
 
   // Build response — only players with at least one goal
   const allOpponentsSet = new Set<string>();
@@ -2819,6 +2847,16 @@ router.get("/analytics/player-timeline", async (req, res): Promise<void> => {
       inArray(leaguePlayerStatsTable.matchId, fixtures.map(f => f.matchId)),
     ));
   const byMatch = new Map(rows.map(r => [r.matchId, r]));
+  const nativeMatches = fixtures.length ? await db.select({ id: matchesTable.id, matchId: matchesTable.matchId })
+    .from(matchesTable).where(and(eq(matchesTable.seasonId, seasonId),
+      inArray(matchesTable.matchId, fixtures.map(f => f.matchId)))) : [];
+  const selections = await selectedStatsForMatches(nativeMatches.map(m => m.id), club);
+  const cameraMinutes = new Map<string, number>();
+  for (const match of nativeMatches) {
+    const p = selections.get(match.id)?.find(p => sourcePlayerNameKey(p.playerName) === playerNameKey(player));
+    const minute = p?.metrics.find(m => m.key === "minutesPlayed" && m.source === "veo");
+    if (minute?.value != null) cameraMinutes.set(match.matchId, minute.value);
+  }
 
   res.json(GetPlayerTimelineResponse.parse({
     player,
@@ -2833,7 +2871,8 @@ router.get("/analytics/player-timeline", async (req, res): Promise<void> => {
         matchDate: f.matchDate ?? null,
         opponent: f.homeTeam === club ? f.awayTeam : f.homeTeam,
         status,
-        minutes: r?.minsPlayed ?? 0,
+        minutes: r?.minsPlayed ?? cameraMinutes.get(f.matchId) ?? 0,
+        minutesSource: r?.minsPlayed != null ? "official" : cameraMinutes.has(f.matchId) ? "veo" : "unknown",
       };
     }),
   }));
@@ -4038,6 +4077,10 @@ router.get("/analytics/match-report", async (req, res): Promise<void> => {
     const gpsRowsQuery = db
       .select({
         name: sql<string>`coalesce(${gpsPlayerAliasesTable.canonical}, ${gpsSessionsTable.playerName})`,
+        leagueId: gpsSessionsTable.leagueId,
+        teamId: gpsSessionsTable.teamId,
+        sessionDate: gpsSessionsTable.sessionDate,
+        sessionTitle: gpsSessionsTable.sessionTitle,
         round: gpsSessionsTable.round,
         distanceKm: gpsSessionsTable.distanceKm,
         minsPlayed: gpsSessionsTable.minsPlayed,
@@ -4045,23 +4088,16 @@ router.get("/analytics/match-report", async (req, res): Promise<void> => {
       })
       .from(gpsSessionsTable)
       .leftJoin(gpsPlayerAliasesTable, eq(gpsPlayerAliasesTable.alias, gpsSessionsTable.playerName))
-      // Scoped by team + season year + round. NOT by league_id: historical GPS
-      // uploads carry the original league stamp (1) while newer seasons live
-      // under their own league ids, so a league filter silently drops rows.
+      // League/feed ownership and squad are checked below. Team IDs alone
+      // are not ownership evidence: clubs can reuse them.
       .where(and(
-        eq(gpsSessionsTable.teamId, teamId),
+        match.playerSourceSettings?.gpsKey ? undefined : eq(gpsSessionsTable.teamId, teamId),
         eq(gpsSessionsTable.year, seasonRow.year),
         eq(gpsSessionsTable.splitName, "game"),
       ));
     // Squad filter: GPS rounds carry a squad suffix ("R14-1sts", "R14-res").
     // A GPS-fed league (e.g. Reserves) reads the source league's rows scoped
     // to its configured squad; a league with its own uploads is the 1sts.
-    const squadOfRound = (round: string | null | undefined): string => {
-      if (!round) return "1sts";
-      if (/-(res|r)$/i.test(round)) return "Reserves";
-      if (/-1[78]s$/i.test(round)) return "17s / 18s";
-      return "1sts";
-    };
     const [leagueRow] = seasonRow.leagueId != null
       ? await db.select().from(leaguesTable).where(eq(leaguesTable.id, seasonRow.leagueId)).limit(1)
       : [];
@@ -4069,10 +4105,15 @@ router.get("/analytics/match-report", async (req, res): Promise<void> => {
       ? leagueRow.gpsSourceSquad
       : "1sts";
     const allRows = (await gpsRowsQuery).filter(
-      r => fixtureCode(r.round) != null && squadOfRound(r.round) === wantSquad,
+      r => (leagueRow?.focusClub ?? "Belconnen") === focusClub
+        && r.leagueId === (leagueRow?.gpsSourceLeagueId && leagueRow.gpsSourceSquad
+        ? leagueRow.gpsSourceLeagueId : seasonRow.leagueId)
+        && gpsSquadOfRound(r.round) === wantSquad,
     );
     const roundKey = (r: string) => fixtureCode(r) ?? r.toUpperCase();
-    const gpsRows = allRows.filter(r => roundKey(r.round!) === roundShort.toUpperCase());
+    const explicitGpsKey = match.playerSourceSettings?.gpsKey;
+    const gpsRows = allRows.filter(r => explicitGpsKey ? gpsGroupKey(r) === explicitGpsKey
+      : r.round != null && roundKey(r.round) === roundShort.toUpperCase());
     if (gpsRows.length) {
       const positions = await db.select().from(gpsPlayerPositionsTable);
       const posOf = new Map(positions.map(p => [p.playerName, p.position]));
@@ -4085,7 +4126,7 @@ router.get("/analytics/match-report", async (req, res): Promise<void> => {
       };
       const bucket = (rows: GpsRow[], want: string) => rows.filter(r => posOf.get(r.name) === want);
       const metricsOf = (rows: GpsRow[]) => ({
-        total: sum(rows, r => num(r.distanceKm)) || null,
+        total: rows.some(r => num(r.distanceKm) != null) ? sum(rows, r => num(r.distanceKm)) : null,
         def: mPerMin(bucket(rows, "Defender")),
         mid: mPerMin(bucket(rows, "Midfielder")),
         fwd: bucket(rows, "Forward").length ? sum(bucket(rows, "Forward"), r => num(r.sprintDistanceM)) : null,
@@ -4093,8 +4134,9 @@ router.get("/analytics/match-report", async (req, res): Promise<void> => {
       // Season averages: per-round metrics across the OTHER rounds this year.
       const byRound = new Map<string, GpsRow[]>();
       for (const r of allRows) {
-        const k = roundKey(r.round!);
-        if (k === roundShort.toUpperCase()) continue;
+        if (!r.round || (explicitGpsKey && gpsGroupKey(r) === explicitGpsKey)) continue;
+        const k = roundKey(r.round);
+        if (!explicitGpsKey && k === roundShort.toUpperCase()) continue;
         byRound.set(k, [...(byRound.get(k) ?? []), r]);
       }
       const otherMetrics = [...byRound.values()].map(metricsOf);
@@ -4146,6 +4188,7 @@ router.get("/analytics/match-report", async (req, res): Promise<void> => {
     },
     tiles, goals, insights, form, ladderPos, ladderPoints, teamsInLeague,
     gps, previousMeetings, ballUse, goalDna,
+    selectedPlayerStats: (await selectedStatsForMatches([match.id], focusClub)).get(match.id) ?? [],
   }));
 });
 

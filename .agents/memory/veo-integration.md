@@ -238,6 +238,14 @@ minutes and camera-derived physical figures when manual records or GPS are unava
 **Why:** the coach explained that an U23 game had no GPS and that wearable data for another game would
 only be uploaded later. Missing wearable data must not prevent useful player analysis.
 
-**How to apply:** keep source selection explicit and preserve the original evidence. Camera-derived
-physical figures are Veo estimates, not wearable GPS. The detailed source-selection interface and
-automatic replacement rules have not yet been approved.
+**Rule:** confirmed manual/Dribl figures are authoritative. Real wearable GPS overrides Veo physical
+estimates; Veo sits in the gaps for what manual entry, GPS or Dribl does not cover. Zero is a real value,
+not a gap. Keep camera running thresholds separate from wearable-GPS baselines.
+
+**Why:** the coach explicitly approved the source choices and confirmed that real GPS should override
+Veo, including when the wearable upload arrives later.
+
+**How to apply:** retain every original source and resolve one selected value per player/statistic.
+Require explicit review before Veo goals/assists count; do not invent timed goal events, starts or
+substitutions from aggregate player counts. A review must bind to the value, recording and jersey the
+coach saw, and must not silently approve a changed value after a refresh.

@@ -16,6 +16,7 @@ import { teamLabel, VeoPlayerTeamBadge } from "./VeoPlayerTeamBadge";
 import { compareVeoPlayerTeamSide } from "@/lib/veoPlayerOrdering";
 import { useVeoRecordingSettings } from "./VeoRecordingTypeControl";
 import { VeoPlayerAssignSelect } from "./VeoPlayerAssignSelect";
+import { PlayerStatSourcesPanel } from "./PlayerStatSourcesPanel";
 
 type MetricGroup = "Summary" | "Physical" | "Attacking" | "Possession";
 type TeamFilter = "all" | VeoPlayerTeam["side"];
@@ -257,6 +258,8 @@ export function VeoMatchPlayers({ leagueId, veoId, year }: { leagueId: number, v
     }
   };
 
+  const sourcesPanel = <PlayerStatSourcesPanel leagueId={leagueId} veoId={veoId} year={year} />;
+
   if (isLoading) {
     return <Card><CardContent className="py-16 text-center text-muted-foreground">Loading match player data...</CardContent></Card>;
   }
@@ -275,6 +278,7 @@ export function VeoMatchPlayers({ leagueId, veoId, year }: { leagueId: number, v
 
   if (players.length === 0) {
     return (
+      <div className="space-y-4">{sourcesPanel}
       <Card>
         <CardContent className="py-16 text-center text-muted-foreground flex flex-col items-center">
           <User className="h-8 w-8 mb-3 opacity-20" />
@@ -287,11 +291,17 @@ export function VeoMatchPlayers({ leagueId, veoId, year }: { leagueId: number, v
           </p>
         </CardContent>
       </Card>
+      </div>
     );
   }
 
   return (
     <div className="space-y-4 animate-in fade-in duration-300">
+      {sourcesPanel}
+      <div className="flex items-baseline justify-between gap-2 border-b pb-1.5 pt-2">
+        <h3 className="text-base font-semibold tracking-tight">Raw Veo observations</h3>
+        <span className="text-xs text-muted-foreground">As received from the camera — not the selected match values</span>
+      </div>
       {data?.status === "partial" && (
         <div className="flex items-start gap-2 p-3 bg-amber-500/10 border border-amber-500/20 rounded-md text-sm text-amber-600 dark:text-amber-400">
           <Activity className="h-4 w-4 shrink-0 mt-0.5" />
