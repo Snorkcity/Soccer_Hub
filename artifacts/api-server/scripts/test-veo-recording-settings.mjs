@@ -59,7 +59,7 @@ try {
     await db.query("INSERT INTO veo_analytics2(league_id,veo_match_id,team_id,status,raw,fetched_at) VALUES($1,$2,'focus-team','complete',$3::jsonb,now())",
       [leagueId, uuid, JSON.stringify(source)]);
   }
-  for (const [i, superadmin] of [true, false, false].entries()) {
+  for (const [i, superadmin] of [true, false, false, false].entries()) {
     const { rows: [user] } = await db.query(
       "INSERT INTO users(email,name,password_hash,is_superadmin) VALUES($1,'Synthetic Veo check',$2,$3) RETURNING id",
       [`${unique}-${i}@example.invalid`, crypto.randomBytes(32).toString("hex"), superadmin]);
@@ -67,7 +67,7 @@ try {
     if (!superadmin) await db.query(
       "INSERT INTO user_league_access(user_id,league_id,role,modules,season_modules,club) VALUES($1,$2,'viewer',$3::jsonb,$4::jsonb,$5)",
       [user.id, leagueId, JSON.stringify(i === 1 ? ["veo"] : ["veo", "data-entry"]),
-        JSON.stringify({ "2027": i === 1 ? ["veo"] : ["veo", "data-entry"] }), i === 1 ? "Synthetic club" : "Other club"]);
+        JSON.stringify({ "2027": i === 1 ? ["veo"] : ["veo", "data-entry"] }), i === 2 ? "Other club" : "Synthetic club"]);
   }
   const session = cookieFor(ids.users[0]);
   const api = async (path, data, user = 0, expected = 200, method = data ? "PATCH" : "GET") => {
@@ -157,6 +157,8 @@ try {
   const summary = await api(`/analytics/season-summary?${analyticalParams}`);
   assert.equal(summary.matchesPlayed, 3); assert.equal(summary.nonCompetitiveMatches, 2);
   const link = matchId => post("/entry/veo-link", { leagueId, veoId: ids.recordings[0], matchId });
+  await api("/entry/veo-link", { leagueId, veoId: ids.recordings[2], matchId: null, year: "2027" }, 3, 403, "POST");
+  await api("/entry/veo-link", { leagueId, veoId: ids.recordings[0], matchId: training.belconnenMatchId, year: "2027" }, 2, 404, "POST");
   await link(training.belconnenMatchId);
   await write({ identityKey: own[1].identityKey, rosterPlayerId: rosterIds[0] });
   const appearanceRows = async () => (await db.query("SELECT * FROM league_player_stats WHERE season_id=$1 AND match_id='R98-SYN-OPP' ORDER BY player_name", [seasons[0]])).rows;

@@ -1447,25 +1447,44 @@ router.post("/entry/veo-link", async (req, res) => {
     return res.status(400).json({ error: "matchId must be a number or null" });
 
   const veoRow = await db
-    .select({ id: veoMatchesTable.id, removedAt: veoMatchesTable.removedAt, confirmedSource: veoMatchesTable.confirmedSource })
+    .select({
+      id: veoMatchesTable.id, removedAt: veoMatchesTable.removedAt,
+      confirmedSource: veoMatchesTable.confirmedSource, linkedYear: seasonsTable.year,
+      club: leaguesTable.focusClub,
+    })
     .from(veoMatchesTable)
+    .innerJoin(leaguesTable, eq(leaguesTable.id, veoMatchesTable.leagueId))
+    .leftJoin(matchesTable, eq(matchesTable.id, veoMatchesTable.matchId))
+    .leftJoin(seasonsTable, eq(seasonsTable.id, matchesTable.seasonId))
     .where(and(eq(veoMatchesTable.id, veoId), eq(veoMatchesTable.leagueId, leagueId)))
     .limit(1);
   if (veoRow.length === 0) return res.status(404).json({ error: "Veo match not found in this league" });
   if (veoRow[0].removedAt != null)
     return res.status(409).json({ error: "Restore this Veo recording before changing its match link" });
+  const user = await getSessionUser(req);
+  if (!user) return res.status(401).json({ error: "Not signed in" });
+  // Persisted ownership, never a caller-supplied year, authorises both linking
+  // and unlinking now that a link can transfer player evidence.
+  const actualYears = [veoRow[0].linkedYear, veoRow[0].confirmedSource?.campaignYear].filter((y): y is string => !!y);
+  if (actualYears.some(year => !canSeeYear(user, leagueId, year, "data-entry"))
+    || (actualYears.length === 0 && !user.isSuperadmin && user.leagues.get(leagueId)?.seasonModules != null))
+    return res.status(403).json({ error: "No access to this recording's campaign" });
+  if (await focusClubForLeagueRequest(req, leagueId) !== (veoRow[0].club ?? "Belconnen"))
+    return res.status(404).json({ error: "Recording not found" });
 
   let targetType: "competitive" | "friendly" | "training_game" | undefined;
   if (matchId != null) {
     // The Hub match must belong to one of this league's seasons.
     const ok = await db
-      .select({ id: matchesTable.id, matchType: matchesTable.matchType })
+      .select({ id: matchesTable.id, matchType: matchesTable.matchType, year: seasonsTable.year })
       .from(matchesTable)
       .innerJoin(seasonsTable, eq(matchesTable.seasonId, seasonsTable.id))
       .where(and(eq(matchesTable.id, matchId), eq(seasonsTable.leagueId, leagueId),
         ...(veoRow[0].confirmedSource ? [eq(seasonsTable.year, veoRow[0].confirmedSource.campaignYear)] : [])))
       .limit(1);
     if (ok.length === 0) return res.status(400).json({ error: "That match doesn't belong to this league" });
+    if (!canSeeYear(user, leagueId, ok[0].year, "data-entry"))
+      return res.status(403).json({ error: "No access to that match's campaign" });
     targetType = ok[0].matchType === "training_game" ? "training_game"
       : ok[0].matchType === "friendly" ? "friendly" : "competitive";
   }
