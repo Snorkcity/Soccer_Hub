@@ -229,3 +229,15 @@ contract and should not become a Hub dependency.
 **How to apply:** build match-aware Q&A through the Hub's existing Coach Assistant/OpenAI path, grounding
 it in synced Veo events, team stats, player summaries and Hub match context. Reuse Veo only as a raw-data
 source; do not proxy or imitate its private chat endpoint.
+
+## Player-source needs when GPS is absent
+
+Not every Firsts or U23 game will have wearable GPS. The coach wants to choose Veo player passing,
+minutes and camera-derived physical figures when manual records or GPS are unavailable.
+
+**Why:** the coach explained that an U23 game had no GPS and that wearable data for another game would
+only be uploaded later. Missing wearable data must not prevent useful player analysis.
+
+**How to apply:** keep source selection explicit and preserve the original evidence. Camera-derived
+physical figures are Veo estimates, not wearable GPS. The detailed source-selection interface and
+automatic replacement rules have not yet been approved.
