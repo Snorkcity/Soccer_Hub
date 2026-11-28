@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef } from "react";
+import { nonCompetitiveLabel } from "@/lib/hubMatchType";
 import {
   useVeoSync,
   useListVeoMatches,
@@ -963,7 +964,7 @@ function MatchLinksCard({
                       <SelectContent>
                         <SelectItem value="none">Not linked</SelectItem>
                         {hubMatches.map((h) => (
-                          <SelectItem key={h.id} value={String(h.id)}>{hubLabel(h)}</SelectItem>
+                          <SelectItem key={h.id} value={String(h.id)}>{hubLabel(h)}{nonCompetitiveLabel(h)}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>

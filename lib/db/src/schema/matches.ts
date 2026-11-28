@@ -8,6 +8,7 @@ export type MatchStatisticSource = (typeof matchStatisticSourceValues)[number];
 export const matchesTable = pgTable("matches", {
   id: serial("id").primaryKey(),
   matchId: text("match_id").notNull(),
+  matchType: text("match_type").notNull().default("competitive"),
   matchDate: text("match_date"),
   venue: text("venue"),
   opponent: text("opponent").notNull(),

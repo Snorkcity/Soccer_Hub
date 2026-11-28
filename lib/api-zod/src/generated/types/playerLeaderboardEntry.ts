@@ -15,6 +15,7 @@ export interface PlayerLeaderboardEntry {
   assists: number;
   appearances: number;
   starts: number;
+  unknownRoleAppearances?: number;
   minsPlayed: number;
   borrowedUp: number;
   borrowedDown: number;

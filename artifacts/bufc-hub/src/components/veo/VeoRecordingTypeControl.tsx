@@ -18,7 +18,8 @@ export const RECORDING_TYPE_LABELS: Record<VeoRecordingType, string> = {
 
 export function invalidateVeoQueries(qc: ReturnType<typeof useQueryClient>) {
   return qc.invalidateQueries({
-    predicate: (q) => typeof q.queryKey[0] === "string" && q.queryKey[0].startsWith("/api/veo"),
+    predicate: (q) => typeof q.queryKey[0] === "string" && ["/api/veo", "/api/analytics", "/api/entry", "/api/player-stats"]
+      .some(prefix => (q.queryKey[0] as string).startsWith(prefix)),
   });
 }
 

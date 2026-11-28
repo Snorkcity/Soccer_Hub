@@ -1052,9 +1052,22 @@ export interface VeoLinkRow {
   directionReview: VeoDirectionReview[];
 }
 
+/**
+ * Coach-confirmed friendlies and training games appear in season analysis but never contribute to the competition ladder.
+ */
+export type HubMatchType = typeof HubMatchType[keyof typeof HubMatchType];
+
+
+export const HubMatchType = {
+  competitive: 'competitive',
+  friendly: 'friendly',
+  training_game: 'training_game',
+} as const;
+
 export interface HubMatchOption {
   id: number;
   matchId: string;
+  matchType?: HubMatchType;
   matchDate?: string | null;
   opponent: string;
   teamId: number;
@@ -1323,6 +1336,7 @@ export const MatchStatisticSource = {
 export interface Match {
   id: number;
   matchId: string;
+  matchType?: HubMatchType;
   /** @nullable */
   matchDate?: string | null;
   /** @nullable */
@@ -2179,6 +2193,7 @@ export interface AthleticTestInput {
 
 export interface SeasonSummary {
   matchesPlayed: number;
+  nonCompetitiveMatches?: number;
   wins: number;
   draws: number;
   losses: number;
@@ -2206,6 +2221,7 @@ export interface PlayerLeaderboardEntry {
   assists: number;
   appearances: number;
   starts: number;
+  unknownRoleAppearances?: number;
   minsPlayed: number;
   borrowedUp: number;
   borrowedDown: number;
@@ -2321,6 +2337,7 @@ export interface TeamForm {
 }
 
 export interface MatchReportHeader {
+  matchType?: HubMatchType;
   matchLabel: string;
   opponent: string;
   /** @nullable */
@@ -3411,6 +3428,8 @@ export const PlayerTimelineMatchStatus = {
   start: 'start',
   bench: 'bench',
   out: 'out',
+  appearance: 'appearance',
+  unknown: 'unknown',
 } as const;
 
 export interface PlayerTimelineMatch {
@@ -3684,6 +3703,7 @@ export interface UpdateUserRequest {
 export interface LeagueMatchInfo {
   id: number;
   matchId: string;
+  matchType?: HubMatchType;
   /** @nullable */
   matchDate: string | null;
   homeTeam: string;
@@ -3765,6 +3785,7 @@ export interface EntryMatchBody {
   seasonId: number;
   /** @minLength 1 */
   matchId: string;
+  matchType?: HubMatchType;
   /** @minLength 1 */
   matchDate: string;
   /** @minLength 1 */
@@ -4261,7 +4282,8 @@ export interface EntrySavedPlayerRow {
   position: string | null;
   /** @nullable */
   discipline: string | null;
-  started: boolean;
+  /** @nullable */
+  started: boolean | null;
   appearance: boolean;
   borrowed: boolean;
   /** @nullable */
@@ -4291,7 +4313,8 @@ export interface EntryPlayerStatEditBody {
   minsPlayed?: number | null;
   /** @maxLength 20 */
   position?: string | null;
-  started?: boolean;
+  /** @nullable */
+  started?: boolean | null;
   appearance?: boolean;
 }
 

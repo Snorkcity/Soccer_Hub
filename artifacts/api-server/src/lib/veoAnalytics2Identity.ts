@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import {
   db,
   leaguePlayerStatsTable,
@@ -111,6 +111,8 @@ export async function loadAnalytics2MatchIdentityContext(input: {
       and(
         eq(leaguePlayerStatsTable.seasonId, match.seasonId),
         eq(leaguePlayerStatsTable.matchId, match.matchId),
+        // Imported Veo names must not become their own "official" fallback.
+        isNull(leaguePlayerStatsTable.veoMatchId),
       ),
     );
 

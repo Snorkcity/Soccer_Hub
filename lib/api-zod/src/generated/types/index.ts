@@ -221,6 +221,7 @@ export * from './gpsSessionInput';
 export * from './headToHeadRecord';
 export * from './healthStatus';
 export * from './hubMatchOption';
+export * from './hubMatchType';
 export * from './interviewSpeakRequest';
 export * from './interviewSpeakResponse';
 export * from './interviewTurnRequest';

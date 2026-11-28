@@ -5,12 +5,14 @@
  * Belconnen United FC Performance Hub API
  * OpenAPI spec version: 0.1.0
  */
+import type { HubMatchType } from './hubMatchType';
 
 export interface EntryMatchBody {
   teamId: number;
   seasonId: number;
   /** @minLength 1 */
   matchId: string;
+  matchType?: HubMatchType;
   /** @minLength 1 */
   matchDate: string;
   /** @minLength 1 */

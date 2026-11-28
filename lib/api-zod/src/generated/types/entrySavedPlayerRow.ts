@@ -18,7 +18,8 @@ export interface EntrySavedPlayerRow {
   position: string | null;
   /** @nullable */
   discipline: string | null;
-  started: boolean;
+  /** @nullable */
+  started: boolean | null;
   appearance: boolean;
   borrowed: boolean;
   /** @nullable */

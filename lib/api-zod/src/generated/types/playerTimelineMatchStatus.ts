@@ -13,4 +13,6 @@ export const PlayerTimelineMatchStatus = {
   start: 'start',
   bench: 'bench',
   out: 'out',
+  appearance: 'appearance',
+  unknown: 'unknown',
 } as const;

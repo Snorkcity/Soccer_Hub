@@ -2,6 +2,7 @@ import { Router, type IRouter } from "express";
 import { createHash } from "node:crypto";
 import { eq, and, sql, inArray, desc, ne, isNotNull } from "drizzle-orm";
 import { db, matchesTable, goalsTable, playerStatsTable, gpsSessionsTable, gpsPlayerAliasesTable, gpsPlayerPositionsTable, teamsTable, seasonsTable, leaguesTable, leagueMatchesTable, leagueGoalsTable, leaguePlayerStatsTable } from "@workspace/db";
+import { isCompetitiveMatch } from "../lib/hubMatchType";
 import { GetGoalsByOpponentQueryParams, GetGoalsByOpponentResponse } from "@workspace/api-zod"; // eslint-disable-line @typescript-eslint/no-unused-vars
 import {
   GetSeasonSummaryQueryParams,
@@ -200,6 +201,7 @@ router.get("/analytics/season-summary", async (req, res): Promise<void> => {
     topScorerGoals,
     teamName: team.name,
     seasonLabel: season.label,
+    nonCompetitiveMatches: matches.filter(m => !isCompetitiveMatch(m)).length,
   }));
 });
 
@@ -287,7 +289,7 @@ router.get("/analytics/player-leaderboard", async (req, res): Promise<void> => {
   // Aggregate per player — keyed by playerId to avoid name-collision bugs
   type PlayerEntry = {
     playerId: number; playerName: string; position: string | null;
-    goals: number; assists: number; appearances: number; starts: number;
+    goals: number; assists: number; appearances: number; starts: number; unknownRoleAppearances: number;
     borrowedUp: number; borrowedDown: number; borrowedUnknown: number;
     minsPlayed: number; yellowCards: number; redCards: number;
     goalsFor: number; goalsConceded: number;  // team GF/GA while player was on pitch
@@ -298,7 +300,7 @@ router.get("/analytics/player-leaderboard", async (req, res): Promise<void> => {
     if (!playerMap[s.playerId]) {
       playerMap[s.playerId] = {
         playerId: s.playerId, playerName: s.playerName, position: s.position,
-        goals: 0, assists: 0, appearances: 0, starts: 0,
+        goals: 0, assists: 0, appearances: 0, starts: 0, unknownRoleAppearances: 0,
         borrowedUp: 0, borrowedDown: 0, borrowedUnknown: 0,
         minsPlayed: 0, yellowCards: 0, redCards: 0,
         goalsFor: 0, goalsConceded: 0,
@@ -320,6 +322,7 @@ router.get("/analytics/player-leaderboard", async (req, res): Promise<void> => {
       }
     }
     if (s.started) e.starts++;
+    if (s.appearance && s.started == null) e.unknownRoleAppearances++;
     if (s.borrowed) {
       const direction = nplbBorrowDirection(currentNplbGrade, s.driblUserId, borrowingEvidence, seasonLeague?.year ?? "");
       if (direction === "up") e.borrowedUp++;
@@ -512,7 +515,7 @@ router.get("/analytics/league-ladder", async (req, res): Promise<void> => {
   for (const m of matches) {
     // Ladder counts league fixtures only — round games (R1, R2, …). Cup/tournament
     // games (CS, FCF, etc.) don't register on the league table.
-    if (!isRegularSeasonMatchId(m.matchId)) continue;
+    if (!isCompetitiveMatch(m) || !isRegularSeasonMatchId(m.matchId)) continue;
     if (m.homeGoals == null || m.awayGoals == null) continue;
     const hg = m.homeGoals, ag = m.awayGoals;
     const home = ensure(m.homeTeam);
@@ -529,7 +532,7 @@ router.get("/analytics/league-ladder", async (req, res): Promise<void> => {
   type FormEntry = { round: string; result: "W" | "D" | "L"; opponent: string; score: string };
   const formByClub: Record<string, FormEntry[]> = {};
   const played = matches
-    .filter(m => isRegularSeasonMatchId(m.matchId) && m.homeGoals != null && m.awayGoals != null)
+    .filter(m => isCompetitiveMatch(m) && isRegularSeasonMatchId(m.matchId) && m.homeGoals != null && m.awayGoals != null)
     .sort((a, b) => (b.matchDate ?? "").localeCompare(a.matchDate ?? ""));
   for (const m of played) {
     const round = m.matchId.split("-")[0];
@@ -578,7 +581,7 @@ router.get("/analytics/team-form", async (req, res): Promise<void> => {
     .orderBy(matchesTable.matchDate)
     .limit(50);
 
-  const recent = matches.filter(m => isRegularSeasonMatchId(m.matchId)).slice(-n);
+  const recent = matches.filter(m => isCompetitiveMatch(m) && isRegularSeasonMatchId(m.matchId)).slice(-n);
 
   const recentResults = recent.map(m => {
     const gs = m.goalsScored ?? 0;
@@ -2822,7 +2825,9 @@ router.get("/analytics/player-timeline", async (req, res): Promise<void> => {
     club,
     matches: fixtures.map(f => {
       const r = byMatch.get(f.matchId);
-      const status = r?.started ? "start" : r?.appearance ? "bench" : "out";
+      const status = r?.started ? "start"
+        : r?.appearance ? (r.started == null ? "appearance" : "bench")
+        : !r && !isCompetitiveMatch(f) ? "unknown" : "out";
       return {
         matchId: f.matchId,
         matchDate: f.matchDate ?? null,
@@ -2937,6 +2942,7 @@ router.get("/analytics/opponent-profile", async (req, res): Promise<void> => {
   const standings: Record<string, Row> = {};
   const ensure = (n: string): Row => (standings[n] ??= { won: 0, drawn: 0, lost: 0, goalsFor: 0, goalsAgainst: 0 });
   for (const m of allMatches) {
+    if (!isCompetitiveMatch(m) || !isRegularSeasonMatchId(m.matchId)) continue;
     if (m.homeGoals == null || m.awayGoals == null) continue;
     const h = ensure(m.homeTeam), a = ensure(m.awayTeam);
     h.goalsFor += m.homeGoals; h.goalsAgainst += m.awayGoals;
@@ -2983,7 +2989,7 @@ router.get("/analytics/opponent-profile", async (req, res): Promise<void> => {
     position: position > 0 ? position : null,
   };
   record.goalDiff = record.goalsFor - record.goalsAgainst;
-  record.points = record.won * 3 + record.drawn;
+  record.points = table.find(t => t.name === club)?.points ?? 0;
 
   // ── Goals in this club's matches, split scored/conceded + stacked by opponent ──
   const opponentsSet = new Set<string>();
@@ -3191,7 +3197,9 @@ router.get("/analytics/match-report", async (req, res): Promise<void> => {
   const leagueGoalRows = await db
     .select({ matchId: leagueGoalsTable.matchId, scorer: leagueGoalsTable.scorer, scorerTeam: leagueGoalsTable.scorerTeam, matchDate: leagueGoalsTable.matchDate })
     .from(leagueGoalsTable)
-    .where(eq(leagueGoalsTable.seasonId, seasonId));
+    .where(and(eq(leagueGoalsTable.seasonId, seasonId), inArray(leagueGoalsTable.matchId,
+      db.select({ matchId: leagueMatchesTable.matchId }).from(leagueMatchesTable)
+        .where(and(eq(leagueMatchesTable.seasonId, seasonId), eq(leagueMatchesTable.matchType, "competitive"))))));
   const cutoff = match.matchDate ?? "9999";
   const leagueTally = new Map<string, { club: string | null; count: number }>();
   for (const g of leagueGoalRows) {
@@ -3245,7 +3253,7 @@ router.get("/analytics/match-report", async (req, res): Promise<void> => {
   });
 
   // ── Form strip (last 5 up to & incl. this match) + ladder position ────────
-  const form = upTo.filter(m => isRegularSeasonMatchId(m.matchId)).slice(-5).map(m => ({
+  const form = upTo.filter(m => isCompetitiveMatch(m) && isRegularSeasonMatchId(m.matchId)).slice(-5).map(m => ({
     result: resultOf(m) ?? "?",
     opponent: m.opponent,
     score: m.goalsScored != null && m.goalsConceded != null ? `${m.goalsScored}–${m.goalsConceded}` : "—",
@@ -3257,7 +3265,7 @@ router.get("/analytics/match-report", async (req, res): Promise<void> => {
     .where(eq(leagueMatchesTable.seasonId, seasonId));
   const standings = new Map<string, { pts: number; gd: number; gf: number }>();
   for (const m of leagueMatches) {
-    if (!isRegularSeasonMatchId(m.matchId) || m.homeGoals == null || m.awayGoals == null) continue;
+    if (!isCompetitiveMatch(m) || !isRegularSeasonMatchId(m.matchId) || m.homeGoals == null || m.awayGoals == null) continue;
     if ((m.matchDate ?? "") > cutoff) continue;
     const upd = (club: string, gf: number, ga: number) => {
       const e = standings.get(club) ?? { pts: 0, gd: 0, gf: 0 };
@@ -4131,6 +4139,7 @@ router.get("/analytics/match-report", async (req, res): Promise<void> => {
   res.json(GetMatchReportResponse.parse({
     header: {
       matchLabel, opponent: match.opponent, matchDate: match.matchDate, venue: match.venue,
+      matchType: match.matchType,
       result, halfScore: match.halfScore, fullScore: match.fullScore,
       goalsScored: match.goalsScored, goalsConceded: match.goalsConceded,
       formation: match.formation, oppFormation: match.oppFormation, cleanSheet: match.cleanSheet,
@@ -4244,12 +4253,13 @@ router.get("/analytics/season-report", async (req, res): Promise<void> => {
     .select()
     .from(leagueMatchesTable)
     .where(eq(leagueMatchesTable.seasonId, seasonId)))
-    .filter(m => isRegularSeasonMatchId(m.matchId) && m.homeGoals != null && m.awayGoals != null);
+    .filter(m => isCompetitiveMatch(m) && isRegularSeasonMatchId(m.matchId) && m.homeGoals != null && m.awayGoals != null);
+  const lgMatchIds = new Set(lgMatches.map(m => m.matchId));
   const lgGoals = (await db
     .select()
     .from(leagueGoalsTable)
     .where(eq(leagueGoalsTable.seasonId, seasonId)))
-    .filter(g => isRegularSeasonMatchId(g.matchId));
+    .filter(g => lgMatchIds.has(g.matchId));
   const leagueAvgGoals = lgMatches.length >= 5
     ? lgMatches.reduce((s, m) => s + (m.homeGoals ?? 0) + (m.awayGoals ?? 0), 0) / (lgMatches.length * 2)
     : null;
@@ -4469,7 +4479,7 @@ router.get("/analytics/opponent-match-report", async (req, res): Promise<void> =
   });
 
   // ── Form + ladder as of this date ─────────────────────────────────────────
-  const form = upTo.filter(m => isRegularSeasonMatchId(m.matchId)).slice(-5).map(m => ({
+  const form = upTo.filter(m => isCompetitiveMatch(m) && isRegularSeasonMatchId(m.matchId)).slice(-5).map(m => ({
     result: resultOf(m) ?? "?",
     opponent: oppOf(m),
     score: scoredOf(m) != null && concededOf(m) != null ? `${scoredOf(m)}–${concededOf(m)}` : "—",
@@ -4478,7 +4488,7 @@ router.get("/analytics/opponent-match-report", async (req, res): Promise<void> =
   const cutoff = match.matchDate ?? "9999";
   const standings = new Map<string, { pts: number; gd: number; gf: number }>();
   for (const m of allLeagueMatches) {
-    if (!isRegularSeasonMatchId(m.matchId) || m.homeGoals == null || m.awayGoals == null) continue;
+    if (!isCompetitiveMatch(m) || !isRegularSeasonMatchId(m.matchId) || m.homeGoals == null || m.awayGoals == null) continue;
     if ((m.matchDate ?? "") > cutoff) continue;
     const upd = (c: string, gf: number, ga: number) => {
       const e = standings.get(c) ?? { pts: 0, gd: 0, gf: 0 };
@@ -4763,7 +4773,7 @@ router.get("/analytics/opponent-match-report", async (req, res): Promise<void> =
   // this round; a club player high (or climbing) in those rankings is a threat.
   {
     const leagueIdsUpTo = allLeagueMatches
-      .filter(m => isRegularSeasonMatchId(m.matchId) && (m.matchDate ?? "") <= cutoff && m.homeGoals != null && m.awayGoals != null)
+      .filter(m => isCompetitiveMatch(m) && isRegularSeasonMatchId(m.matchId) && (m.matchDate ?? "") <= cutoff && m.homeGoals != null && m.awayGoals != null)
       .map(m => m.matchId);
     if (leagueIdsUpTo.length) {
       const lps = await db

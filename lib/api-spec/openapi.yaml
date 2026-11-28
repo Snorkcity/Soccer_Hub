@@ -5012,6 +5012,7 @@ components:
       properties:
         id: { type: integer }
         matchId: { type: string }
+        matchType: { $ref: "#/components/schemas/HubMatchType" }
         matchDate: { type: string, nullable: true }
         opponent: { type: string }
         teamId: { type: integer }
@@ -5282,6 +5283,7 @@ components:
       properties:
         id:             { type: integer }
         matchId:        { type: string }
+        matchType:      { $ref: "#/components/schemas/HubMatchType" }
         matchDate:      { type: ["string", "null"] }
         venue:          { type: ["string", "null"] }
         opponent:       { type: string }
@@ -5308,6 +5310,11 @@ components:
         seasonId:       { type: integer }
         result:         { type: ["string", "null"] }
       required: [id, matchId, opponent, possessionSource, shotsSource, passesSource, oppShotsSource, oppPassesSource, teamId, seasonId]
+
+    HubMatchType:
+      type: string
+      enum: [competitive, friendly, training_game]
+      description: Coach-confirmed friendlies and training games appear in season analysis but never contribute to the competition ladder.
 
     MatchStatisticSource:
       type: string
@@ -5878,6 +5885,7 @@ components:
       type: object
       properties:
         matchesPlayed:    { type: integer }
+        nonCompetitiveMatches: { type: integer }
         wins:             { type: integer }
         draws:            { type: integer }
         losses:           { type: integer }
@@ -5904,6 +5912,7 @@ components:
         assists:              { type: integer }
         appearances:          { type: integer }
         starts:               { type: integer }
+        unknownRoleAppearances: { type: integer }
         minsPlayed:           { type: integer }
         borrowedUp:           { type: integer }
         borrowedDown:         { type: integer }
@@ -6037,6 +6046,7 @@ components:
     MatchReportHeader:
       type: object
       properties:
+        matchType: { $ref: "#/components/schemas/HubMatchType" }
         matchLabel:   { type: string }
         opponent:     { type: string }
         matchDate:    { type: ["string", "null"] }
@@ -7115,7 +7125,7 @@ components:
         matchId:   { type: string }
         matchDate: { type: ["string", "null"] }
         opponent:  { type: ["string", "null"] }
-        status:    { type: string, enum: [start, bench, out] }
+        status:    { type: string, enum: [start, bench, out, appearance, unknown] }
         minutes:   { type: integer }
       required: [matchId, matchDate, opponent, status, minutes]
 
@@ -7393,6 +7403,7 @@ components:
       properties:
         id:        { type: integer }
         matchId:   { type: string }
+        matchType: { $ref: "#/components/schemas/HubMatchType" }
         matchDate: { type: ["string", "null"] }
         homeTeam:  { type: string }
         awayTeam:  { type: string }
@@ -7453,6 +7464,7 @@ components:
         teamId:       { type: integer }
         seasonId:     { type: integer }
         matchId:      { type: string, minLength: 1 }
+        matchType:    { $ref: "#/components/schemas/HubMatchType" }
         matchDate:    { type: string, minLength: 1 }
         homeTeam:     { type: string, minLength: 1 }
         awayTeam:     { type: string, minLength: 1 }
@@ -7911,7 +7923,7 @@ components:
         minsPlayed:  { type: ["integer", "null"] }
         position:    { type: ["string", "null"] }
         discipline:  { type: ["string", "null"] }
-        started:     { type: boolean }
+        started:     { type: ["boolean", "null"] }
         appearance:  { type: boolean }
         borrowed:    { type: boolean }
         driblUserId: { type: ["string", "null"] }
@@ -7942,7 +7954,7 @@ components:
         shirtNumber: { type: string, maxLength: 4, nullable: true }
         minsPlayed: { type: integer, minimum: 0, maximum: 130, nullable: true }
         position:   { type: string, maxLength: 20, nullable: true }
-        started:    { type: boolean }
+        started:    { type: ["boolean", "null"] }
         appearance: { type: boolean }
 
     EntryPlayerStatEditResponse:

@@ -8,6 +8,7 @@
 
 export interface SeasonSummary {
   matchesPlayed: number;
+  nonCompetitiveMatches?: number;
   wins: number;
   draws: number;
   losses: number;

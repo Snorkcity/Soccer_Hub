@@ -5,6 +5,7 @@ import { GetVeoRecordingSettingsQueryParams, UpdateVeoRecordingSettingsBody } fr
 import { canSeeYear, getSessionUser, hasModule } from "../middlewares/entryAuth";
 import { focusClubForLeagueRequest } from "../lib/focusClub";
 import { recordingRoster } from "../lib/veoRecording";
+import { syncVeoTrainingPlayers } from "../lib/veoTrainingPlayers";
 import { enrichAnalytics2PlayerIdentities, loadAnalytics2MatchIdentityContext } from "../lib/veoAnalytics2Identity";
 import { parseAnalytics2Bundle } from "../lib/veoAnalytics2Parser";
 import type { Analytics2Bundle } from "../lib/veo";
@@ -106,6 +107,7 @@ router.patch("/veo/recording-settings", async (req, res): Promise<void> => {
   });
   if (result === "missing") { res.status(404).json({ error: "Recording not found." }); return; }
   if (result === "duplicate") { res.status(409).json({ error: "That player is already assigned to another row in this recording. Clear that assignment first." }); return; }
+  await syncVeoTrainingPlayers(leagueId, veoId);
   res.json({ ok: true });
 });
 

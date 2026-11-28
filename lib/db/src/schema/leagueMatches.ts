@@ -7,6 +7,7 @@ import { z } from "zod/v4";
 export const leagueMatchesTable = pgTable("league_matches", {
   id: serial("id").primaryKey(),
   matchId: text("match_id").notNull(),
+  matchType: text("match_type").notNull().default("competitive"),
   matchDate: text("match_date"),
   homeTeam: text("home_team").notNull(),
   awayTeam: text("away_team").notNull(),

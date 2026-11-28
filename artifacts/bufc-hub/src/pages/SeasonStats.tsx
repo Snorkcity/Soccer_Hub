@@ -1718,7 +1718,8 @@ export default function SeasonStats() {
         name: sn[p.playerName] ?? p.playerName,
         fullName: p.playerName,
         starts: p.starts,
-        bench: p.appearances - p.starts,
+        bench: Math.max(0, p.appearances - p.starts - (p.unknownRoleAppearances ?? 0)),
+        unknownRole: p.unknownRoleAppearances ?? 0,
         appearances: p.appearances,
         minsPlayed: p.minsPlayed,
         yellowCards: p.yellowCards,
@@ -1948,6 +1949,12 @@ export default function SeasonStats() {
         </div>
       </div>
 
+      {(summary?.nonCompetitiveMatches ?? 0) > 0 && (
+        <p className="text-sm text-muted-foreground border border-primary/25 rounded-md p-3" role="note">
+          Season Stats includes {summary?.nonCompetitiveMatches} coach-confirmed friendly/training game{summary?.nonCompetitiveMatches === 1 ? "" : "s"}.
+          {" "}These contribute to your team and player analysis, but never to the competition ladder.
+        </p>
+      )}
       {/* ── Season summary stat cards ───────────────────────────────────────── */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <StatCard title="Matches"       value={summary?.matchesPlayed ?? "-"} />
@@ -2675,6 +2682,7 @@ export default function SeasonStats() {
                       <Legend iconType="circle" wrapperStyle={{ fontSize: 11, paddingTop: 14 }} />
                       <Bar dataKey="starts" name="Starts" stackId="a" fill={C1} radius={[0, 0, 0, 0]} />
                       <Bar dataKey="bench"  name="Bench"  stackId="a" fill={C2} radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="unknownRole" name="Appeared · role not recorded" stackId="a" fill="#94a3b8" radius={[4, 4, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -4368,8 +4376,8 @@ function PlayerBarTooltip({ active, payload, valueLabel, showClub }: {
 // Click a player in a Starts & Appearances chart and the chart area becomes their
 // game-by-game record: Start / Bench / Out per fixture, most recent game on the LEFT
 // so you read the season right-to-left ("are they playing lately?").
-const TL_STATUS_NUM = { start: 2, bench: 1, out: 0 } as const;
-const TL_STATUS_LABEL: Record<number, string> = { 2: "Started", 1: "Off bench", 0: "Didn't play" };
+const TL_STATUS_NUM = { start: 2, bench: 1, out: 0, appearance: 1.5, unknown: 0.5 } as const;
+const TL_STATUS_LABEL: Record<number, string> = { 2: "Started", 1: "Off bench", 0: "Didn't play", 1.5: "Appeared · role not recorded", 0.5: "Not recorded" };
 const TL_DEFAULT_ACCENT = "#3b82f6";
 // status → colour, tinted with the club's brand colour when one is supplied
 function tlStatusColor(statusNum: number, accent: string): string {
@@ -4391,7 +4399,7 @@ function TimelineTooltip({ active, payload, accent = TL_DEFAULT_ACCENT }: {
       {d.matchDate && <div className="text-muted-foreground">{d.matchDate}</div>}
       <div className="flex justify-between gap-6"><span className="text-muted-foreground">Opponent</span><span>{d.opponent ?? "—"}</span></div>
       <div className="flex justify-between gap-6 font-semibold"><span className="text-muted-foreground">Result</span><span style={{ color: tlStatusColor(d.statusNum, accent) }}>{TL_STATUS_LABEL[d.statusNum]}</span></div>
-      <div className="flex justify-between gap-6"><span className="text-muted-foreground">Minutes</span><span>{d.minutes}</span></div>
+      <div className="flex justify-between gap-6"><span className="text-muted-foreground">Minutes</span><span>{d.minutes === 0 && (d.statusNum === 1.5 || d.statusNum === 0.5) ? "Not recorded" : d.minutes}</span></div>
     </div>
   );
 }

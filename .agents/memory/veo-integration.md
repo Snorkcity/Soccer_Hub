@@ -76,12 +76,12 @@ with Veo team match_count of 81). Dribl pattern reference: artifacts/api-server/
 - Auto-link is league/team-scoped and compares exact `Australia/Sydney` calendar dates. A sole same-date fixture wins; opponent then title may break only a genuine same-day tie. Missing/ambiguous cases remain manual. Never use a UTC-duration window or title-first identity.
 - `/veo/report-stats?leagueId&matchRowId` serves shots + 5-min momentum bins for a linked Hub match; maths deliberately mirrors the client-side VeoInsights MatchView (same weights/bins) — change them in both places.
 
-### Intentionally unlinked Firsts friendly
-The Firsts v West Canberra friendly recorded on 28 November 2026 must stay unlinked.
+### Coach-entered non-competitive games
+The coach may manually record a friendly or coach-confirmed training game, enter its goals and assists normally, and link its Veo recording. Include it in Season Stats but never in competition ladder points, ladder goal difference or ladder form.
 
-**Why:** The coach confirmed it was a friendly with rotating substitutes and is not in Dribl or tracked anywhere else.
+**Why:** The coach wants preseason training games tracked like entered matches, without requiring a Dribl fixture or changing the ladder. This supersedes the earlier instruction to keep the Firsts v West Canberra recording from 28 November 2026 permanently unlinked.
 
-**How to apply:** Keep this recording standalone; do not create a fixture or attempt to link it as missing official match data.
+**How to apply:** Let the coach create the non-competitive match and choose its recording link; do not create an official fixture on their behalf. Confirmed own-player names and shirts may supply appearances, but rotation does not prove starts, substitutions or minutes. Preserve coach-entered goals, assists and edited player rows when Veo identities change or a recording is unlinked.
 
 ## Sync stays MANUAL (coach decision)
 Veo recordings upload from hardware weekly and finish processing anywhere Sunday night–Tuesday

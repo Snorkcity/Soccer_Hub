@@ -7,7 +7,7 @@ const require = createRequire(new URL("../../../lib/db/package.json", import.met
 const { Client } = require("pg");
 const db = new Client({ connectionString: process.env.DEV_DATABASE_URL });
 const unique = `synthetic-veo-settings-${crypto.randomUUID()}`;
-const ids = { leagues: [], users: [], recordings: [] };
+const ids = { leagues: [], users: [], recordings: [], teams: [] };
 let browser;
 const source = {
   crossMatchPlayer: { items: [
@@ -70,9 +70,9 @@ try {
         JSON.stringify({ "2027": i === 1 ? ["veo"] : ["veo", "data-entry"] }), i === 1 ? "Synthetic club" : "Other club"]);
   }
   const session = cookieFor(ids.users[0]);
-  const api = async (path, data, user = 0, expected = 200) => {
+  const api = async (path, data, user = 0, expected = 200, method = data ? "PATCH" : "GET") => {
     const response = await fetch(`http://127.0.0.1:80/api${path}`, {
-      method: data ? "PATCH" : "GET",
+      method,
       headers: { cookie: `bufc_session=${cookieFor(ids.users[user])}`, ...(data ? { "content-type": "application/json" } : {}) },
       ...(data ? { body: JSON.stringify(data) } : {}),
     });
@@ -136,6 +136,65 @@ try {
   assert.deepEqual(seasonEvents.matches.map(m => m.id), [ids.recordings[0]]);
   const otherTypes = await api(`/veo/season?leagueId=${leagueId}&recordingType=competitive`);
   assert.deepEqual(otherTypes.matches.map(m => m.id), [ids.recordings[1]]);
+  // Coach-entered games belong in Season Stats, not in competition standings.
+  const { rows: [team] } = await db.query("INSERT INTO teams(name,gender,age_group,analytics_enabled) VALUES($1,'male','senior',true) RETURNING id", [unique]);
+  ids.teams.push(team.id);
+  const post = (path, data, expected = 200) => api(path, data, 0, expected, "POST");
+  const fixture = { teamId: team.id, seasonId: seasons[0], matchDate: "2026/11/28",
+    homeTeam: "Synthetic club", awayTeam: "Synthetic opponent", homeGoals: 4, awayGoals: 0 };
+  const training = await post("/entry/match", { ...fixture, matchId: "R98-SYN-OPP", matchType: "training_game" }, 201);
+  await post("/entry/match", { ...fixture, matchId: "R99-SYN-EXT", awayTeam: "External training opponent", matchType: "friendly" }, 201);
+  await post("/entry/match", { ...fixture, matchId: "R1-SYN-OPP", homeGoals: 1, matchType: "competitive" }, 201);
+  await post("/entry/match", { ...fixture, matchId: "R100-SYN-OPP", matchType: "other" }, 400);
+  await post("/entry/match", { ...fixture, matchId: "R98-SYN-OPP", matchType: "training_game" }, 409);
+  const analyticalParams = `teamId=${team.id}&seasonId=${seasons[0]}`;
+  const ladder = await api(`/analytics/league-ladder?${analyticalParams}`);
+  assert.equal(ladder.length, 2);
+  assert.equal(ladder.find(r => r.teamName === "Synthetic club").points, 3);
+  assert.equal(ladder.find(r => r.teamName === "Synthetic club").played, 1);
+  assert.equal(ladder.find(r => r.teamName === "Synthetic club").goalsFor, 1);
+  assert.equal(ladder.find(r => r.teamName === "Synthetic club").form.length, 1);
+  const summary = await api(`/analytics/season-summary?${analyticalParams}`);
+  assert.equal(summary.matchesPlayed, 3); assert.equal(summary.nonCompetitiveMatches, 2);
+  const link = matchId => post("/entry/veo-link", { leagueId, veoId: ids.recordings[0], matchId });
+  await link(training.belconnenMatchId);
+  await write({ identityKey: own[1].identityKey, rosterPlayerId: rosterIds[0] });
+  const appearanceRows = async () => (await db.query("SELECT * FROM league_player_stats WHERE season_id=$1 AND match_id='R98-SYN-OPP' ORDER BY player_name", [seasons[0]])).rows;
+  let appearances = await appearanceRows();
+  assert.equal(appearances.length, 2);
+  assert.deepEqual(appearances.map(r => r.shirt_number).sort(), ["1", "2"]);
+  assert.ok(appearances.every(r => r.country === "Synthetic club" && r.started == null && r.mins_played == null && r.appearance === true));
+  const sheet = await api(`/entry/player-stats?seasonId=${seasons[0]}&matchId=R98-SYN-OPP&club=Synthetic%20club`);
+  assert.equal(sheet.rows.length, 2); assert.ok(sheet.rows.every(r => r.started === null && r.minsPlayed === null));
+  assert.equal((await db.query("SELECT count(*)::int as n FROM player_stats WHERE match_id=$1", [training.belconnenMatchId])).rows[0].n, 2);
+  await post("/entry/goal", { ...fixture, matchId: "R98-SYN-OPP", scorerTeam: "Synthetic club",
+    scorer: "Own U23", assist: "Own Firsts", minuteScored: 10 }, 201);
+  let leaderboard = await api(`/analytics/player-leaderboard?${analyticalParams}`);
+  assert.equal(leaderboard.find(p => p.playerName === "Own U23").goals, 1);
+  assert.equal(leaderboard.find(p => p.playerName === "Own Firsts").assists, 1);
+  assert.equal(leaderboard.find(p => p.playerName === "Own U23").unknownRoleAppearances, 1);
+  const timeline = await api(`/analytics/player-timeline?seasonId=${seasons[0]}&club=Synthetic%20club&player=Own%20U23`);
+  assert.equal(timeline.matches.find(m => m.matchId === "R98-SYN-OPP").status, "appearance");
+  const profile = await api(`/analytics/opponent-profile?${analyticalParams}&club=Synthetic%20club`);
+  assert.equal(profile.record.points, 3);
+  await link(training.belconnenMatchId); assert.equal((await appearanceRows()).length, 2);
+  await write({ identityKey: own[1].identityKey, rosterPlayerId: null });
+  assert.equal((await appearanceRows()).length, 1);
+  const coachRow = (await appearanceRows())[0];
+  await api(`/entry/player-stat/${coachRow.id}`, { minsPlayed: 35, started: null, appearance: true });
+  assert.equal((await appearanceRows())[0].started, null);
+  await api(`/entry/player-stat/${coachRow.id}`, { minsPlayed: 35, started: true, appearance: true });
+  await write({ identityKey: own[1].identityKey, rosterPlayerId: rosterIds[0] });
+  await link(null);
+  appearances = await appearanceRows();
+  assert.equal(appearances.length, 1); assert.equal(appearances[0].mins_played, 35);
+  assert.equal(appearances[0].veo_match_id, null);
+  assert.equal((await db.query("SELECT count(*)::int as n FROM goals WHERE match_id=$1", [training.belconnenMatchId])).rows[0].n, 1);
+  await link(training.belconnenMatchId); assert.equal((await appearanceRows()).length, 2);
+  await write({ identityKey: own[1].identityKey, rosterPlayerId: null });
+  await link(null);
+  assert.deepEqual(await api(`/analytics/league-ladder?${analyticalParams}`), ladder);
+  console.log("PASS: manual training/friendly creation, duplicate/type validation, normal goals/assists, Veo own-player transfer, unknown roles, repeat linking, clearing, unlinking, coach-edit preservation and ladder isolation.");
   if (process.env.CHECK_TABLET === "1") {
     const { default: puppeteer } = await import("puppeteer-core");
     browser = await puppeteer.launch({
@@ -169,6 +228,14 @@ try {
 } finally {
   await browser?.close();
   if (ids.leagues.length) {
+    const scope = "(SELECT id FROM seasons WHERE league_id=ANY($1::int[]))";
+    await db.query(`DELETE FROM goals WHERE match_id IN (SELECT id FROM matches WHERE season_id IN ${scope})`, [ids.leagues]);
+    await db.query(`DELETE FROM player_stats WHERE match_id IN (SELECT id FROM matches WHERE season_id IN ${scope})`, [ids.leagues]);
+    await db.query(`DELETE FROM matches WHERE season_id IN ${scope}`, [ids.leagues]);
+    await db.query(`DELETE FROM league_goals WHERE season_id IN ${scope}`, [ids.leagues]);
+    await db.query(`DELETE FROM league_player_stats WHERE season_id IN ${scope}`, [ids.leagues]);
+    await db.query("DELETE FROM players WHERE country='Synthetic club' AND name=ANY($1::text[]) AND NOT EXISTS (SELECT 1 FROM player_stats s WHERE s.player_id=players.id)", [["Own Firsts", "Own U23"]]);
+    await db.query("DELETE FROM teams WHERE id=ANY($1::int[])", [ids.teams]);
     await db.query("DELETE FROM veo_analytics2 WHERE league_id=ANY($1::int[])", [ids.leagues]);
     await db.query("DELETE FROM veo_matches WHERE league_id=ANY($1::int[])", [ids.leagues]);
     await db.query("DELETE FROM season_roster WHERE gps_league_id=ANY($1::int[])", [ids.leagues]);

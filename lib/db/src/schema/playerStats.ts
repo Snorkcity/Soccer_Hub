@@ -7,6 +7,7 @@ export const playerStatsTable = pgTable("player_stats", {
   matchId: integer("match_id").notNull(),
   playerId: integer("player_id").notNull(),
   playerName: text("player_name").notNull(),
+  veoMatchId: integer("veo_match_id"),
   minsPlayed: integer("mins_played"),
   position: text("position"),
   discipline: text("discipline"),

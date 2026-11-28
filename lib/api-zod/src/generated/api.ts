@@ -258,6 +258,7 @@ export const ListMatchesQueryParams = zod.object({
 export const ListMatchesResponseItem = zod.object({
   "id": zod.number(),
   "matchId": zod.string(),
+  "matchType": zod.enum(['competitive', 'friendly', 'training_game']).optional().describe('Coach-confirmed friendlies and training games appear in season analysis but never contribute to the competition ladder.'),
   "matchDate": zod.string().nullish(),
   "venue": zod.string().nullish(),
   "opponent": zod.string(),
@@ -316,6 +317,7 @@ export const CreateMatchBody = zod.object({
 export const CreateMatchResponse = zod.object({
   "id": zod.number(),
   "matchId": zod.string(),
+  "matchType": zod.enum(['competitive', 'friendly', 'training_game']).optional().describe('Coach-confirmed friendlies and training games appear in season analysis but never contribute to the competition ladder.'),
   "matchDate": zod.string().nullish(),
   "venue": zod.string().nullish(),
   "opponent": zod.string(),
@@ -354,6 +356,7 @@ export const GetMatchParams = zod.object({
 export const GetMatchResponse = zod.object({
   "id": zod.number(),
   "matchId": zod.string(),
+  "matchType": zod.enum(['competitive', 'friendly', 'training_game']).optional().describe('Coach-confirmed friendlies and training games appear in season analysis but never contribute to the competition ladder.'),
   "matchDate": zod.string().nullish(),
   "venue": zod.string().nullish(),
   "opponent": zod.string(),
@@ -412,6 +415,7 @@ export const UpdateMatchBody = zod.object({
 export const UpdateMatchResponse = zod.object({
   "id": zod.number(),
   "matchId": zod.string(),
+  "matchType": zod.enum(['competitive', 'friendly', 'training_game']).optional().describe('Coach-confirmed friendlies and training games appear in season analysis but never contribute to the competition ladder.'),
   "matchDate": zod.string().nullish(),
   "venue": zod.string().nullish(),
   "opponent": zod.string(),
@@ -1737,6 +1741,7 @@ export const GetSeasonSummaryQueryParams = zod.object({
 
 export const GetSeasonSummaryResponse = zod.object({
   "matchesPlayed": zod.number(),
+  "nonCompetitiveMatches": zod.number().optional(),
   "wins": zod.number(),
   "draws": zod.number(),
   "losses": zod.number(),
@@ -1771,6 +1776,7 @@ export const GetPlayerLeaderboardResponseItem = zod.object({
   "assists": zod.number(),
   "appearances": zod.number(),
   "starts": zod.number(),
+  "unknownRoleAppearances": zod.number().optional(),
   "minsPlayed": zod.number(),
   "borrowedUp": zod.number(),
   "borrowedDown": zod.number(),
@@ -1874,6 +1880,7 @@ export const GetMatchReportQueryParams = zod.object({
 
 export const GetMatchReportResponse = zod.object({
   "header": zod.object({
+  "matchType": zod.enum(['competitive', 'friendly', 'training_game']).optional().describe('Coach-confirmed friendlies and training games appear in season analysis but never contribute to the competition ladder.'),
   "matchLabel": zod.string(),
   "opponent": zod.string(),
   "matchDate": zod.string().nullish(),
@@ -2084,6 +2091,7 @@ export const GetOpponentMatchReportQueryParams = zod.object({
 
 export const GetOpponentMatchReportResponse = zod.object({
   "header": zod.object({
+  "matchType": zod.enum(['competitive', 'friendly', 'training_game']).optional().describe('Coach-confirmed friendlies and training games appear in season analysis but never contribute to the competition ladder.'),
   "matchLabel": zod.string(),
   "opponent": zod.string(),
   "matchDate": zod.string().nullish(),
@@ -2562,7 +2570,7 @@ export const GetPlayerTimelineResponse = zod.object({
   "matchId": zod.string(),
   "matchDate": zod.string().nullable(),
   "opponent": zod.string().nullable(),
-  "status": zod.enum(['start', 'bench', 'out']),
+  "status": zod.enum(['start', 'bench', 'out', 'appearance', 'unknown']),
   "minutes": zod.number()
 }))
 })
@@ -3419,6 +3427,7 @@ export const ListLeagueMatchesQueryParams = zod.object({
 export const ListLeagueMatchesResponseItem = zod.object({
   "id": zod.number(),
   "matchId": zod.string(),
+  "matchType": zod.enum(['competitive', 'friendly', 'training_game']).optional().describe('Coach-confirmed friendlies and training games appear in season analysis but never contribute to the competition ladder.'),
   "matchDate": zod.string().nullable(),
   "homeTeam": zod.string(),
   "awayTeam": zod.string(),
@@ -3642,6 +3651,7 @@ export const CreateEntryMatchBody = zod.object({
   "teamId": zod.number(),
   "seasonId": zod.number(),
   "matchId": zod.string().min(1),
+  "matchType": zod.enum(['competitive', 'friendly', 'training_game']).optional().describe('Coach-confirmed friendlies and training games appear in season analysis but never contribute to the competition ladder.'),
   "matchDate": zod.string().min(1),
   "homeTeam": zod.string().min(1),
   "awayTeam": zod.string().min(1),
@@ -3994,7 +4004,7 @@ export const ListEntryPlayerStatsResponse = zod.object({
   "minsPlayed": zod.number().nullable(),
   "position": zod.string().nullable(),
   "discipline": zod.string().nullable(),
-  "started": zod.boolean(),
+  "started": zod.boolean().nullable(),
   "appearance": zod.boolean(),
   "borrowed": zod.boolean(),
   "driblUserId": zod.string().nullable(),
@@ -4081,7 +4091,7 @@ export const UpdateEntryPlayerStatBody = zod.object({
   "shirtNumber": zod.string().max(updateEntryPlayerStatBodyShirtNumberMax).nullish(),
   "minsPlayed": zod.number().min(updateEntryPlayerStatBodyMinsPlayedMin).max(updateEntryPlayerStatBodyMinsPlayedMax).nullish(),
   "position": zod.string().max(updateEntryPlayerStatBodyPositionMax).nullish(),
-  "started": zod.boolean().optional(),
+  "started": zod.boolean().nullish(),
   "appearance": zod.boolean().optional()
 })
 
@@ -6272,6 +6282,7 @@ export const ListVeoLinksResponse = zod.object({
   "hubMatches": zod.array(zod.object({
   "id": zod.number(),
   "matchId": zod.string(),
+  "matchType": zod.enum(['competitive', 'friendly', 'training_game']).optional().describe('Coach-confirmed friendlies and training games appear in season analysis but never contribute to the competition ladder.'),
   "matchDate": zod.string().nullish(),
   "opponent": zod.string(),
   "teamId": zod.number(),

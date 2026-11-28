@@ -9,6 +9,7 @@
 import { Router, type IRouter } from "express";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { createHash } from "node:crypto";
+import { syncVeoTrainingPlayers } from "../lib/veoTrainingPlayers";
 import { db, veoMatchesTable, veoAnalytics2Table, veoGoalSequenceReviewsTable, leaguesTable, matchesTable, seasonsTable, goalsTable } from "@workspace/db";
 import {
   defaultVeoCreds,
@@ -381,7 +382,7 @@ export async function syncVeoLeagueOnce(leagueId: number, batch = DEFAULT_BATCH,
 
   // Gather all non-removed veo match ids for this league.
   const allMatchRows = await db
-    .select({ veoMatchId: veoMatchesTable.veoMatchId, confirmedSource: veoMatchesTable.confirmedSource })
+    .select({ id: veoMatchesTable.id, veoMatchId: veoMatchesTable.veoMatchId, confirmedSource: veoMatchesTable.confirmedSource })
     .from(veoMatchesTable)
     .where(and(eq(veoMatchesTable.leagueId, leagueId), campaignFilter, sql`${veoMatchesTable.removedAt} IS NULL`));
 
@@ -514,6 +515,8 @@ export async function syncVeoLeagueOnce(leagueId: number, batch = DEFAULT_BATCH,
           });
 
         playerFetched++;
+        const stored = allMatchRows.find(row => row.veoMatchId === veoMatchId);
+        if (stored) await syncVeoTrainingPlayers(leagueId, stored.id);
         logger.debug(
           { leagueId, veoMatchId, attemptStatus: result.status, storedStatus: effectiveStatus },
           "veo analytics2: bundle stored",
@@ -1194,6 +1197,7 @@ async function hubMatchesForLeague(leagueId: number) {
     .select({
       id: matchesTable.id,
       matchId: matchesTable.matchId,
+      matchType: matchesTable.matchType,
       matchDate: matchesTable.matchDate,
       opponent: matchesTable.opponent,
       teamId: matchesTable.teamId,
@@ -1380,7 +1384,11 @@ export async function autoLinkVeoLeague(leagueId: number) {
     try {
       const updated = await db
         .update(veoMatchesTable)
-        .set({ matchId: link.matchId })
+        .set({
+          matchId: link.matchId,
+          recordingType: hubMatches.find(m => m.id === link.matchId)?.matchType === "training_game" ? "training_game"
+            : hubMatches.find(m => m.id === link.matchId)?.matchType === "friendly" ? "friendly" : "competitive",
+        })
         .where(
           and(
             eq(veoMatchesTable.id, link.veoId),
@@ -1392,7 +1400,7 @@ export async function autoLinkVeoLeague(leagueId: number) {
       // A concurrent manual action may have linked this recording since the
       // plan was built. Never overwrite it.
       if (updated.length === 0) unmatched++;
-      else linked++;
+      else { linked++; await syncVeoTrainingPlayers(leagueId, link.veoId); }
     } catch (error) {
       // The partial unique index is the final guard if concurrent link passes
       // target the same Hub fixture. Leave the loser visibly unlinked.
@@ -1447,24 +1455,28 @@ router.post("/entry/veo-link", async (req, res) => {
   if (veoRow[0].removedAt != null)
     return res.status(409).json({ error: "Restore this Veo recording before changing its match link" });
 
+  let targetType: "competitive" | "friendly" | "training_game" | undefined;
   if (matchId != null) {
     // The Hub match must belong to one of this league's seasons.
     const ok = await db
-      .select({ id: matchesTable.id })
+      .select({ id: matchesTable.id, matchType: matchesTable.matchType })
       .from(matchesTable)
       .innerJoin(seasonsTable, eq(matchesTable.seasonId, seasonsTable.id))
       .where(and(eq(matchesTable.id, matchId), eq(seasonsTable.leagueId, leagueId),
         ...(veoRow[0].confirmedSource ? [eq(seasonsTable.year, veoRow[0].confirmedSource.campaignYear)] : [])))
       .limit(1);
     if (ok.length === 0) return res.status(400).json({ error: "That match doesn't belong to this league" });
+    targetType = ok[0].matchType === "training_game" ? "training_game"
+      : ok[0].matchType === "friendly" ? "friendly" : "competitive";
   }
 
   // Replace a link atomically. The partial unique index on
   // (league_id, match_id) is the final guard against concurrent assignments.
+  let displacedIds: number[] = [];
   try {
     await db.transaction(async (tx) => {
       if (matchId != null) {
-        await tx
+        const displaced = await tx
           .update(veoMatchesTable)
           .set({ matchId: null })
           .where(
@@ -1473,11 +1485,12 @@ router.post("/entry/veo-link", async (req, res) => {
               eq(veoMatchesTable.matchId, matchId),
               isNull(veoMatchesTable.removedAt),
             ),
-          );
+          ).returning({ id: veoMatchesTable.id });
+        displacedIds = displaced.map(r => r.id).filter(id => id !== veoId);
       }
       const updated = await tx
         .update(veoMatchesTable)
-        .set({ matchId })
+        .set({ matchId, ...(targetType ? { recordingType: targetType } : {}) })
         .where(
           and(
             eq(veoMatchesTable.id, veoId),
@@ -1501,6 +1514,8 @@ router.post("/entry/veo-link", async (req, res) => {
       logger.warn({ err: e, veoId }, "veo: match-stat backfill failed after manual link");
     }
   }
+  for (const id of displacedIds) await syncVeoTrainingPlayers(leagueId, id);
+  await syncVeoTrainingPlayers(leagueId, veoId);
   return res.json({ ok: true });
 });
 
@@ -1615,6 +1630,7 @@ router.post("/entry/veo-refetch", async (req, res) => {
     } catch (e2) {
       logger.warn({ err: e2, veoId }, "veo: match-stat backfill failed after refetch");
     }
+    await syncVeoTrainingPlayers(leagueId, veoId);
     return res.json({ ok: true });
   } catch (e) {
     logger.error({ err: e, veoMatchId }, "veo: refetch payload failed");
@@ -1653,6 +1669,7 @@ router.post("/entry/veo-remove", async (req, res) => {
     throw error;
   }
   if (updated.length === 0) return res.status(404).json({ error: "Veo match not found in this league" });
+  await syncVeoTrainingPlayers(leagueId, veoId);
   return res.json({ ok: true });
 });
 

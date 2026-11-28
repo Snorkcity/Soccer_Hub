@@ -1,4 +1,5 @@
 // Football Match Report — the "EPL analyst" view of a single game.
+import { nonCompetitiveLabel } from "@/lib/hubMatchType";
 // Pick a match, get the story: result strip, stat tiles vs season, scorers
 // with season context, and coach-style insight lines. All computed
 // server-side by /analytics/match-report. Reports can be saved (frozen as-is),
@@ -228,7 +229,7 @@ export default function MatchReportTab({ teamId, seasonId }: Props) {
               <SelectTrigger className="w-72"><SelectValue placeholder="Pick a match" /></SelectTrigger>
               <SelectContent>
                 {sorted.map(m => (
-                  <SelectItem key={m.id} value={String(m.id)}>{roundOf(m.matchId, m.opponent, m.matchDate)}</SelectItem>
+                  <SelectItem key={m.id} value={String(m.id)}>{roundOf(m.matchId, m.opponent, m.matchDate)}{nonCompetitiveLabel(m)}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -271,6 +272,11 @@ export default function MatchReportTab({ teamId, seasonId }: Props) {
                     )}
                   </CardTitle>
                   <CardDescription className="text-xs">
+                    {report.header.matchType && report.header.matchType !== "competitive" && (
+                      <span className="block font-medium text-primary mb-1">
+                        {nonCompetitiveLabel(report.header).replace(/^ · /, "")} · Does not count towards the ladder
+                      </span>
+                    )}
                     {[report.header.matchDate, report.header.venue,
                       report.header.halfScore ? `HT ${report.header.halfScore}` : null,
                       report.header.formation ? `Us ${report.header.formation}${report.header.oppFormation ? ` · them ${report.header.oppFormation}` : ""}` : null,

@@ -94,6 +94,7 @@ router.get("/entry/league-matches", async (req, res): Promise<void> => {
     .orderBy(desc(leagueMatchesTable.matchDate));
   res.json(ListLeagueMatchesResponse.parse(rows.map(r => ({
     id: r.id, matchId: r.matchId, matchDate: r.matchDate,
+    matchType: r.matchType,
     homeTeam: r.homeTeam, awayTeam: r.awayTeam, fullScore: r.fullScore,
     homeGoals: r.homeGoals, awayGoals: r.awayGoals,
   }))));
@@ -497,6 +498,7 @@ router.post("/entry/match", async (req, res): Promise<void> => {
   const { leagueMatch, belconnenMatchId } = await db.transaction(async (tx) => {
     const [leagueMatch] = await tx.insert(leagueMatchesTable).values({
       matchId: b.matchId,
+      matchType: b.matchType ?? "competitive",
       matchDate: b.matchDate,
       homeTeam: b.homeTeam.trim(),
       awayTeam: b.awayTeam.trim(),
@@ -515,6 +517,7 @@ router.post("/entry/match", async (req, res): Promise<void> => {
       const goalsConceded = isHome ? b.awayGoals : b.homeGoals;
       const [match] = await tx.insert(matchesTable).values({
       matchId: b.matchId,
+      matchType: b.matchType ?? "competitive",
       matchDate: b.matchDate,
       venue: b.venue ?? null,
       opponent: isHome ? b.awayTeam.trim() : b.homeTeam.trim(),
@@ -1027,14 +1030,14 @@ router.patch("/entry/player-stat/:rowId", async (req, res): Promise<void> => {
   // Status invariant: a starter always counts as an appearance. Check against
   // the row's final (merged) values so partial patches can't sneak in an
   // impossible combination.
-  const finalStarted = rowIsNplb ? false : edit.started ?? row.started ?? false;
+  const finalStarted = rowIsNplb ? false : edit.started === undefined ? row.started : edit.started;
   const finalAppearance = rowIsNplb ? true : edit.appearance ?? row.appearance ?? false;
   if (finalStarted && !finalAppearance) {
     res.status(400).json({ error: "A player who started must also count as an appearance" });
     return;
   }
 
-  const patch: { playerName?: string; shirtNumber?: string | null; minsPlayed?: number | null; position?: string | null; started?: boolean; appearance?: boolean } = {};
+  const patch: { playerName?: string; shirtNumber?: string | null; minsPlayed?: number | null; position?: string | null; started?: boolean | null; appearance?: boolean } = {};
   if (newName !== undefined) patch.playerName = newName;
   if (edit.shirtNumber !== undefined) patch.shirtNumber = edit.shirtNumber === null ? null : edit.shirtNumber.trim() || null;
   if (edit.minsPlayed !== undefined) patch.minsPlayed = edit.minsPlayed;
@@ -1048,7 +1051,8 @@ router.patch("/entry/player-stat/:rowId", async (req, res): Promise<void> => {
   }
 
   const belconnenUpdated = await db.transaction(async (tx) => {
-    await tx.update(leaguePlayerStatsTable).set(patch).where(eq(leaguePlayerStatsTable.id, rowId));
+    // Once edited by a coach, a Veo-imported appearance is coach-owned.
+    await tx.update(leaguePlayerStatsTable).set({ ...patch, veoMatchId: null }).where(eq(leaguePlayerStatsTable.id, rowId));
 
     const [fixture] = await tx
       .select()
@@ -1085,8 +1089,7 @@ router.patch("/entry/player-stat/:rowId", async (req, res): Promise<void> => {
     }
     // Legacy table has no shirt_number column — mirror everything else.
     const { shirtNumber: _sn, ...legacyPatch } = patch;
-    if (Object.keys(legacyPatch).length === 0) return false;
-    await tx.update(playerStatsTable).set(legacyPatch).where(eq(playerStatsTable.id, candidates[0].id));
+    await tx.update(playerStatsTable).set({ ...legacyPatch, veoMatchId: null }).where(eq(playerStatsTable.id, candidates[0].id));
     return true;
   });
 

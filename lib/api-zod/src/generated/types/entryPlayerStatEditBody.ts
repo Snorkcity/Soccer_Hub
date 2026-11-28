@@ -18,6 +18,7 @@ export interface EntryPlayerStatEditBody {
   minsPlayed?: number | null;
   /** @maxLength 20 */
   position?: string | null;
-  started?: boolean;
+  /** @nullable */
+  started?: boolean | null;
   appearance?: boolean;
 }

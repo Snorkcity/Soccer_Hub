@@ -1,4 +1,5 @@
 import React, { Fragment, useState, useMemo, useEffect, useRef } from "react";
+import { nonCompetitiveLabel } from "@/lib/hubMatchType";
 import { useActiveLeague } from "@/contexts/LeagueContext";
 import { SquadEditor } from "@/components/SquadEditor";
 import { isNorthernNswLeague, GPS_POSITIONS, GPS_POSITION_ROLES, type GpsPosition, type GpsRole } from "@workspace/api-zod";
@@ -209,6 +210,7 @@ function MatchForm({ teamId, seasonId, clubs, options, onSaved }: {
   teamId: number; seasonId: number; clubs: string[]; options: GoalOptionsResponse | undefined; onSaved: () => void;
 }) {
   const [matchDate, setMatchDate] = useState("");
+  const [matchType, setMatchType] = useState<"competitive" | "friendly" | "training_game">("competitive");
   const [homeTeam, setHomeTeam] = useState("");
   const [awayTeam, setAwayTeam] = useState("");
   const [round, setRound] = useState("");
@@ -230,18 +232,21 @@ function MatchForm({ teamId, seasonId, clubs, options, onSaved }: {
   const [ok, setOk] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
-  const isBelconnen = homeTeam === FOCUS_CLUB || awayTeam === FOCUS_CLUB;
+  const canonicalClub = (name: string) => clubs.find(c => c.toLowerCase() === name.trim().toLowerCase()) ?? name.trim();
+  const isBelconnen = canonicalClub(homeTeam) === FOCUS_CLUB || canonicalClub(awayTeam) === FOCUS_CLUB;
 
   // Auto-build the Match ID from round + clubs unless the coach typed their
   // own. Codes are made unique within the league's club set (Sydney Uni vs
   // Sydney Olympic would otherwise both be SYD).
-  const codes = useMemo(() => clubCodesFor(clubs), [clubs]);
+  const codes = useMemo(() => clubCodesFor(Array.from(new Set([...clubs, homeTeam, awayTeam].filter(Boolean)))), [clubs, homeTeam, awayTeam]);
   useEffect(() => {
     if (matchIdEdited) return;
     if (homeTeam && awayTeam) {
-      setMatchId(`${round ? `R${round}` : "R?"}-${codes[homeTeam] ?? "?"}-${codes[awayTeam] ?? "?"}`);
+      const prefix = matchType === "competitive" ? (round ? `R${round}` : "R?")
+        : `${matchType === "training_game" ? "TG" : "FR"}${matchDate.replace(/-/g, "")}${round ? `-${round}` : ""}`;
+      setMatchId(`${prefix}-${codes[homeTeam] ?? "?"}-${codes[awayTeam] ?? "?"}`);
     }
-  }, [round, homeTeam, awayTeam, matchIdEdited, codes]);
+  }, [round, homeTeam, awayTeam, matchIdEdited, codes, matchType, matchDate]);
 
   const create = useCreateEntryMatch({ mutation: {
     onSuccess: (res) => {
@@ -249,6 +254,7 @@ function MatchForm({ teamId, seasonId, clubs, options, onSaved }: {
       onSaved();
       // Reset the whole form back to its default look, ready for the next match
       setMatchDate(""); setHomeTeam(""); setAwayTeam("");
+      setMatchType("competitive");
       setHomeGoals(""); setAwayGoals(""); setHalfScore(""); setRound("");
       setMatchId(""); setMatchIdEdited(false);
       setVenue(""); setConditions(""); setFormation(""); setOppFormation("");
@@ -258,7 +264,7 @@ function MatchForm({ teamId, seasonId, clubs, options, onSaved }: {
   }});
 
   const num = (s: string): number | null => (s.trim() === "" ? null : Number(s));
-  const canSave = matchDate && homeTeam && awayTeam && homeTeam !== awayTeam
+  const canSave = matchDate && homeTeam.trim() && awayTeam.trim() && homeTeam.trim().toLowerCase() !== awayTeam.trim().toLowerCase()
     && matchId.trim() && homeGoals.trim() !== "" && awayGoals.trim() !== "";
 
   return (
@@ -266,11 +272,24 @@ function MatchForm({ teamId, seasonId, clubs, options, onSaved }: {
       <CardHeader>
         <CardTitle>Record a match</CardTitle>
         <CardDescription>
-          Every fixture in the league goes here — it feeds the ladder and opponent charts.
-          When Belconnen is playing, the extra section saves your Veo team stats too.
+          Record a competitive match, friendly or training game. All feed Season Stats;
+          only competitive round matches count towards the ladder. Link Veo afterwards to add its available statistics.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
+        <Field label="Match type">
+          <Select value={matchType} onValueChange={v => setMatchType(v as typeof matchType)}>
+            <SelectTrigger className="max-w-sm"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="competitive">Competitive match</SelectItem>
+              <SelectItem value="friendly">Coach-confirmed friendly</SelectItem>
+              <SelectItem value="training_game">Coach-confirmed training game</SelectItem>
+            </SelectContent>
+          </Select>
+        </Field>
+        {matchType !== "competitive" && (
+          <p className="text-sm text-primary" role="note">Included in Season Stats, goals and player appearances. No ladder points or ladder goal difference. You can enter an opponent outside this competition.</p>
+        )}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <Field label="Date">
             <Input type="date" value={matchDate} onChange={e => setMatchDate(e.target.value)} />
@@ -281,24 +300,25 @@ function MatchForm({ teamId, seasonId, clubs, options, onSaved }: {
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 items-end">
           <Field label="Home team">
-            <Select value={homeTeam} onValueChange={setHomeTeam}>
+            {matchType !== "competitive" ? <Input list="manual-match-clubs" value={homeTeam} onChange={e => setHomeTeam(e.target.value)} placeholder="Club name" /> : <Select value={homeTeam} onValueChange={setHomeTeam}>
               <SelectTrigger><SelectValue placeholder="Club" /></SelectTrigger>
               <SelectContent>{clubs.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
-            </Select>
+            </Select>}
           </Field>
           <Field label="Home goals">
             <Input type="number" min={0} value={homeGoals} onChange={e => setHomeGoals(e.target.value)} />
           </Field>
           <Field label="Away team">
-            <Select value={awayTeam} onValueChange={setAwayTeam}>
+            {matchType !== "competitive" ? <Input list="manual-match-clubs" value={awayTeam} onChange={e => setAwayTeam(e.target.value)} placeholder="Club name" /> : <Select value={awayTeam} onValueChange={setAwayTeam}>
               <SelectTrigger><SelectValue placeholder="Club" /></SelectTrigger>
               <SelectContent>{clubs.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
-            </Select>
+            </Select>}
           </Field>
           <Field label="Away goals">
             <Input type="number" min={0} value={awayGoals} onChange={e => setAwayGoals(e.target.value)} />
           </Field>
         </div>
+        <datalist id="manual-match-clubs">{clubs.map(c => <option key={c} value={c} />)}</datalist>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <Field label="Match ID (fills in automatically)" className="col-span-2">
             <Input value={matchId} onChange={e => { setMatchId(e.target.value); setMatchIdEdited(true); }} placeholder="R14-MAJ-CRO" />
@@ -342,9 +362,10 @@ function MatchForm({ teamId, seasonId, clubs, options, onSaved }: {
               setOk(null); setErr(null);
               create.mutate({ data: {
                 teamId, seasonId,
+                matchType,
                 matchId: matchId.trim(),
                 matchDate: toDbDate(matchDate),
-                homeTeam, awayTeam,
+                homeTeam: canonicalClub(homeTeam), awayTeam: canonicalClub(awayTeam),
                 homeGoals: Number(homeGoals), awayGoals: Number(awayGoals),
                 halfScore: halfScore.trim() || null,
                 ...(isBelconnen ? {
@@ -419,7 +440,7 @@ function MatchStatsEditor({ teamId, seasonId }: { teamId: number; seasonId: numb
   const missing = (m: Match) => m.possession == null || m.shots == null || m.passes == null || m.oppShots == null || m.oppPasses == null;
   const label = (m: Match) => {
     const round = /^R(\d+)/i.exec(m.matchId)?.[0] ?? m.matchId;
-    return `${round} v ${m.opponent}${m.fullScore ? ` (${m.fullScore})` : ""}${m.matchDate ? ` — ${m.matchDate}` : ""}`;
+    return `${round} v ${m.opponent}${m.fullScore ? ` (${m.fullScore})` : ""}${m.matchDate ? ` — ${m.matchDate}` : ""}${nonCompetitiveLabel(m)}`;
   };
 
   return (
@@ -783,7 +804,7 @@ function GoalForm({ teamId, seasonId, leagueId, focusClub, fixtures }: {
               <SelectContent>
                 {fixtures.map(f => (
                   <SelectItem key={f.matchId} value={f.matchId}>
-                    {f.matchId} — {f.homeTeam} {f.fullScore ?? ""} {f.awayTeam}
+                    {f.matchId} — {f.homeTeam} {f.fullScore ?? ""} {f.awayTeam}{nonCompetitiveLabel(f)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -1128,15 +1149,15 @@ function PlayersForm({ teamId, seasonId, leagueId, fixtures }: {
   const [editMins, setEditMins] = useState("");
   const [editPos, setEditPos] = useState("__none__");
   const [origPos, setOrigPos] = useState<string | null>(null);
-  const [editStatus, setEditStatus] = useState<"started" | "bench" | "unused">("started");
-  const startEdit = (p: { id: number; playerName: string; shirtNumber: string | null; minsPlayed: number | null; position: string | null; started: boolean; appearance: boolean }) => {
+  const [editStatus, setEditStatus] = useState<"started" | "bench" | "unused" | "appearance">("started");
+  const startEdit = (p: { id: number; playerName: string; shirtNumber: string | null; minsPlayed: number | null; position: string | null; started: boolean | null; appearance: boolean }) => {
     setEditingId(p.id);
     setEditName(p.playerName);
     setEditShirt(p.shirtNumber ?? "");
     setEditMins(p.minsPlayed == null ? "" : String(p.minsPlayed));
     setEditPos(p.position ?? "__none__");
     setOrigPos(p.position ?? null);
-    setEditStatus(p.started ? "started" : p.appearance ? "bench" : "unused");
+    setEditStatus(p.started ? "started" : p.appearance ? (p.started == null ? "appearance" : "bench") : "unused");
   };
   const updateSaved = useUpdateEntryPlayerStat({ mutation: {
     onSuccess: (res) => {
@@ -1158,7 +1179,7 @@ function PlayersForm({ teamId, seasonId, leagueId, fixtures }: {
       ...((editPos === "__none__" ? null : editPos) !== origPos
         ? { position: editPos === "__none__" ? null : editPos }
         : {}),
-      started: editStatus === "started",
+      started: editStatus === "appearance" ? null : editStatus === "started",
       appearance: editStatus !== "unused",
     }});
   };
@@ -1232,6 +1253,8 @@ function PlayersForm({ teamId, seasonId, leagueId, fixtures }: {
           Pick the match and team, then upload a Dribl screenshot — the reader fills the
           table for you to check before saving. You can also add rows by hand.
           Re-saving the same match + team replaces the old rows, so fixing a mistake is safe.
+          {" "}For a linked friendly/training game, resolved Belconnen Veo players appear here with their shirt numbers.
+          Starts and minutes stay unrecorded until you enter them; coach-entered rows are never replaced by Veo.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -1242,7 +1265,7 @@ function PlayersForm({ teamId, seasonId, leagueId, fixtures }: {
               <SelectContent>
                 {fixtures.map(f => (
                   <SelectItem key={f.matchId} value={f.matchId}>
-                    {f.matchId} — {f.homeTeam} {f.fullScore ?? ""} {f.awayTeam}
+                    {f.matchId} — {f.homeTeam} {f.fullScore ?? ""} {f.awayTeam}{nonCompetitiveLabel(f)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -1332,6 +1355,7 @@ function PlayersForm({ teamId, seasonId, leagueId, fixtures }: {
                       <SelectItem value="started">Started</SelectItem>
                       <SelectItem value="bench">Off bench</SelectItem>
                       <SelectItem value="unused">Didn't play</SelectItem>
+                      <SelectItem value="appearance">Appeared · role not recorded</SelectItem>
                     </SelectContent>
                   </Select>
                   <span className="flex items-center gap-1.5 ml-auto">
@@ -1346,7 +1370,7 @@ function PlayersForm({ teamId, seasonId, leagueId, fixtures }: {
                 <span className="font-medium">{p.shirtNumber ? <span className="text-muted-foreground mr-1">#{p.shirtNumber}</span> : null}{p.playerName}</span>
                 {p.borrowed && <BorrowedBadge direction={p.borrowDirection} />}
                 <span className="text-xs text-muted-foreground">
-                  {p.minsPlayed == null && p.appearance ? "appearance" : p.started ? "started" : p.appearance ? "off bench" : "didn't play"}
+                  {p.started == null && p.appearance ? "appeared · role not recorded" : p.started ? "started" : p.appearance ? "off bench" : "didn't play"}
                   {p.minsPlayed != null ? ` · ${p.minsPlayed} mins` : ""}
                   {p.position
                     ? (() => { const u = unitFor(p.position); return u && u !== p.position ? ` · ${p.position} (${u})` : ` · ${p.position}`; })()
