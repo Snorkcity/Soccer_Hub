@@ -75,6 +75,14 @@ with Veo team match_count of 81). Dribl pattern reference: artifacts/api-server/
 - `veo_matches.match_id` → `matches.id`; one ACTIVE recording per Hub match. Removed archive rows retain their old link for reference but do not block an active replacement.
 - Auto-link is league/team-scoped and compares exact `Australia/Sydney` calendar dates. A sole same-date fixture wins; opponent then title may break only a genuine same-day tie. Missing/ambiguous cases remain manual. Never use a UTC-duration window or title-first identity.
 - `/veo/report-stats?leagueId&matchRowId` serves shots + 5-min momentum bins for a linked Hub match; maths deliberately mirrors the client-side VeoInsights MatchView (same weights/bins) — change them in both places.
+
+### Intentionally unlinked Firsts friendly
+The Firsts v West Canberra friendly recorded on 28 November 2026 must stay unlinked.
+
+**Why:** The coach confirmed it was a friendly with rotating substitutes and is not in Dribl or tracked anywhere else.
+
+**How to apply:** Keep this recording standalone; do not create a fixture or attempt to link it as missing official match data.
+
 ## Sync stays MANUAL (coach decision)
 Veo recordings upload from hardware weekly and finish processing anywhere Sunday night–Tuesday
 morning; a scheduled sync would mis-time it. Coach explicitly wants the manual "Sync from Veo"
