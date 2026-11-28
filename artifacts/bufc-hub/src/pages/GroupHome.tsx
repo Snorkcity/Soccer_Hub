@@ -18,6 +18,7 @@ export default function GroupHome() {
 
   const pageVisible = makePageVisible({ isSuperadmin, activeLeagueId, hasModule, hasModuleAnywhere });
   const pages = group.pages.filter(pageVisible);
+  if (pages.length === 0) return <Redirect to="/" />;
 
   return (
     <div className="relative -m-4 md:-m-8 flex-1 overflow-hidden">

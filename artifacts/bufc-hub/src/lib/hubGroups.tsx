@@ -1,7 +1,7 @@
 import React from "react";
 import {
   Activity, BarChart3, BookHeart, BookOpen, Bot, ClipboardList, Edit3,
-  Navigation2, TrendingUp as TrendingUp2, Trophy, UserRound, Users, Video,
+  Navigation2, TrendingUp as TrendingUp2, Trophy, Users, Video,
 } from "lucide-react";
 
 // Shared between the Hub front door (Home) and the per-group landing pages
@@ -83,7 +83,6 @@ export const GROUPS: HubGroup[] = [
     pages: [
       { label: "Data Entry", href: "/data-entry", icon: Edit3, module: "data-entry", description: "Enter match results, goals and player minutes for each round." },
       { label: "Users", href: "/users", icon: Users, superadmin: true, description: "Manage accounts and who can see which league." },
-      { label: "My Account", href: "/account", icon: UserRound, description: "Your login details and password." },
     ],
   },
 ];

@@ -53,3 +53,11 @@ Competition membership must not implicitly grant every campaign when the adminis
 - League is picked ONCE on the Hub (LeagueContext, localStorage-persisted); it drives sidebar nav, Hub cards, Season Stats. Users with one league see no dropdown. Data Entry keeps its own League·Season select (cross-league on purpose).
 - **Why:** which league is active determines which modules/badges a user sees; Scott wanted a single choice point up front.
 - **How to apply:** new module pages must gate with hasModule(activeLeagueId, module) (route-level, not just nav) and scope their season lists to the active league.
+
+## Restricted-user navigation
+
+Users with Analyse-only access should not see badges advertising other areas they cannot use. My Account belongs separately at the bottom of the left navigation, not inside Admin.
+
+**Why:** the coach wants restricted users to see only their available tools, without suggesting they are missing substantial parts of the app.
+
+**How to apply:** preserve permission-filtered home badges and sidebar sections; personal account access must not keep an otherwise empty Admin section visible.

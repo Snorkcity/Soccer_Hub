@@ -59,7 +59,6 @@ const navSections: { heading: string | null; items: NavItem[] }[] = [
       { href: "/data-entry", label: "Data Entry", icon: Edit3, module: "data-entry" },
       { href: "/curriculum", label: "Curriculum", icon: BookText, superadmin: true },
       { href: "/users", label: "Users", icon: Users, superadmin: true },
-      { href: "/account", label: "My Account", icon: UserRound },
     ],
   },
 ];
@@ -176,6 +175,25 @@ export function Shell({ children }: { children: React.ReactNode }) {
             </div>
           ))}
         </nav>
+
+        <div className={`shrink-0 border-t border-border p-3 md:p-4 ${mobileOpen ? "block" : "hidden md:block"}`}>
+          <Link
+            href="/account"
+            data-testid="nav-account"
+            title={collapsed ? "My Account" : undefined}
+            onClick={() => setMobileOpen(false)}
+            className={`flex items-center gap-3 rounded-md py-3 md:py-2.5 text-sm font-medium transition-colors ${
+              collapsed ? "md:justify-center md:px-0 px-3" : "px-3"
+            } ${
+              location === "/account"
+                ? "bg-primary/10 text-primary"
+                : "text-muted-foreground hover:bg-muted hover:text-foreground"
+            }`}
+          >
+            <UserRound className="h-4 w-4 shrink-0" />
+            <span className={collapsed ? "md:hidden" : ""}>My Account</span>
+          </Link>
+        </div>
 
         {/* Build stamp — quick "has my deploy landed?" check. Dev just says
             dev; prod shows when the running bundle was built (+ commit id). */}
