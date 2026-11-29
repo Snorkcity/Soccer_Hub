@@ -72,3 +72,4 @@
 - [Squadi source caveats](squadi-ingestion.md) — public fixtures can include completed byes; endpoint access differs, and shell HTTP 403 does not prove the data is private.
 - [Tablet readability](tablet-readability.md) — coach approved general tablet text size; improve chart names independently without increasing the whole page again.
 - [Match report presentation](match-report-presentation.md) — preferred report badges, conversion percentages, passing-zone labels, and neutral analyst-theme exploration.
+- [Season Report purpose](season-report-purpose.md) — Team default, Player selector and charted individual seasons; keep Veo/GPS specialist views simpler.
