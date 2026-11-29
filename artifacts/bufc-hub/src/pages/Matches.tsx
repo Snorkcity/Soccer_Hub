@@ -173,8 +173,8 @@ export default function Matches() {
               <Button size="sm" variant="ghost" onClick={() => go({ matchId: null })}>Clear selection</Button>
             </div>
           )}
-          <div className="grid gap-5 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] min-w-0">
-            <div className={cn("min-w-0 max-h-[65svh] overflow-y-auto overscroll-contain", selected && "hidden lg:block")}>
+          <div className={cn("grid gap-5 min-w-0", !selected && "lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]")}>
+            <div className={cn("min-w-0 max-h-[65svh] overflow-y-auto overscroll-contain", selected && "hidden")}>
             <MatchList
               matches={filtered}
               selected={selected}
@@ -287,7 +287,7 @@ function MatchDetail({ game, club, isFocus, supportsMinutes, teamId, seasonId, a
           <p className="text-xs text-muted-foreground">{club} · {fmtDate(game.matchDate)} · {TYPE_LABEL[game.matchType as MatchType]}</p>
           <h2 className="text-xl font-semibold truncate">{game.homeAway === "A" ? "at " : "v "}{game.opponent}{played ? ` · ${game.result} ${game.scored}–${game.conceded}` : ""}</h2>
         </div>
-        <Button variant="outline" size="sm" onClick={onClose} data-testid="button-close-match">Back to recent form</Button>
+        <Button variant="outline" size="sm" onClick={onClose} data-testid="button-close-match">Back to matches</Button>
       </div>
 
       <SquadPanel game={game} supportsMinutes={supportsMinutes} />

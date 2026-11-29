@@ -13,6 +13,10 @@ Matches is the shared home for individual games across the selected competition,
 
 **How to apply:** reuse the existing football/scouting report and source-selection rules rather than creating a competing report. Keep source-specific tools specialised. Recorded squad usage is evidence, not a predicted lineup; incomplete data must remain explicit.
 
+Open individual matches as full-width reading views, with a way back to the match list rather than permanently reserving a list column beside the report.
+
+**Why:** the coach found the report squeezed down the right side and asked to improve its display. Keep the approved general tablet text size unchanged.
+
 - Server-computed: GET /analytics/match-report (teamId, seasonId, matchRowId = matches row id) in `artifacts/api-server/src/routes/analytics.ts`; UI is `artifacts/bufc-hub/src/components/MatchReportTab.tsx`, 4th tab in SeasonStats.
 - **half_score / full_score are stored HOME–AWAY, not us–them.** Derive orientation by matching full_score against goalsScored/goalsConceded, flip the half score the same way; skip HT insights when ambiguous. Getting this wrong produced "came from 1–6 down to win" on an 8–1 away win.
 - **Why:** match_id encodes home/away (R17-TUG-BEL = away), the scores follow the fixture, but goalsScored/Conceded are already us-centric.
