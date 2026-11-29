@@ -16,7 +16,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { AlertTriangle, ChevronRight, RefreshCw, Info } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, ChevronRight, RefreshCw, Info } from "lucide-react";
+import { compareRecentResearchRows, DEFAULT_RECENT_SORT, type RecentResearchRow, type RecentSort, type RecentSortKey } from "@/lib/matchResearchSorting";
 
 type MatchType = "competitive" | "friendly" | "training_game";
 const TYPE_LABEL: Record<MatchType, string> = { competitive: "Competitive", friendly: "Friendly", training_game: "Training game" };
@@ -391,8 +392,11 @@ function RecentResearch({ matches, club, supportsMinutes, n, setN }: {
   matches: MatchResearchGame[]; club: string; supportsMinutes: boolean; n: 3 | 5; setN: (n: 3 | 5) => void;
 }) {
   const recent = useMemo(() => matches.filter(isPlayed).slice(0, n), [matches, n]);
+  const [sort, setSort] = useState<RecentSort>(DEFAULT_RECENT_SORT);
+  const activeSort = (sort.key.startsWith("game:") && !recent.some(g => `game:${g.matchId}` === sort.key))
+    || (!supportsMinutes && (sort.key === "starts" || sort.key === "minutes")) ? DEFAULT_RECENT_SORT : sort;
   const rows = useMemo(() => {
-    const map = new Map<string, { name: string; shirts: Set<string>; named: number; apps: number; starts: number; minutes: number; goals: number; assists: number; appKnown: number; startKnown: number; minutesKnown: number; goalsKnown: number; assistsKnown: number; borrowed: boolean; per: Record<string, MatchResearchPlayer> }>();
+    const map = new Map<string, RecentResearchRow>();
     for (const g of recent) for (const p of g.players) {
       const r = map.get(p.name) ?? { name: p.name, shirts: new Set<string>(), named: 0, apps: 0, starts: 0, minutes: 0, goals: 0, assists: 0, appKnown: 0, startKnown: 0, minutesKnown: 0, goalsKnown: 0, assistsKnown: 0, borrowed: false, per: {} };
       if (p.shirtNumber) r.shirts.add(p.shirtNumber);
@@ -415,9 +419,34 @@ function RecentResearch({ matches, club, supportsMinutes, n, setN }: {
     }
     return [...map.values()].sort((a, b) => b.goals - a.goals || b.apps - a.apps || a.name.localeCompare(b.name));
   }, [recent]);
+  const sortedRows = useMemo(
+    () => [...rows].sort((a, b) => compareRecentResearchRows(a, b, activeSort, supportsMinutes)),
+    [rows, activeSort.key, activeSort.direction, supportsMinutes],
+  );
   const goalGaps = recent.filter(g => !g.goalsComplete).length;
   const scorers = rows.filter(r => r.goals > 0);
   const total = (value: number, known: number) => known === 0 ? "–" : known < recent.length ? `≥${value}` : value;
+  const gameSortHelp = supportsMinutes
+    ? "Sort by recorded minutes, then appearances, goals and assists. Unknown values stay last."
+    : "Sort by recorded appearances, goals and assists. Unknown values stay last.";
+  const heading = (key: RecentSortKey, label: string, options: {
+    title?: string; align?: "left" | "right"; children?: React.ReactNode; testId?: string;
+  } = {}) => {
+    const active = activeSort.key === key;
+    const Icon = !active ? ArrowUpDown : activeSort.direction === "asc" ? ArrowUp : ArrowDown;
+    return (
+      <th key={key} scope="col" className={cn("px-2 py-1.5 whitespace-nowrap", options.align === "left" ? "text-left" : "text-right")}
+        aria-sort={active ? activeSort.direction === "asc" ? "ascending" : "descending" : "none"} data-testid={options.testId}>
+        <button type="button" aria-label={`Sort by ${label}`} title={options.title}
+          data-testid={`sort-recent-${key}`}
+          onClick={() => setSort({ key, direction: active ? activeSort.direction === "asc" ? "desc" : "asc" : key === "name" ? "asc" : "desc" })}
+          className={cn("flex min-h-8 w-full items-center gap-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", options.align === "left" ? "justify-start" : "justify-end")}>
+          {options.children ?? label}
+          <Icon aria-hidden="true" className={cn("h-3 w-3 shrink-0", !active && "opacity-40")} />
+        </button>
+      </th>
+    );
+  };
 
   const cell = (p: MatchResearchPlayer | undefined) => {
     if (!p) return <span className="text-muted-foreground/50">·</span>;
@@ -467,20 +496,23 @@ function RecentResearch({ matches, club, supportsMinutes, n, setN }: {
             <table className="w-full text-sm">
               <thead className="bg-muted/40 text-xs text-muted-foreground">
                 <tr>
-                  <th className="px-2 py-1.5 text-left">Player</th>
-                  <th className="px-2 py-1.5 text-right" title="Recorded on a team sheet">Named</th>
-                  <th className="px-2 py-1.5 text-right" title="Recorded appearances">Apps</th>
-                  {supportsMinutes && <th className="px-2 py-1.5 text-right" title="Recorded starts">Starts</th>}
-                  {supportsMinutes && <th className="px-2 py-1.5 text-right" title="Recorded minutes across the selected recent matches" data-testid="heading-recent-minutes">Minutes</th>}
-                  <th className="px-2 py-1.5 text-right">G</th>
-                  <th className="px-2 py-1.5 text-right">A</th>
+                  {heading("name", "Player", { align: "left" })}
+                  {heading("named", "Named", { title: "Recorded on a team sheet" })}
+                  {heading("apps", "Apps", { title: "Recorded appearances" })}
+                  {supportsMinutes && heading("starts", "Starts", { title: "Recorded starts" })}
+                  {supportsMinutes && heading("minutes", "Minutes", { title: "Recorded minutes across the selected recent matches", testId: "heading-recent-minutes" })}
+                  {heading("goals", "G", { title: "Recorded goals" })}
+                  {heading("assists", "A", { title: "Recorded assists" })}
                   {recent.map(g => (
-                    <th key={g.matchId} className="px-2 py-1.5 text-left whitespace-nowrap">{fmtDate(g.matchDate)}<span className="block font-normal truncate max-w-[6rem]">{g.opponent}</span></th>
+                    heading(`game:${g.matchId}`, `${fmtDate(g.matchDate)} v ${g.opponent}`, {
+                      align: "left", title: gameSortHelp,
+                      children: <span>{fmtDate(g.matchDate)}<span className="block font-normal truncate max-w-[6rem]">{g.opponent}</span></span>,
+                    })
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {rows.map(r => (
+                {sortedRows.map(r => (
                   <tr key={r.name} className="border-t">
                     <td className="px-2 py-1.5 whitespace-nowrap">
                       {r.shirts.size > 0 && <span className="text-muted-foreground tabular-nums mr-1.5">{[...r.shirts].join("/")}</span>}
@@ -498,7 +530,7 @@ function RecentResearch({ matches, club, supportsMinutes, n, setN }: {
               </tbody>
             </table>
           </div>
-          <p className="text-xs text-muted-foreground">Counts include only what was recorded. A dash means unknown, not zero; ≥ marks a lower bound where some games lack evidence. Named counts are recorded team-sheet entries. Goal/assist evidence alone does not establish a team-sheet place. This is past usage, not a predicted lineup.</p>
+          <p className="text-xs text-muted-foreground">Click any column heading to sort; click again to reverse. Game columns: {gameSortHelp} Counts include only what was recorded. A dash means unknown, not zero; ≥ marks a lower bound where some games lack evidence. Named counts are recorded team-sheet entries. Goal/assist evidence alone does not establish a team-sheet place. This is past usage, not a predicted lineup.</p>
         </>
       )}
     </section>
