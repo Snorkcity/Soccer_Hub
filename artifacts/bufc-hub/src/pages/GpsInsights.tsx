@@ -40,6 +40,8 @@ import { GpsMatchReportTab } from "@/components/GpsMatchReportTab";
 import { MatchesLink } from "@/components/MatchesLink";
 import { PlayerDevelopmentTab } from "@/components/gps-development/PlayerDevelopmentTab";
 import { SectionGroup } from "@/components/SectionGroup";
+import { SeasonReportLink } from "@/components/SeasonReportLink";
+import { OverviewStat } from "@/components/football/ReportSections";
 import { TrainingView } from "@/components/training-gps/TrainingView";
 import { useSearch } from "wouter";
 import { canonicalGpsMatchSplit, gpsPeriodMinutes, gpsPeriodTotal } from "@workspace/api-zod";
@@ -354,6 +356,8 @@ function PlayerGpsTab({ year, metaRows }: { year: string; metaRows: GpsSession[]
           <PlayerReportDialog player={player} year={year} bundles={bundles} />
         </div>
       </div>
+
+      <PlayerGpsOverview bundles={bundles} year={year} />
 
       {bundles.length === 0 ? (
         <Card><CardContent className="py-16 text-center text-muted-foreground">No games recorded for {player} in {year}.</CardContent></Card>
@@ -1382,6 +1386,7 @@ function TeamGpsTab({ year, metaRows }: { year: string; metaRows: GpsSession[] }
 
   return (
     <div className="space-y-6">
+      <div className="flex justify-end"><SeasonReportLink view="team" year={year}>Team season report</SeasonReportLink></div>
       <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <Select value={squad} onValueChange={setSquad}>
@@ -1673,5 +1678,34 @@ function TeamAccelCard({ bundles }: { bundles: Bundle[] }) {
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+// Scan-first summary of the selected player's GPS games. Averages use only
+// games where the metric was recorded; a dash means no recorded value.
+function PlayerGpsOverview({ bundles, year }: { bundles: Bundle[]; year: string }) {
+  const avg = (m: GpsMetric) => {
+    const v = bundles.map(b => bundleTotal(b, m)).filter((x): x is number => x != null);
+    return { v: v.length ? v.reduce((a, b) => a + b, 0) / v.length : null, n: v.length };
+  };
+  const dist = avg(M_DISTANCE), hsm = avg(M_HSM);
+  const tops = bundles.map(b => bundleTotal(b, M_TOPSPEED)).filter((x): x is number => x != null);
+  const mins = bundles.map(bundleMins).filter((x): x is number => x != null);
+  const sub = (n: number) => `${n} of ${bundles.length} games recorded`;
+  return (
+    <section className="space-y-3" data-testid="section-gps-player-overview">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground">Physical output from wearables, {year} match rows only. Football evidence lives in the Season Report.</p>
+        <SeasonReportLink view="player" year={year}>Player season report</SeasonReportLink>
+      </div>
+      {bundles.length > 0 && (
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+          <OverviewStat testid="stat-gps-games" label="Games" value={bundles.length} sub={mins.length ? `${Math.round(mins.reduce((a, b) => a + b, 0))} min recorded` : "minutes not recorded"} />
+          <OverviewStat testid="stat-gps-distance" label="Avg distance" value={fmtV(dist.v, 2, "km")} sub={sub(dist.n)} />
+          <OverviewStat testid="stat-gps-hsm" label="Avg HSM" value={fmtV(hsm.v, 0, "m")} sub={sub(hsm.n)} />
+          <OverviewStat testid="stat-gps-top" label="Top speed" value={fmtV(tops.length ? Math.max(...tops) : null, 1, "km/h")} sub="season peak" />
+        </div>
+      )}
+    </section>
   );
 }

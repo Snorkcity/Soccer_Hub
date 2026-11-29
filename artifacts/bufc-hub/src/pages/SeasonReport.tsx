@@ -3,7 +3,8 @@
 // professional consistency (repeat quality every week), and pressing that
 // produces attacking advantage. Football series come from the season-report
 // endpoint; the physical section aggregates GPS rows client-side per round.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearch } from 'wouter';
 import {
   useListTeams, useListSeasons, useGetAuthStatus,
   useGetSeasonReport, getGetSeasonReportQueryKey,
@@ -14,6 +15,8 @@ import { canonicalGpsMatchSplit, summarizeGpsPeriodValues } from '@workspace/api
 import { useActiveLeague, useViewingTeam } from '@/contexts/LeagueContext';
 import { useLeagueModules } from '@/hooks/useLeagueModules';
 import { SeasonFootballPlayers } from '@/components/football/SeasonFootballPlayers';
+import { SeasonPassProgression } from '@/components/veo/SeasonPassProgression';
+import { JumpNav, ReportSection } from '@/components/football/ReportSections';
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
 import { ChartInfoTitle as CardTitle } from "@/components/ChartExplainer";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -30,7 +33,7 @@ const toneIcon = (tone: string) =>
     : <Info className="h-4 w-4 mt-0.5 shrink-0 text-sky-500" />;
 
 const CHART_H = 260;
-const axisTick = { fontSize: 11 } as const;
+const axisTick = { fontSize: 11, fill: 'hsl(var(--muted-foreground))' } as const;
 const cursorFill = { fill: 'hsl(var(--muted)/0.3)' } as const;
 
 // ── Card-style tooltip matching the rest of the app ─────────────────────────
@@ -257,6 +260,34 @@ export default function SeasonReport() {
   }, [gpsTrend]);
 
   const [view, setView] = useState<'team' | 'player'>('team');
+  const [showPassing, setShowPassing] = useState(false);
+  useEffect(() => { setShowPassing(false); }, [activeLeagueId, seasonId]);
+  const veoEnabled = activeLeagueId != null && hasModule(activeLeagueId, 'veo', String(year));
+
+  // Deep links: ?view=team|player&seasonId=N. Each distinct query string is
+  // applied once (view immediately, season once the module-filtered list has
+  // loaded), so later tab or dropdown choices are never overridden.
+  const search = useSearch();
+  const appliedView = useRef<string | null>(null);
+  const appliedSeason = useRef<string | null>(null);
+  useEffect(() => {
+    if (appliedView.current === search) return;
+    appliedView.current = search;
+    const v = new URLSearchParams(search).get('view');
+    if (v === 'team' || v === 'player') setView(v);
+  }, [search]);
+  useEffect(() => {
+    if (appliedSeason.current === search || allSeasons == null) return;
+    const raw = new URLSearchParams(search).get('seasonId');
+    if (raw == null) { appliedSeason.current = search; return; }
+    const id = Number(raw);
+    if (!seasons.length) return; // module filter not settled yet
+    appliedSeason.current = search;
+    if (Number.isInteger(id) && seasons.some(s => s.id === id) && id !== activeSeasonId) {
+      setShowPassing(false);
+      setActiveSeasonId(id);
+    }
+  }, [search, allSeasons, seasons, activeSeasonId, setActiveSeasonId]);
 
   if (!auth?.authenticated) return null;
 
@@ -271,7 +302,7 @@ export default function SeasonReport() {
         </div>
         {seasons.length > 1 && (
           <Select value={String(seasonId)} onValueChange={v => setSeasonId(Number(v))}>
-            <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="w-36" data-testid="select-season-report-season"><SelectValue /></SelectTrigger>
             <SelectContent>
               {seasons.map(s => <SelectItem key={s.id} value={String(s.id)}>{s.year}</SelectItem>)}
             </SelectContent>
@@ -296,7 +327,16 @@ export default function SeasonReport() {
       )}
 
       {view === 'team' && <>
+      <JumpNav items={[
+        { id: 'sr-reads', label: 'Reads' },
+        { id: 'sr-results', label: 'Results' },
+        { id: 'sr-ball', label: 'Ball & shots' },
+        { id: 'sr-goals', label: 'Goals' },
+        ...(gpsEnabled && gpsTrend.length > 0 ? [{ id: 'sr-physical', label: 'Physical' }] : []),
+        ...(veoEnabled && seasonId !== '' ? [{ id: 'sr-passing', label: 'Pass penetration' }] : []),
+      ]} />
       {/* ── Senior-readiness reads ──────────────────────────────────────────── */}
+      <ReportSection id="sr-reads" eyebrow="01" title="What the season says" source="Hub results and goal records, plus GPS where uploaded">
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-base flex items-center gap-2"><Sparkles className="h-4 w-4 text-sky-500" />Senior-readiness reads</CardTitle>
@@ -316,7 +356,9 @@ export default function SeasonReport() {
         </CardContent>
       </Card>
 
+      </ReportSection>
       {/* ── Results & points ────────────────────────────────────────────────── */}
+      <ReportSection id="sr-results" eyebrow="02" title="Results" source="Official Hub results, played games only">
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-base">Results through the year</CardTitle>
@@ -352,6 +394,8 @@ export default function SeasonReport() {
         </CardContent>
       </Card>
 
+      </ReportSection>
+      <ReportSection id="sr-ball" eyebrow="03" title="Ball and shots" source="Season report match statistics, where recorded">
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
         {/* ── Ball use trend ──────────────────────────────────────────────── */}
         <Card>
@@ -418,6 +462,10 @@ export default function SeasonReport() {
           </CardContent>
         </Card>
 
+      </div>
+      </ReportSection>
+      <ReportSection id="sr-goals" eyebrow="04" title="Goals" source="Hub goal records; typed goals only for the DNA mix">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
         {/* ── Goal timing bands ───────────────────────────────────────────── */}
         <Card>
           <CardHeader className="pb-2">
@@ -488,9 +536,11 @@ export default function SeasonReport() {
           </CardContent>
         </Card>
       </div>
+      </ReportSection>
 
       {/* ── Physical season (GPS) ───────────────────────────────────────────── */}
       {gpsEnabled && gpsTrend.length > 0 && (
+        <ReportSection id="sr-physical" eyebrow="05" title="Physical" source={`GPS match rows for ${year}, grouped by round`}>
         <Card>
           <CardHeader className="pb-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -558,6 +608,26 @@ export default function SeasonReport() {
             </ResponsiveContainer>
           </CardContent>
         </Card>
+        </ReportSection>
+      )}
+
+      {/* ── Optional Veo pass penetration (campaign year-scoped endpoint) ───── */}
+      {veoEnabled && seasonId !== '' && activeLeagueId != null && (
+        <ReportSection id="sr-passing" eyebrow="06" title="Pass penetration" source={`Veo located pass events, ${year} campaign recordings only`}>
+          {showPassing ? (
+            <div className="space-y-2">
+              <button type="button" onClick={() => setShowPassing(false)} data-testid="button-hide-pass-penetration"
+                className="min-h-9 rounded-md border px-3 text-sm text-muted-foreground hover:text-foreground">Hide detail</button>
+              <SeasonPassProgression key={`${activeLeagueId}-${year}`} leagueId={activeLeagueId} year={String(year)} mode="team" />
+            </div>
+          ) : (
+            <button type="button" onClick={() => setShowPassing(true)} data-testid="button-show-pass-penetration"
+              className="w-full rounded-lg border border-dashed p-4 text-left hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <span className="block font-medium">Show final-third entries and pass direction</span>
+              <span className="block text-sm text-muted-foreground">Supporting detail from Veo. Coverage depends on which recordings carry the pass feed.</span>
+            </button>
+          )}
+        </ReportSection>
       )}
       </>}
     </div>

@@ -13,4 +13,10 @@ Build opponent badge context, click-to-open player breakdowns and season evidenc
 
 **Why:** the coach accepted the recommended click-to-open details and said Veo's report was easier to absorb because their eyes could focus on important information.
 
-**How to apply:** use Season Report → Team | Player for readable individual-season evidence. Leave the crowded Veo season-screen redesign for later. Improve report colour hierarchy without silently recolouring the whole app; retain team identification, source caveats and approved tablet readability.
+**How to apply:** use Season Report → Team | Player for readable individual-season evidence. The coach subsequently approved simplifying Veo/GPS and pushing the neutral colours forward as “the 2027 change”; the earlier report-only colour restriction no longer defines the approved scope. Retain team identification, source caveats, approved tablet readability and the full-dark downloaded deck style.
+
+The neutral analyst-oriented colour change is the 2027 direction.
+
+**Why:** the coach explicitly said, “please push forward on the colour changes, it is the 2027 change.”
+
+**How to apply:** improve hierarchy and absorption across the reporting experience, not only the match report; preserve meaningful team and status colours.

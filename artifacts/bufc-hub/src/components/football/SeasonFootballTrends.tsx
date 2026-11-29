@@ -5,6 +5,7 @@ import { useMemo } from 'react';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipProps } from 'recharts';
 import type { FootballSeasonPlayer } from '@workspace/api-client-react';
 import { ChartExplainer } from '@/components/ChartExplainer';
+import { JumpNav } from '@/components/football/ReportSections';
 import { buildFootballSeasonTrends, type FootballTrendGroup, type FootballTrendPoint } from '@/lib/footballSeasonTrends';
 
 const COLORS = ['hsl(var(--chart-1))', 'hsl(var(--chart-2))', 'hsl(var(--chart-3))'];
@@ -64,6 +65,15 @@ export function SeasonFootballTrends({ player, totalMatches }: { player: Footbal
         )}
       </header>
 
+      {withData.length > 1 && <JumpNav items={withData.map(group => ({
+        id: `sr-player-${group.key}`,
+        label: ({
+          attacking: 'Attacking', attempts: 'Box shots', passing: 'Passing',
+          forward: 'Forward passes', penetration: 'Final third', defending: 'Defending',
+          duels: 'Duels', direction: 'Direction', distance: 'Pass length',
+        } as Record<string, string>)[group.key] ?? group.title,
+      }))} />}
+
       {points.length === 0 ? (
         <p className="rounded-md border border-dashed p-4 text-sm text-muted-foreground" data-testid="text-trends-empty">
           No dated match records for this player, so there is no season timeline to draw.
@@ -112,7 +122,7 @@ function TrendChart({ group, points, index, totalMatches, undated }: {
   };
 
   return (
-    <article className="rounded-lg border bg-card p-3 sm:p-4 min-w-0" data-testid={`chart-trend-${group.key}`}>
+    <article id={`sr-player-${group.key}`} className="scroll-mt-20 rounded-lg border bg-card p-3 sm:p-4 min-w-0" data-testid={`chart-trend-${group.key}`}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="font-mono text-[11px] text-muted-foreground tabular-nums">{String(index).padStart(2, '0')} · {isMetres ? 'metres' : 'counts'}</p>

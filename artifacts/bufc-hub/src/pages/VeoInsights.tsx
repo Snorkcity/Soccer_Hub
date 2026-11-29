@@ -67,6 +67,8 @@ import { VeoSeasonPlayers } from "@/components/veo/VeoSeasonPlayers";
 import { VeoMatchPlayers } from "@/components/veo/VeoMatchPlayers";
 import { PassProgressionPanel } from "@/components/veo/PassProgressionPanel";
 import { SeasonPassProgression } from "@/components/veo/SeasonPassProgression";
+import { SeasonReportLink } from "@/components/SeasonReportLink";
+import { OverviewStat } from "@/components/football/ReportSections";
 import { VeoRecordingTypeControl, RECORDING_TYPE_LABELS } from "@/components/veo/VeoRecordingTypeControl";
 import { VeoRecordingDiscovery } from "@/components/veo/VeoRecordingDiscovery";
 import { useAssistant } from "@/contexts/AssistantContext";
@@ -402,6 +404,8 @@ export default function VeoInsights() {
   const [subView, setSubView] = useState<"team" | "players">("team");
   const [linkFocusRequest, setLinkFocusRequest] = useState(0);
   const [seasonRecordingType, setSeasonRecordingType] = useState<VeoRecordingType | "all">("all");
+  const [specialistOpen, setSpecialistOpen] = useState(false);
+  useEffect(() => { setSpecialistOpen(false); }, [activeLeagueId, activeSeason?.year, view, subView, seasonRecordingType]);
 
   const listParams = { leagueId: activeLeagueId ?? 0 };
   const { data: listData, isLoading: listLoading } = useListVeoMatches(listParams, {
@@ -697,6 +701,17 @@ export default function VeoInsights() {
           )}
 
           {view === "season" && (
+            <VeoSeasonOverview
+              mode={subView}
+              matches={seasonData?.matches}
+              loading={seasonLoading}
+              year={activeSeason?.year}
+              open={specialistOpen}
+              onToggle={() => setSpecialistOpen((o) => !o)}
+            />
+          )}
+
+          {view === "season" && specialistOpen && (
             <SeasonPassProgression
               key={`${activeLeagueId}-${activeSeason?.year}-${subView}-${seasonRecordingType}`}
               leagueId={activeLeagueId!}
@@ -708,7 +723,7 @@ export default function VeoInsights() {
           )}
 
           {view === "season" ? (
-            subView === "team" ? (
+            !specialistOpen ? null : subView === "team" ? (
               seasonLoading || !seasonData ? (
                 <Card><CardContent className="py-16 text-center text-muted-foreground">Loading season…</CardContent></Card>
               ) : (
@@ -3292,5 +3307,50 @@ function HeatPitch({ label, values, total, color }: {
         )}
       </div>
     </div>
+  );
+}
+
+// Concise source-specific season overview. Detailed analysis stays one tap away.
+function VeoSeasonOverview({ mode, matches, loading, year, open, onToggle }: {
+  mode: "team" | "players"; matches?: VeoSeasonMatch[]; loading: boolean; year?: string | number;
+  open: boolean; onToggle: () => void;
+}) {
+  const list = matches ?? [];
+  const sum = (f: (m: VeoSeasonMatch) => number | undefined) => list.reduce((a, m) => a + (f(m) ?? 0), 0);
+  const w = list.filter((m) => m.score.goalsFor > m.score.goalsAgainst).length;
+  const d = list.filter((m) => m.score.goalsFor === m.score.goalsAgainst).length;
+  const official = list.filter((m) => m.score.source === "official").length;
+  const yearStr = year != null ? String(year) : undefined;
+  return (
+    <section className="space-y-3 rounded-lg border bg-card p-4" data-testid={`section-veo-overview-${mode}`}>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h2 className="text-lg font-semibold">{mode === "team" ? "Synced recording overview" : "Veo player evidence"}</h2>
+          <p className="text-sm text-muted-foreground">
+            Camera-tagged events from synced recordings for this league. These totals are not confirmed as one campaign; the Season Report holds the official season picture.
+          </p>
+        </div>
+        <SeasonReportLink view={mode === "team" ? "team" : "player"} year={yearStr}>
+          {mode === "team" ? "Open team season report" : "Open player season report"}
+        </SeasonReportLink>
+      </div>
+      {mode === "team" && (loading ? (
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-4">{[0, 1, 2, 3].map((i) => <div key={i} className="h-20 animate-pulse rounded-md bg-muted/50" />)}</div>
+      ) : list.length === 0 ? (
+        <p className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">No synced recordings with season data for this filter.</p>
+      ) : (
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+          <OverviewStat testid="stat-veo-recordings" label="Recordings" value={list.length} sub={`${official} with official score`} />
+          <OverviewStat testid="stat-veo-record" label="W-D-L" value={`${w}-${d}-${list.length - w - d}`} sub="Hub scores where linked; Veo otherwise" />
+          <OverviewStat testid="stat-veo-goals" label="Goals" value={`${sum((m) => m.score.goalsFor)}–${sum((m) => m.score.goalsAgainst)}`} sub="us – them" />
+          <OverviewStat testid="stat-veo-shots" label="Shots" value={`${sum((m) => m.countsFor.FootballShot)}–${sum((m) => m.countsAgainst.FootballShot)}`} sub="Veo-tagged, us – them" />
+        </div>
+      ))}
+      <button type="button" onClick={onToggle} aria-expanded={open} data-testid="button-veo-specialist-details"
+        className="flex min-h-10 w-full items-center justify-between rounded-md border px-3 text-sm font-medium hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <span>{open ? "Hide specialist details" : mode === "team" ? "Specialist details: pass penetration, momentum, shot maps, goal sequences" : "Specialist details: pass penetration and every player chart"}</span>
+        {open ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+      </button>
+    </section>
   );
 }

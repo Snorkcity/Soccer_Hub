@@ -13,4 +13,4 @@ Keep Veo Insights and GPS Insights focused on their specialist purposes; their s
 
 **Why:** the coach wants less crowding in the specialist pages and one consistent Team | Player home for reviewing a season.
 
-**How to apply:** prefer Season Report for deeper longitudinal views rather than adding more season charts and controls to Veo or GPS pages. This direction does not itself authorise removing existing specialist functionality or starting their deferred redesign.
+**How to apply:** prefer Season Report for deeper longitudinal views rather than adding more season charts and controls to Veo or GPS pages. The coach has now approved simplifying both specialist areas alongside Season Report improvements. Preserve specialist functionality through clearer grouping and optional detail rather than deleting access to useful evidence.
