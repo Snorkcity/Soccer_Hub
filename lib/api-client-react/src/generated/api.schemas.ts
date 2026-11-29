@@ -1294,6 +1294,41 @@ export interface VeoMomentumBin {
   them: number;
 }
 
+export interface VeoPassProgressionHistory {
+  id: number;
+  veoMatchId: string;
+  /** @nullable */
+  opponent: string | null;
+  /** @nullable */
+  startsAt: string | null;
+  /** @nullable */
+  title: string | null;
+  available: boolean;
+  counts: VeoPassProgressionCounts;
+}
+
+export interface VeoSeasonPassPlayer {
+  key: string;
+  name: string;
+  linkedIdentity: boolean;
+  matchCount: number;
+  counts: VeoPassProgressionCounts;
+  matches: VeoPassProgressionHistory[];
+}
+
+export interface VeoSeasonPassProgression {
+  leagueId: number;
+  year: string;
+  focusTeamName: string;
+  coverageCount: number;
+  totalCount: number;
+  own: VeoPassProgressionCounts;
+  opponent: VeoPassProgressionCounts;
+  unassigned: VeoPassProgressionCounts;
+  matches: VeoPassProgressionHistory[];
+  players: VeoSeasonPassPlayer[];
+}
+
 export type VeoReportFindingTone = typeof VeoReportFindingTone[keyof typeof VeoReportFindingTone];
 
 
@@ -6130,6 +6165,18 @@ leagueId: number;
 
 export type GetVeoSeasonShots200 = {
   matches: VeoSeasonShotMatch[];
+};
+
+export type GetVeoSeasonPassProgressionParams = {
+/**
+ * @minimum 1
+ */
+leagueId: number;
+/**
+ * @pattern ^\d{4}$
+ */
+year: string;
+recordingType?: VeoRecordingType;
 };
 
 export type GetVeoSeasonPassingParams = {

@@ -11,7 +11,8 @@ import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { createHash } from "node:crypto";
 import { syncVeoTrainingPlayers } from "../lib/veoTrainingPlayers";
 import { buildVeoAttackingPressure } from "../lib/veoAttackingPressure";
-import { loadVeoPassProgression } from "../lib/veoPassProgressionData";
+import { loadVeoPassProgression, buildVeoPassProgressionEvidence } from "../lib/veoPassProgressionData";
+import { aggregatePassProgressionSeason } from "../lib/veoPassProgressionSeason";
 import { PRESSURE_SHARE_FLOOR, type VeoAttackingPressure } from "@workspace/api-zod";
 import { db, veoMatchesTable, veoAnalytics2Table, veoGoalSequenceReviewsTable, leaguesTable, matchesTable, seasonsTable, goalsTable } from "@workspace/db";
 import {
@@ -53,6 +54,8 @@ import {
 import {
   GetVeoPlayerMatchQueryParams,
   GetVeoPlayerSeasonQueryParams,
+  GetVeoSeasonPassProgressionQueryParams,
+  GetVeoSeasonPassProgressionResponse,
   matchTimingForLeague,
   matchTimelineTicks,
   veoEventMatchMinute,
@@ -925,6 +928,51 @@ function lenStats(arr: number[]) {
 
 // GET /veo/season-passing?leagueId= — per-match possession/passing summaries
 // (oldest first) for every synced match whose RAS analytics are available.
+router.get("/veo/season-pass-progression", async (req, res) => {
+  const parsed = GetVeoSeasonPassProgressionQueryParams.safeParse(req.query);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.message });
+  const { leagueId, year, recordingType } = parsed.data;
+  const user = await getSessionUser(req);
+  if (!user) return res.status(401).json({ error: "Not signed in" });
+  if (!canSeeLeague(user, leagueId) || !canSeeYear(user, leagueId, year, "veo"))
+    return res.status(403).json({ error: "Access denied" });
+  const [league] = await db.select({ focusClub: leaguesTable.focusClub }).from(leaguesTable)
+    .where(eq(leaguesTable.id, leagueId)).limit(1);
+  const focusClub = league?.focusClub ?? "Belconnen";
+  if (!league || await focusClubForLeagueRequest(req, leagueId) !== focusClub)
+    return res.status(404).json({ error: "Recordings not found." });
+
+  // Filter before loading raw bundles. Confirmed preseason campaign beats the
+  // kickoff calendar; linked season is next, then Sydney year for legacy rows.
+  const rows = await db.select({
+    id: veoMatchesTable.id, veoMatchId: veoMatchesTable.veoMatchId, title: veoMatchesTable.title,
+    opponent: veoMatchesTable.opponent, startsAt: veoMatchesTable.startsAt,
+    periods: veoMatchesTable.periods, directionOverrides: veoMatchesTable.directionOverrides,
+  }).from(veoMatchesTable)
+    .leftJoin(matchesTable, eq(matchesTable.id, veoMatchesTable.matchId))
+    .leftJoin(seasonsTable, eq(seasonsTable.id, matchesTable.seasonId))
+    .where(and(eq(veoMatchesTable.leagueId, leagueId), recordingTypeCondition(recordingType),
+      isNull(veoMatchesTable.removedAt),
+      sql`COALESCE(${veoMatchesTable.confirmedSource}->>'campaignYear', ${seasonsTable.year}::text,
+        to_char(NULLIF(${veoMatchesTable.startsAt}, '')::timestamptz AT TIME ZONE 'Australia/Sydney', 'YYYY')) = ${year}`))
+    .orderBy(sql`${veoMatchesTable.startsAt} ASC NULLS LAST`, veoMatchesTable.id);
+  const sources = rows.length ? await db.select({
+    veoMatchId: veoAnalytics2Table.veoMatchId, status: veoAnalytics2Table.status,
+    raw: veoAnalytics2Table.raw, teamId: veoAnalytics2Table.teamId, fetchedAt: veoAnalytics2Table.fetchedAt,
+  }).from(veoAnalytics2Table).where(and(eq(veoAnalytics2Table.leagueId, leagueId),
+    inArray(veoAnalytics2Table.veoMatchId, rows.map(r => r.veoMatchId)))) : [];
+  const byId = new Map(sources.map(s => [s.veoMatchId, s]));
+  const records = await mapPool(rows, 4, async row => ({
+    id: row.id, veoMatchId: row.veoMatchId, title: row.title, opponent: row.opponent,
+    startsAt: row.startsAt,
+    ...await buildVeoPassProgressionEvidence(leagueId, row.veoMatchId,
+      effectiveVeoPeriods(row.periods, row.directionOverrides), row.opponent, focusClub,
+      byId.get(row.veoMatchId) as Parameters<typeof buildVeoPassProgressionEvidence>[5]),
+  }));
+  return res.json(GetVeoSeasonPassProgressionResponse.parse(
+    aggregatePassProgressionSeason(leagueId, year, focusClub, records)));
+});
+
 router.get("/veo/season-passing", async (req, res) => {
   const leagueId = Number(req.query.leagueId);
   if (!Number.isFinite(leagueId)) return res.status(400).json({ error: "leagueId required" });

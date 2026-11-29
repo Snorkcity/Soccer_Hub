@@ -786,7 +786,7 @@ const AVG_KEYS = new Set<keyof PlayerStableMetrics>([
 
 // Build the season-aggregation grouping key for a player, given that they have
 // already been enriched with Hub identity for the specific match.
-function seasonKey(
+export function seasonKey(
   player: ParsedPlayer & { identity: PlayerIdentityInfo },
   veoMatchId: string,
   rowIdx: number,

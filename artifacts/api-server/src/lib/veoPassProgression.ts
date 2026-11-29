@@ -17,7 +17,7 @@ export const passJersey = (value: unknown): string | null => {
   if (value == null || !String(value).trim()) return null;
   return String(value).trim().replace(/^0+(?=\d)/, "");
 };
-const empty = (): VeoPassProgressionCounts => ({
+export const emptyPassProgressionCounts = (): VeoPassProgressionCounts => ({
   attempted: 0, completed: 0, located: 0, completedLocated: 0,
   forward: 0, sideways: 0, backward: 0, completedForward: 0,
   finalThirdEntries: 0, withinFinalThird: 0, averageLengthMetres: null, averageEntryLengthMetres: null,
@@ -45,7 +45,7 @@ export function computeVeoPassProgression(
   const available = source?.status === "complete" && Array.isArray(feed?.events) && feed.events.some(isPass);
   const result: VeoPassProgression = {
     available, sidewaysToleranceDegrees: TOLERANCE, pitchLengthMetres: LENGTH, pitchWidthMetres: WIDTH,
-    own: empty(), opponent: empty(), unassigned: empty(), players: [], finalThirdPasses: [],
+    own: emptyPassProgressionCounts(), opponent: emptyPassProgressionCounts(), unassigned: emptyPassProgressionCounts(), players: [], finalThirdPasses: [],
     warning: available
       ? "Veo event observations, not official passing totals. Missing endpoints or period directions stay unclassified. Distances use Veo's supplied length where available; other lengths and all angles use a nominal 105 × 68 m pitch. Receiver locations on unsuccessful passes do not prove the intended target. Direction and third entries do not prove a defensive line was broken."
       : "No complete Analytics 2 pass-event feed is available for this recording. Summary-only and classic feeds cannot supply this analysis; nothing is inferred from the next event.",
@@ -72,7 +72,7 @@ export function computeVeoPassProgression(
     const key = `${side}:${jersey ?? "unknown"}`;
     let player = playerRows.get(key);
     if (!player) {
-      player = { key, side, jersey, name: nameFor(side, jersey), counts: empty() };
+      player = { key, side, jersey, name: nameFor(side, jersey), counts: emptyPassProgressionCounts() };
       playerRows.set(key, player);
     }
     const complete = String(e.outcome) === "1";

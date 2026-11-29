@@ -5985,6 +5985,146 @@ export const GetVeoSeasonShotsResponse = zod.object({
 
 
 /**
+ * @summary Saved pass-event progression across one campaign, with safe player identities
+ */
+
+export const getVeoSeasonPassProgressionQueryYearRegExp = new RegExp('^\\d{4}$');
+
+
+export const GetVeoSeasonPassProgressionQueryParams = zod.object({
+  "leagueId": zod.coerce.number().min(1),
+  "year": zod.coerce.string().regex(getVeoSeasonPassProgressionQueryYearRegExp),
+  "recordingType": zod.enum(['competitive', 'friendly', 'training_game', 'unclassified']).optional()
+})
+
+export const GetVeoSeasonPassProgressionResponse = zod.object({
+  "leagueId": zod.number(),
+  "year": zod.string(),
+  "focusTeamName": zod.string(),
+  "coverageCount": zod.number(),
+  "totalCount": zod.number(),
+  "own": zod.object({
+  "attempted": zod.number(),
+  "completed": zod.number(),
+  "located": zod.number(),
+  "completedLocated": zod.number(),
+  "forward": zod.number(),
+  "sideways": zod.number(),
+  "backward": zod.number(),
+  "completedForward": zod.number(),
+  "finalThirdEntries": zod.number().describe('Completed passes starting outside and received inside the attacking third'),
+  "withinFinalThird": zod.number().describe('Completed passes starting and ending inside the attacking third'),
+  "averageLengthMetres": zod.number().nullable(),
+  "averageEntryLengthMetres": zod.number().nullable(),
+  "providerDistanceCount": zod.number(),
+  "estimatedDistanceCount": zod.number()
+}),
+  "opponent": zod.object({
+  "attempted": zod.number(),
+  "completed": zod.number(),
+  "located": zod.number(),
+  "completedLocated": zod.number(),
+  "forward": zod.number(),
+  "sideways": zod.number(),
+  "backward": zod.number(),
+  "completedForward": zod.number(),
+  "finalThirdEntries": zod.number().describe('Completed passes starting outside and received inside the attacking third'),
+  "withinFinalThird": zod.number().describe('Completed passes starting and ending inside the attacking third'),
+  "averageLengthMetres": zod.number().nullable(),
+  "averageEntryLengthMetres": zod.number().nullable(),
+  "providerDistanceCount": zod.number(),
+  "estimatedDistanceCount": zod.number()
+}),
+  "unassigned": zod.object({
+  "attempted": zod.number(),
+  "completed": zod.number(),
+  "located": zod.number(),
+  "completedLocated": zod.number(),
+  "forward": zod.number(),
+  "sideways": zod.number(),
+  "backward": zod.number(),
+  "completedForward": zod.number(),
+  "finalThirdEntries": zod.number().describe('Completed passes starting outside and received inside the attacking third'),
+  "withinFinalThird": zod.number().describe('Completed passes starting and ending inside the attacking third'),
+  "averageLengthMetres": zod.number().nullable(),
+  "averageEntryLengthMetres": zod.number().nullable(),
+  "providerDistanceCount": zod.number(),
+  "estimatedDistanceCount": zod.number()
+}),
+  "matches": zod.array(zod.object({
+  "id": zod.number(),
+  "veoMatchId": zod.string(),
+  "opponent": zod.string().nullable(),
+  "startsAt": zod.string().nullable(),
+  "title": zod.string().nullable(),
+  "available": zod.boolean(),
+  "counts": zod.object({
+  "attempted": zod.number(),
+  "completed": zod.number(),
+  "located": zod.number(),
+  "completedLocated": zod.number(),
+  "forward": zod.number(),
+  "sideways": zod.number(),
+  "backward": zod.number(),
+  "completedForward": zod.number(),
+  "finalThirdEntries": zod.number().describe('Completed passes starting outside and received inside the attacking third'),
+  "withinFinalThird": zod.number().describe('Completed passes starting and ending inside the attacking third'),
+  "averageLengthMetres": zod.number().nullable(),
+  "averageEntryLengthMetres": zod.number().nullable(),
+  "providerDistanceCount": zod.number(),
+  "estimatedDistanceCount": zod.number()
+})
+})),
+  "players": zod.array(zod.object({
+  "key": zod.string(),
+  "name": zod.string(),
+  "linkedIdentity": zod.boolean(),
+  "matchCount": zod.number(),
+  "counts": zod.object({
+  "attempted": zod.number(),
+  "completed": zod.number(),
+  "located": zod.number(),
+  "completedLocated": zod.number(),
+  "forward": zod.number(),
+  "sideways": zod.number(),
+  "backward": zod.number(),
+  "completedForward": zod.number(),
+  "finalThirdEntries": zod.number().describe('Completed passes starting outside and received inside the attacking third'),
+  "withinFinalThird": zod.number().describe('Completed passes starting and ending inside the attacking third'),
+  "averageLengthMetres": zod.number().nullable(),
+  "averageEntryLengthMetres": zod.number().nullable(),
+  "providerDistanceCount": zod.number(),
+  "estimatedDistanceCount": zod.number()
+}),
+  "matches": zod.array(zod.object({
+  "id": zod.number(),
+  "veoMatchId": zod.string(),
+  "opponent": zod.string().nullable(),
+  "startsAt": zod.string().nullable(),
+  "title": zod.string().nullable(),
+  "available": zod.boolean(),
+  "counts": zod.object({
+  "attempted": zod.number(),
+  "completed": zod.number(),
+  "located": zod.number(),
+  "completedLocated": zod.number(),
+  "forward": zod.number(),
+  "sideways": zod.number(),
+  "backward": zod.number(),
+  "completedForward": zod.number(),
+  "finalThirdEntries": zod.number().describe('Completed passes starting outside and received inside the attacking third'),
+  "withinFinalThird": zod.number().describe('Completed passes starting and ending inside the attacking third'),
+  "averageLengthMetres": zod.number().nullable(),
+  "averageEntryLengthMetres": zod.number().nullable(),
+  "providerDistanceCount": zod.number(),
+  "estimatedDistanceCount": zod.number()
+})
+}))
+}))
+})
+
+
+/**
  * @summary Season-wide per-match possession & passing summaries from Veo RAS analytics
  */
 export const GetVeoSeasonPassingQueryParams = zod.object({

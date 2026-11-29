@@ -3668,6 +3668,22 @@ paths:
                     type: array
                     items: { $ref: "#/components/schemas/VeoSeasonShotMatch" }
 
+  /veo/season-pass-progression:
+    get:
+      operationId: getVeoSeasonPassProgression
+      tags: [veo]
+      summary: Saved pass-event progression across one campaign, with safe player identities
+      parameters:
+        - { name: leagueId, in: query, required: true, schema: { type: integer, minimum: 1 } }
+        - { name: year, in: query, required: true, schema: { type: string, pattern: '^\d{4}$' } }
+        - { name: recordingType, in: query, schema: { $ref: "#/components/schemas/VeoRecordingType" } }
+      responses:
+        "200":
+          description: Campaign pass progression and player histories
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VeoSeasonPassProgression" }
+
   /veo/season-passing:
     get:
       operationId: getVeoSeasonPassing
@@ -5254,6 +5270,47 @@ components:
           type: array
           items: { $ref: "#/components/schemas/VeoFinalThirdPass" }
         warning: { type: string }
+    VeoPassProgressionHistory:
+      type: object
+      required: [id, veoMatchId, opponent, startsAt, title, available, counts]
+      properties:
+        id: { type: integer }
+        veoMatchId: { type: string }
+        opponent: { type: ["string", "null"] }
+        startsAt: { type: ["string", "null"] }
+        title: { type: ["string", "null"] }
+        available: { type: boolean }
+        counts: { $ref: "#/components/schemas/VeoPassProgressionCounts" }
+    VeoSeasonPassPlayer:
+      type: object
+      required: [key, name, linkedIdentity, matchCount, counts, matches]
+      properties:
+        key: { type: string }
+        name: { type: string }
+        linkedIdentity: { type: boolean }
+        matchCount: { type: integer }
+        counts: { $ref: "#/components/schemas/VeoPassProgressionCounts" }
+        matches:
+          type: array
+          items: { $ref: "#/components/schemas/VeoPassProgressionHistory" }
+    VeoSeasonPassProgression:
+      type: object
+      required: [leagueId, year, focusTeamName, coverageCount, totalCount, own, opponent, unassigned, matches, players]
+      properties:
+        leagueId: { type: integer }
+        year: { type: string }
+        focusTeamName: { type: string }
+        coverageCount: { type: integer }
+        totalCount: { type: integer }
+        own: { $ref: "#/components/schemas/VeoPassProgressionCounts" }
+        opponent: { $ref: "#/components/schemas/VeoPassProgressionCounts" }
+        unassigned: { $ref: "#/components/schemas/VeoPassProgressionCounts" }
+        matches:
+          type: array
+          items: { $ref: "#/components/schemas/VeoPassProgressionHistory" }
+        players:
+          type: array
+          items: { $ref: "#/components/schemas/VeoSeasonPassPlayer" }
     VeoReportStats:
       type: object
       required: [linked]

@@ -130,6 +130,7 @@ import type {
   GetVeoReportStatsParams,
   GetVeoSeason200,
   GetVeoSeasonParams,
+  GetVeoSeasonPassProgressionParams,
   GetVeoSeasonPassing200,
   GetVeoSeasonPassingParams,
   GetVeoSeasonShots200,
@@ -312,6 +313,7 @@ import type {
   VeoRefetchInput,
   VeoRemoveInput,
   VeoReportStats,
+  VeoSeasonPassProgression,
   VeoSetLinkInput,
   VeoSetLinkResult,
   VeoSyncInput,
@@ -13802,6 +13804,90 @@ export function useGetVeoSeasonShots<TData = Awaited<ReturnType<typeof getVeoSea
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetVeoSeasonShotsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetVeoSeasonPassProgressionUrl = (params: GetVeoSeasonPassProgressionParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/veo/season-pass-progression?${stringifiedParams}` : `/api/veo/season-pass-progression`
+}
+
+/**
+ * @summary Saved pass-event progression across one campaign, with safe player identities
+ */
+export const getVeoSeasonPassProgression = async (params: GetVeoSeasonPassProgressionParams, options?: RequestInit): Promise<VeoSeasonPassProgression> => {
+
+  return customFetch<VeoSeasonPassProgression>(getGetVeoSeasonPassProgressionUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetVeoSeasonPassProgressionQueryKey = (params?: GetVeoSeasonPassProgressionParams,) => {
+    return [
+    `/api/veo/season-pass-progression`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetVeoSeasonPassProgressionQueryOptions = <TData = Awaited<ReturnType<typeof getVeoSeasonPassProgression>>, TError = ErrorType<unknown>>(params: GetVeoSeasonPassProgressionParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getVeoSeasonPassProgression>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetVeoSeasonPassProgressionQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getVeoSeasonPassProgression>>> = ({ signal }) => getVeoSeasonPassProgression(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getVeoSeasonPassProgression>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetVeoSeasonPassProgressionQueryResult = NonNullable<Awaited<ReturnType<typeof getVeoSeasonPassProgression>>>
+export type GetVeoSeasonPassProgressionQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Saved pass-event progression across one campaign, with safe player identities
+ */
+
+export function useGetVeoSeasonPassProgression<TData = Awaited<ReturnType<typeof getVeoSeasonPassProgression>>, TError = ErrorType<unknown>>(
+ params: GetVeoSeasonPassProgressionParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getVeoSeasonPassProgression>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetVeoSeasonPassProgressionQueryOptions(params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

@@ -66,6 +66,7 @@ import { useActiveLeague } from "@/contexts/LeagueContext";
 import { VeoSeasonPlayers } from "@/components/veo/VeoSeasonPlayers";
 import { VeoMatchPlayers } from "@/components/veo/VeoMatchPlayers";
 import { PassProgressionPanel } from "@/components/veo/PassProgressionPanel";
+import { SeasonPassProgression } from "@/components/veo/SeasonPassProgression";
 import { VeoRecordingTypeControl, RECORDING_TYPE_LABELS } from "@/components/veo/VeoRecordingTypeControl";
 import { VeoRecordingDiscovery } from "@/components/veo/VeoRecordingDiscovery";
 import { useAssistant } from "@/contexts/AssistantContext";
@@ -693,6 +694,17 @@ export default function VeoInsights() {
                 </Button>
               )}
             </div>
+          )}
+
+          {view === "season" && (
+            <SeasonPassProgression
+              key={`${activeLeagueId}-${activeSeason?.year}-${subView}-${seasonRecordingType}`}
+              leagueId={activeLeagueId!}
+              year={activeSeason?.year}
+              recordingType={seasonRecordingType === "all" ? undefined : seasonRecordingType}
+              mode={subView === "team" ? "team" : "player"}
+              onOpenMatch={(id) => { setSelectedId(id); setView("match"); setSubView("team"); }}
+            />
           )}
 
           {view === "season" ? (

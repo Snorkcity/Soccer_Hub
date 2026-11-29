@@ -1,9 +1,52 @@
 import { and, eq } from "drizzle-orm";
 import { db, leaguesTable, veoAnalytics2Table } from "@workspace/db";
 import type { Analytics2Bundle } from "./veo";
-import { parseAnalytics2Bundle } from "./veoAnalytics2Parser";
+import { parseAnalytics2Bundle, seasonKey } from "./veoAnalytics2Parser";
 import { enrichAnalytics2PlayerIdentities, loadAnalytics2MatchIdentityContext } from "./veoAnalytics2Identity";
-import { computeVeoPassProgression, type PassPlayerName } from "./veoPassProgression";
+import { computeVeoPassProgression, passJersey, type PassPlayerName } from "./veoPassProgression";
+
+type Source = {
+  status: string;
+  raw: Analytics2Bundle | null;
+  teamId: string | null;
+  fetchedAt: Date | null;
+};
+
+/** Uses the same durable identity rule as the existing Veo player season. */
+export async function buildVeoPassProgressionEvidence(
+  leagueId: number, veoMatchId: string, periods: unknown, opponent: string | null,
+  focusClub: string, source: Source | undefined,
+) {
+  const names: PassPlayerName[] = [];
+  const identities = new Map<string, { key: string; name: string; linkedIdentity: boolean }>();
+  const unlabelled = computeVeoPassProgression(source ? { status: source.status, matchEvents: source.raw?.matchEvents } : null, periods);
+  if (!unlabelled.available) return { progression: unlabelled, identities };
+  if (source?.raw) {
+    const context = await loadAnalytics2MatchIdentityContext({
+      leagueId, veoMatchId, focusClub, focusTeamId: source.teamId, fallbackOpponent: opponent,
+    });
+    const parsed = parseAnalytics2Bundle(source.raw, source.fetchedAt?.toISOString() ?? null, context.parserContext);
+    const players = enrichAnalytics2PlayerIdentities(parsed.players, context);
+    const candidates = new Map<string, Array<{ key: string; name: string; linkedIdentity: boolean }>>();
+    players.forEach((p, index) => {
+      const jersey = passJersey(p.identity.jerseyNumber);
+      if (jersey == null) return;
+      const name = p.identity.hubPlayerName ?? p.identity.veoPlayerName ?? `Jersey #${jersey}`;
+      names.push({ side: p.team.side, jersey, name });
+      const matchKey = `${p.team.side}:${jersey}`;
+      const key = seasonKey(p, veoMatchId, index);
+      const rows = candidates.get(matchKey) ?? [];
+      rows.push({ key, name, linkedIdentity: !key.includes(":match:") });
+      candidates.set(matchKey, rows);
+    });
+    for (const [key, rows] of candidates) {
+      // A shirt with competing identities cannot safely be attributed.
+      if (new Set(rows.map(r => r.key)).size === 1) identities.set(key, rows[0]);
+    }
+  }
+  const progression = computeVeoPassProgression(source ? { status: source.status, matchEvents: source.raw?.matchEvents } : null, periods, names);
+  return { progression, identities };
+}
 
 /** Caller must already have authorised this recording and applied effective periods. */
 export async function loadVeoPassProgression(leagueId: number, veoMatchId: string, periods: unknown, opponent: string | null) {
