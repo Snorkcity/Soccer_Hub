@@ -2742,6 +2742,81 @@ export interface MatchReportMeeting {
   result: string | null;
 }
 
+export interface MatchResearchPlayer {
+  name: string;
+  /** @nullable */
+  shirtNumber: string | null;
+  /** @nullable */
+  position: string | null;
+  /** @nullable */
+  started: boolean | null;
+  /** @nullable */
+  appearance: boolean | null;
+  /** @nullable */
+  minutesPlayed: number | null;
+  /** @nullable */
+  goals: number | null;
+  /** @nullable */
+  assists: number | null;
+  borrowed: boolean;
+  rosterRecorded: boolean;
+}
+
+/**
+ * @nullable
+ */
+export type MatchResearchGameHomeAway = typeof MatchResearchGameHomeAway[keyof typeof MatchResearchGameHomeAway] | null;
+
+
+export const MatchResearchGameHomeAway = {
+  H: 'H',
+  A: 'A',
+} as const;
+
+/**
+ * @nullable
+ */
+export type MatchResearchGameResult = typeof MatchResearchGameResult[keyof typeof MatchResearchGameResult] | null;
+
+
+export const MatchResearchGameResult = {
+  W: 'W',
+  D: 'D',
+  L: 'L',
+} as const;
+
+export interface MatchResearchGame {
+  matchId: string;
+  /** @nullable */
+  matchDate: string | null;
+  matchType: HubMatchType;
+  opponent: string;
+  /** @nullable */
+  homeAway: MatchResearchGameHomeAway;
+  /** @nullable */
+  scored: number | null;
+  /** @nullable */
+  conceded: number | null;
+  /** @nullable */
+  result: MatchResearchGameResult;
+  /** @nullable */
+  ownMatchRowId: number | null;
+  hasVeo: boolean;
+  hasGps: boolean;
+  squadRecorded: boolean;
+  goalsComplete: boolean;
+  assistsComplete: boolean;
+  players: MatchResearchPlayer[];
+}
+
+export interface MatchResearchResponse {
+  focusClub: string;
+  selectedClub: string;
+  clubs: string[];
+  supportsMinutes: boolean;
+  matches: MatchResearchGame[];
+}
+
 export type SelectedPlayerStatisticsGpsMappingMode = typeof SelectedPlayerStatisticsGpsMappingMode[keyof typeof SelectedPlayerStatisticsGpsMappingMode];
 
 
@@ -5634,6 +5709,18 @@ export type GetTeamFormParams = {
 teamId: number;
 seasonId: number;
 limit?: number;
+};
+
+export type GetMatchResearchParams = {
+/**
+ * @minimum 1
+ */
+teamId: number;
+/**
+ * @minimum 1
+ */
+seasonId: number;
+club?: string;
 };
 
 export type GetMatchReportParams = {

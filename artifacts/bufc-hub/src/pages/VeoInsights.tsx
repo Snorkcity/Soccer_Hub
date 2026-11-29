@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import { PRESSURE_SHARE_FLOOR } from "@workspace/api-zod";
 import { nonCompetitiveLabel } from "@/lib/hubMatchType";
+import { MatchesLink } from "@/components/MatchesLink";
 import {
   useVeoSync,
   useListVeoMatches,
@@ -556,6 +557,7 @@ export default function VeoInsights() {
           </p>
         </div>
         <div className="flex flex-col items-start lg:items-end gap-1">
+          <MatchesLink matchRowId={match?.matchId} />
           <Button onClick={() => { runSync().catch(() => { /* shown in header */ }); }} disabled={syncMut.isPending} variant={isNplm ? "outline" : "default"} className="gap-2" data-testid="button-veo-sync">
             {syncMut.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
             {isNplm ? "Refresh saved stats" : "Sync from Veo"}

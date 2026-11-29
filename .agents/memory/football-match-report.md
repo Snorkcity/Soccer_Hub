@@ -3,7 +3,15 @@ name: Football Match Report
 description: Season Stats "Match Report" tab — /analytics/match-report endpoint, score orientation gotcha, insight conventions
 ---
 
-# Football Match Report (Season Stats tab)
+# Football Match Report
+
+## Match-first product direction
+
+Matches is the shared home for individual games across the selected competition, not a GPS-only or Veo-only report area. Default to the authenticated coach's own club, while allowing research into every recorded club's games, recent lineups and form scorers.
+
+**Why:** the coach approved this as a long-missing part of the app: they want to research opposition with their own eyes, while Belconnen's games have deeper GPS/Veo evidence. They should not need Opponent Insights just to find their own results.
+
+**How to apply:** reuse the existing football/scouting report and source-selection rules rather than creating a competing report. Keep source-specific tools specialised. Recorded squad usage is evidence, not a predicted lineup; incomplete data must remain explicit.
 
 - Server-computed: GET /analytics/match-report (teamId, seasonId, matchRowId = matches row id) in `artifacts/api-server/src/routes/analytics.ts`; UI is `artifacts/bufc-hub/src/components/MatchReportTab.tsx`, 4th tab in SeasonStats.
 - **half_score / full_score are stored HOME–AWAY, not us–them.** Derive orientation by matching full_score against goalsScored/goalsConceded, flip the half score the same way; skip HT insights when ambiguous. Getting this wrong produced "came from 1–6 down to win" on an 8–1 away win.

@@ -21,6 +21,8 @@ interface Props {
   seasonId: number;
   club: string;                       // the league club the report is about
   matches: OpponentProfileMatch[];    // that club's season, from the profile
+  selectedMatchId?: string;
+  hideMatchPicker?: boolean;
 }
 
 const resultBadge = (r: string | null | undefined) =>
@@ -28,13 +30,13 @@ const resultBadge = (r: string | null | undefined) =>
   : r === "L" ? "bg-red-500/15 text-red-600 border-red-500/30"
   : "bg-amber-500/15 text-amber-600 border-amber-500/30";
 
-export default function OpponentMatchReport({ teamId, seasonId, club, matches }: Props) {
+export default function OpponentMatchReport({ teamId, seasonId, club, matches, selectedMatchId, hideMatchPicker = false }: Props) {
   const sorted = useMemo(
     () => matches.slice().sort((a, b) => (b.matchDate ?? "").localeCompare(a.matchDate ?? "")),
     [matches],
   );
   const [pickedId, setPickedId] = useState<string | null>(null);
-  const matchId = pickedId ?? sorted[0]?.matchId ?? null;
+  const matchId = selectedMatchId ?? pickedId ?? sorted[0]?.matchId ?? null;
   const picked = sorted.find(m => m.matchId === matchId) ?? null;
 
   const params = { teamId, seasonId, club, matchId: matchId ?? "" };
@@ -66,7 +68,7 @@ export default function OpponentMatchReport({ teamId, seasonId, club, matches }:
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <Select value={matchId ?? undefined} onValueChange={setPickedId}>
+        {!hideMatchPicker && <Select value={matchId ?? undefined} onValueChange={setPickedId}>
           <SelectTrigger className="w-80"><SelectValue placeholder="Pick a match" /></SelectTrigger>
           <SelectContent>
             {sorted.map(m => (
@@ -75,7 +77,7 @@ export default function OpponentMatchReport({ teamId, seasonId, club, matches }:
               </SelectItem>
             ))}
           </SelectContent>
-        </Select>
+        </Select>}
         {isLoading && <span className="text-sm text-muted-foreground">Building report…</span>}
         <Button variant="outline" size="sm" className="sm:ml-auto" onClick={downloadDeck} disabled={downloading || !report}>
           {downloading ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : <FileDown className="h-4 w-4 mr-1.5" />}

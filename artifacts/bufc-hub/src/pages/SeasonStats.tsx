@@ -72,6 +72,7 @@ import { useLeagueModules } from "@/hooks/useLeagueModules";
 import { useActiveLeague, useViewingTeam } from "@/contexts/LeagueContext";
 import { NoAccess } from "@/components/NoAccess";
 import MatchReportTab from "@/components/MatchReportTab";
+import { MatchesLink } from "@/components/MatchesLink";
 import OpponentMatchReport from "@/components/OpponentMatchReport";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/core";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -1939,6 +1940,7 @@ export default function SeasonStats() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <h1 className="text-3xl font-bold tracking-tight">Season Stats</h1>
         <div className="flex flex-col sm:flex-row gap-2">
+          <MatchesLink />
           {/* Season + team follow the Hub's league pick automatically — no
               dropdowns here (per coach). Data Entry keeps its own selector. */}
           {isSuperadmin && leagueClubs.length > 1 && (

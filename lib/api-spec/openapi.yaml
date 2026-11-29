@@ -1054,6 +1054,22 @@ paths:
               schema:
                 $ref: "#/components/schemas/TeamForm"
 
+  /analytics/match-research:
+    get:
+      operationId: getMatchResearch
+      tags: [analytics]
+      summary: Competition match browser and recorded squads for the selected club
+      parameters:
+        - { name: teamId, in: query, required: true, schema: { type: integer, minimum: 1 } }
+        - { name: seasonId, in: query, required: true, schema: { type: integer, minimum: 1 } }
+        - { name: club, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: Results and recorded player evidence, with private source availability only for the authenticated focus club
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MatchResearchResponse" }
+
   /analytics/match-report:
     get:
       operationId: getMatchReport
@@ -6373,6 +6389,49 @@ components:
         score:      { type: string }
         result:     { type: ["string", "null"] }
       required: [matchLabel, matchDate, score, result]
+
+    MatchResearchPlayer:
+      type: object
+      required: [name, shirtNumber, position, started, appearance, minutesPlayed, goals, assists, borrowed, rosterRecorded]
+      properties:
+        name: { type: string }
+        shirtNumber: { type: [string, "null"] }
+        position: { type: [string, "null"] }
+        started: { type: [boolean, "null"] }
+        appearance: { type: [boolean, "null"] }
+        minutesPlayed: { type: [number, "null"] }
+        goals: { type: [integer, "null"] }
+        assists: { type: [integer, "null"] }
+        borrowed: { type: boolean }
+        rosterRecorded: { type: boolean }
+    MatchResearchGame:
+      type: object
+      required: [matchId, matchDate, matchType, opponent, homeAway, scored, conceded, result, ownMatchRowId, hasVeo, hasGps, squadRecorded, goalsComplete, assistsComplete, players]
+      properties:
+        matchId: { type: string }
+        matchDate: { type: [string, "null"] }
+        matchType: { $ref: "#/components/schemas/HubMatchType" }
+        opponent: { type: string }
+        homeAway: { type: [string, "null"], enum: [H, A, null] }
+        scored: { type: [integer, "null"] }
+        conceded: { type: [integer, "null"] }
+        result: { type: [string, "null"], enum: [W, D, L, null] }
+        ownMatchRowId: { type: [integer, "null"] }
+        hasVeo: { type: boolean }
+        hasGps: { type: boolean }
+        squadRecorded: { type: boolean }
+        goalsComplete: { type: boolean }
+        assistsComplete: { type: boolean }
+        players: { type: array, items: { $ref: "#/components/schemas/MatchResearchPlayer" } }
+    MatchResearchResponse:
+      type: object
+      required: [focusClub, selectedClub, clubs, supportsMinutes, matches]
+      properties:
+        focusClub: { type: string }
+        selectedClub: { type: string }
+        clubs: { type: array, items: { type: string } }
+        supportsMinutes: { type: boolean }
+        matches: { type: array, items: { $ref: "#/components/schemas/MatchResearchGame" } }
 
     MatchReportResponse:
       type: object

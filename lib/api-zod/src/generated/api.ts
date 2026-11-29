@@ -1871,6 +1871,55 @@ export const GetTeamFormResponse = zod.object({
 
 
 /**
+ * @summary Competition match browser and recorded squads for the selected club
+ */
+
+
+
+
+export const GetMatchResearchQueryParams = zod.object({
+  "teamId": zod.coerce.number().min(1),
+  "seasonId": zod.coerce.number().min(1),
+  "club": zod.coerce.string().optional()
+})
+
+export const GetMatchResearchResponse = zod.object({
+  "focusClub": zod.string(),
+  "selectedClub": zod.string(),
+  "clubs": zod.array(zod.string()),
+  "supportsMinutes": zod.boolean(),
+  "matches": zod.array(zod.object({
+  "matchId": zod.string(),
+  "matchDate": zod.string().nullable(),
+  "matchType": zod.enum(['competitive', 'friendly', 'training_game']).describe('Coach-confirmed friendlies and training games appear in season analysis but never contribute to the competition ladder.'),
+  "opponent": zod.string(),
+  "homeAway": zod.union([zod.literal('H'),zod.literal('A'),zod.literal(null)]).nullable(),
+  "scored": zod.number().nullable(),
+  "conceded": zod.number().nullable(),
+  "result": zod.union([zod.literal('W'),zod.literal('D'),zod.literal('L'),zod.literal(null)]).nullable(),
+  "ownMatchRowId": zod.number().nullable(),
+  "hasVeo": zod.boolean(),
+  "hasGps": zod.boolean(),
+  "squadRecorded": zod.boolean(),
+  "goalsComplete": zod.boolean(),
+  "assistsComplete": zod.boolean(),
+  "players": zod.array(zod.object({
+  "name": zod.string(),
+  "shirtNumber": zod.string().nullable(),
+  "position": zod.string().nullable(),
+  "started": zod.boolean().nullable(),
+  "appearance": zod.boolean().nullable(),
+  "minutesPlayed": zod.number().nullable(),
+  "goals": zod.number().nullable(),
+  "assists": zod.number().nullable(),
+  "borrowed": zod.boolean(),
+  "rosterRecorded": zod.boolean()
+}))
+}))
+})
+
+
+/**
  * @summary Coach-style single-match report with season context (form, tiles, scorers, insights)
  */
 export const GetMatchReportQueryParams = zod.object({

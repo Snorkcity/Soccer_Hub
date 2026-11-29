@@ -39,6 +39,7 @@ export const GROUPS: HubGroup[] = [
     accentBg: "bg-sky-400/10 border-sky-400/25",
     pages: [
       { label: "Season Stats", href: "/season-stats", icon: BarChart3, module: "season-stats", description: "Goals, assists, the ladder and every team and player chart for the season." },
+      { label: "Matches", href: "/matches", icon: ClipboardList, module: "season-stats", description: "Your team's results and combined match reports, plus recorded lineups and scoring form across the competition." },
       { label: "Veo Insights", href: "/veo", icon: Video, module: "veo", description: "Match video stats from Veo — shots, possession and passing trends." },
       { label: "GPS Insights", href: "/gps", icon: Navigation2, module: "gps", description: "Distance, sprints and running loads from the GPS units, round by round." },
       { label: "Season Report", href: "/season-report", icon: TrendingUp2, module: "season-report", description: "The full-season story pulled together into one downloadable report." },

@@ -37,6 +37,7 @@ import { useLeagueModules } from "@/hooks/useLeagueModules";
 import { NoAccess } from "@/components/NoAccess";
 import { useActiveLeague, useViewingTeam } from "@/contexts/LeagueContext";
 import { GpsMatchReportTab } from "@/components/GpsMatchReportTab";
+import { MatchesLink } from "@/components/MatchesLink";
 import { PlayerDevelopmentTab } from "@/components/gps-development/PlayerDevelopmentTab";
 import { SectionGroup } from "@/components/SectionGroup";
 import { TrainingView } from "@/components/training-gps/TrainingView";
@@ -273,19 +274,22 @@ export default function GpsInsights() {
           <h1 className="text-3xl font-bold tracking-tight">GPS Insights</h1>
           <p className="text-muted-foreground text-sm mt-1">Running output from the wearable units — by player across the season, or the whole squad for one round.</p>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+        <MatchesLink />
         <Select value={year} onValueChange={setYear}>
           <SelectTrigger className="w-[110px] max-w-full"><SelectValue /></SelectTrigger>
           <SelectContent>{(YEARS.includes(year) ? YEARS : [year, ...YEARS]).filter(y => activeLeagueId != null && hasModule(activeLeagueId, "gps", y)).map(y => <SelectItem key={y} value={y}>{y}</SelectItem>)}</SelectContent>
         </Select>
+        </div>
       </div>
 
       {view === "training" ? <TrainingView leagueId={activeLeagueId} year={year} sourceToggle={sourceToggle} /> : <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-      <StickyNav testId="nav-gps-matches" summary={[`GPS ${year}`, "Matches incl. training games", isLoading ? "" : ({ player: "Player", team: "Team Overview", matchReport: "Match Report", development: "Player Development" } as Record<string, string>)[activeTab]]}>
+      <StickyNav testId="nav-gps-matches" summary={[`GPS ${year}`, "Matches incl. training games", isLoading ? "" : ({ player: "Player", team: "Team Overview", matchReport: "GPS Match Report", development: "Player Development" } as Record<string, string>)[activeTab]]}>
       {sourceToggle}
       {!isLoading && <TabsList className="flex w-full flex-wrap justify-start gap-1 h-auto min-h-10">
             <TabsTrigger value="player">Player</TabsTrigger>
             <TabsTrigger value="team">Team Overview</TabsTrigger>
-            <TabsTrigger value="matchReport">Match Report</TabsTrigger>
+            <TabsTrigger value="matchReport">GPS Match Report</TabsTrigger>
             <TabsTrigger value="development">Player Development</TabsTrigger>
           </TabsList>}
       </StickyNav>

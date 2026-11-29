@@ -43,6 +43,9 @@ import { useAssistant } from "@/contexts/AssistantContext";
 interface Props {
   teamId: number;
   seasonId: number;
+  /** The central Matches browser owns selection when supplied. */
+  selectedMatchRowId?: number;
+  hideMatchPicker?: boolean;
 }
 const resultBadge = (r: string | null | undefined) =>
   r === "W" ? "bg-green-500/15 text-green-600 border-green-500/30"
@@ -55,7 +58,7 @@ const statisticSourceLabel = (source: "official" | "veo" | "unknown" | null | un
   : source === "veo" ? "Veo backfill"
   : "Source unknown";
 
-export default function MatchReportTab({ teamId, seasonId }: Props) {
+export default function MatchReportTab({ teamId, seasonId, selectedMatchRowId, hideMatchPicker = false }: Props) {
   const { activeLeagueId } = useActiveLeague();
   const { isSuperadmin, hasModuleAnywhere } = useLeagueModules();
   const { setPageMatchContext, setPageContextOverride } = useAssistant();
@@ -71,7 +74,7 @@ export default function MatchReportTab({ teamId, seasonId }: Props) {
     [matches],
   );
   const [matchRowId, setMatchRowId] = useState<number | null>(null);
-  const selectedId = matchRowId ?? sorted[0]?.id ?? null;
+  const selectedId = selectedMatchRowId ?? matchRowId ?? sorted[0]?.id ?? null;
   const selectedMatch = sorted.find(m => m.id === selectedId) ?? null;
 
   const reportParams = { teamId, seasonId, matchRowId: selectedId ?? 0 };
@@ -226,14 +229,14 @@ export default function MatchReportTab({ teamId, seasonId }: Props) {
           </>
         ) : (
           <>
-            <Select value={selectedId != null ? String(selectedId) : undefined} onValueChange={v => setMatchRowId(Number(v))}>
+            {!hideMatchPicker && <Select value={selectedId != null ? String(selectedId) : undefined} onValueChange={v => setMatchRowId(Number(v))}>
               <SelectTrigger className="w-72"><SelectValue placeholder="Pick a match" /></SelectTrigger>
               <SelectContent>
                 {sorted.map(m => (
                   <SelectItem key={m.id} value={String(m.id)}>{roundOf(m.matchId, m.opponent, m.matchDate)}{nonCompetitiveLabel(m)}</SelectItem>
                 ))}
               </SelectContent>
-            </Select>
+            </Select>}
             {isLoading && <span className="text-sm text-muted-foreground">Building report…</span>}
           </>
         )}
@@ -348,6 +351,16 @@ export default function MatchReportTab({ teamId, seasonId }: Props) {
             </div>
           )}
 
+          {report.selectedPlayerStats && (
+            <Card data-testid="card-selected-player-stats">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base">Player statistics (selected sources)</CardTitle>
+                <CardDescription className="text-xs">Passes, completed passes, pass success, goals, assists and physical metrics where available. Each value shows its source; source choices are managed on the Veo page.</CardDescription>
+              </CardHeader>
+              <CardContent><SelectedPlayerStatsTable players={report.selectedPlayerStats} /></CardContent>
+            </Card>
+          )}
+
           {/* ── Veo match intelligence (when this match has a linked recording).
                  Saved reports render their frozen snapshot; live reports fetch. ─ */}
           {viewingSaved
@@ -357,16 +370,6 @@ export default function MatchReportTab({ teamId, seasonId }: Props) {
             : selectedId != null && activeLeagueId != null && selectedMatch && (
                 <VeoReportPanel leagueId={activeLeagueId} matchRowId={selectedId} opponent={selectedMatch.opponent} preloaded={liveVeo?.linked ? liveVeo : undefined} />
               )}
-
-          {report.selectedPlayerStats && (
-            <Card data-testid="card-selected-player-stats">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-base">Player statistics (selected sources)</CardTitle>
-                <CardDescription className="text-xs">Each value shows where it came from. Set on the Veo page.</CardDescription>
-              </CardHeader>
-              <CardContent><SelectedPlayerStatsTable players={report.selectedPlayerStats} /></CardContent>
-            </Card>
-          )}
 
           {/* ── GPS + previous meetings ────────────────────────────────────── */}
           {(report.gps || report.previousMeetings.length > 0) && (

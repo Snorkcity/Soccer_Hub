@@ -96,6 +96,7 @@ import type {
   GetLastMeetingFactsParams,
   GetLeagueLadderParams,
   GetMatchReportParams,
+  GetMatchResearchParams,
   GetNplbPlayerLeaderboardParams,
   GetOpponentClubsParams,
   GetOpponentClutchGoalsParams,
@@ -225,6 +226,7 @@ import type {
   MatchPrepReportUpdateRequest,
   MatchReportCoachEmailsSaveRequest,
   MatchReportResponse,
+  MatchResearchResponse,
   MatchUpdate,
   NplbPlayerLeaderboardEntry,
   OkResponse,
@@ -4067,6 +4069,90 @@ export function useGetTeamForm<TData = Awaited<ReturnType<typeof getTeamForm>>, 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetTeamFormQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetMatchResearchUrl = (params: GetMatchResearchParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/analytics/match-research?${stringifiedParams}` : `/api/analytics/match-research`
+}
+
+/**
+ * @summary Competition match browser and recorded squads for the selected club
+ */
+export const getMatchResearch = async (params: GetMatchResearchParams, options?: RequestInit): Promise<MatchResearchResponse> => {
+
+  return customFetch<MatchResearchResponse>(getGetMatchResearchUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMatchResearchQueryKey = (params?: GetMatchResearchParams,) => {
+    return [
+    `/api/analytics/match-research`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetMatchResearchQueryOptions = <TData = Awaited<ReturnType<typeof getMatchResearch>>, TError = ErrorType<unknown>>(params: GetMatchResearchParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMatchResearch>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMatchResearchQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMatchResearch>>> = ({ signal }) => getMatchResearch(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMatchResearch>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetMatchResearchQueryResult = NonNullable<Awaited<ReturnType<typeof getMatchResearch>>>
+export type GetMatchResearchQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Competition match browser and recorded squads for the selected club
+ */
+
+export function useGetMatchResearch<TData = Awaited<ReturnType<typeof getMatchResearch>>, TError = ErrorType<unknown>>(
+ params: GetMatchResearchParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMatchResearch>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetMatchResearchQueryOptions(params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 
