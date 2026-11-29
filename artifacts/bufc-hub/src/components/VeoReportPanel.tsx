@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Video, TrendingUp, AlertTriangle, Info } from "lucide-react";
 import { ChartExplainer } from "@/components/ChartExplainer";
 import { PassProgressionPanel } from "@/components/veo/PassProgressionPanel";
+import { MatchReportOverview } from "@/components/veo/MatchReportOverview";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine,
   LineChart, Line,
@@ -129,6 +130,7 @@ export function VeoReportPanel({ leagueId, matchRowId, opponent, preloaded }: Pr
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
+        {data.overview && <MatchReportOverview data={data.overview} />}
         {data.passProgression && (
           <PassProgressionPanel data={data.passProgression} ownTeamName="Your team" opponent={opponent} compact />
         )}

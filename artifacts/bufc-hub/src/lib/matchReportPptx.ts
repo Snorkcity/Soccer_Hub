@@ -364,6 +364,47 @@ export async function generateFootballMatchReport(
     addFooter(s);
   }
 
+  if (model.veo?.overview?.available) {
+    const o = model.veo.overview;
+    const s = pptx.addSlide();
+    s.background = { color: BG };
+    addHeader(s, "Match overview", "Attacking, defending and distribution — each measure keeps its own source.");
+    const value = (b: typeof o.attacking[number]) => b.value == null ? "—"
+      : `${Number.isInteger(b.value) ? b.value : b.value.toFixed(1)}${b.unit ?? ""}${b.total != null ? ` / ${b.total}` : ""}`;
+    const rows: Cell[][] = [
+      ["Measure", "Value", "Source"],
+      ...[...o.attacking, ...o.defending, ...o.distribution].map(b => [b.label, value(b), b.source]),
+    ].map((r, i) => r.map(text => ({ text, options: { color: i === 0 ? NAVY : INK,
+      bold: i === 0, fill: { color: i === 0 ? SKY : i % 2 ? TINT : BG } } })));
+    s.addTable(rows as never, { x: .55, y: 1.55, w: 12.2, colW: [4.5, 2, 5.7],
+      fontSize: 11, rowH: .34, border: { type: "solid", color: LINE, pt: .5 }, valign: "middle" });
+    const passes = o.distribution.find(b => b.key === "completed");
+    if (passes) s.addText(passes.detail, { x: .75, y: 5.85, w: 11.8, h: .35, fontSize: 10, color: GREY });
+    addInsightBar(s, "Summary badges may differ from event counts. They are source-labelled, not added together or treated as official corrections.");
+    addFooter(s);
+
+    const z = pptx.addSlide();
+    z.background = { color: BG };
+    addHeader(z, "Shot conversion and passing zones", "Veo event evidence — scoring shots already count as attempts.");
+    o.conversion.forEach((c, i) => {
+      const valid = c.attempts != null && c.goals != null && c.attempts > 0 && c.goals >= 0 && c.goals <= c.attempts;
+      z.addText(c.label, { x: .75 + i * 4.1, y: 1.5, w: 3.8, h: .3, fontSize: 13, color: GREY });
+      z.addText(valid ? `${(100 * c.goals! / c.attempts!).toFixed(1)}%` : "Unavailable", {
+        x: .75 + i * 4.1, y: 1.85, w: 3.8, h: .5, fontSize: 25, bold: true, color: SKY });
+      z.addText(`${c.goals ?? "?"} goals / ${c.attempts ?? "?"} attempts`, { x: .75 + i * 4.1, y: 2.4, w: 3.8, h: .25, fontSize: 10, color: GREY });
+    });
+    z.addText("Completed-pass origins · defensive → middle → attacking thirds", { x: .75, y: 2.95, w: 11.8, h: .3, fontSize: 13, color: INK });
+    if (o.locatedPasses != null && o.locatedPasses > 0 && o.passZones.length === 9) {
+      o.passZones.forEach((n, i) => z.addText(`${(100 * n / o.locatedPasses!).toFixed(1)}%  (${n})`, {
+        x: .8 + i % 3 * 3.9, y: 3.45 + Math.floor(i / 3) * .55, w: 3.7, h: .45,
+        fontSize: 17, color: SKY, align: "center", fill: { color: TINT } }));
+    } else z.addText("No located completed-pass origins", { x: .8, y: 3.6, w: 11.8, h: 1, fontSize: 18, color: GREY });
+    z.addText(`Located ${o.locatedPasses ?? "?"} / ${o.completedPasses ?? "?"} completed passes. Zones measure origins, not possession time or receptions; rounded percentages may not sum to 100%.`, {
+      x: .8, y: 5.35, w: 11.7, h: .6, fontSize: 11, color: GREY });
+    addInsightBar(z, "Conversion uses Veo scoring-shot outcomes, not the official score. Box splits need locations and direction; Veo can mislabel crosses. No attempts or missing evidence = unavailable.");
+    addFooter(z);
+  }
+
   // ── Analyst's notes ────────────────────────────────────────────────────────
   {
     const s = pptx.addSlide();

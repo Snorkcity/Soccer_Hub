@@ -36,6 +36,7 @@ import {
 import { useLeagueModules } from "@/hooks/useLeagueModules";
 import { useActiveLeague } from "@/contexts/LeagueContext";
 import { VeoReportPanel } from "@/components/VeoReportPanel";
+import { MatchReportIdentity } from "@/components/report/MatchReportIdentity";
 import { SelectedPlayerStatsTable } from "@/components/veo/SelectedPlayerStatsTable";
 import type { FootballMatchReportModel } from "@/lib/matchReportPptx";
 import { useAssistant } from "@/contexts/AssistantContext";
@@ -260,15 +261,16 @@ export default function MatchReportTab({ teamId, seasonId, selectedMatchRowId, h
       {report && model && (
         <>
           {/* ── Header: scoreline + form strip ─────────────────────────────── */}
+          <MatchReportIdentity report={report} />
           <Card>
             <CardHeader className="pb-2">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <CardTitle className="text-base flex items-center gap-2">
-                    {report.header.matchLabel}
+                    Match context
                     {report.header.result && (
                       <Badge variant="outline" className={resultBadge(report.header.result)}>
-                        {report.header.result === "W" ? "Win" : report.header.result === "L" ? "Loss" : "Draw"} {report.header.goalsScored}–{report.header.goalsConceded}
+                        {report.header.result === "W" ? "Win" : report.header.result === "L" ? "Loss" : "Draw"}
                       </Badge>
                     )}
                     {report.header.cleanSheet && (
@@ -278,12 +280,7 @@ export default function MatchReportTab({ teamId, seasonId, selectedMatchRowId, h
                     )}
                   </CardTitle>
                   <CardDescription className="text-xs">
-                    {report.header.matchType && report.header.matchType !== "competitive" && (
-                      <span className="block font-medium text-primary mb-1">
-                        {nonCompetitiveLabel(report.header).replace(/^ · /, "")} · Does not count towards the ladder
-                      </span>
-                    )}
-                    {[report.header.matchDate, report.header.venue,
+                    {[
                       report.header.halfScore ? `HT ${report.header.halfScore}` : null,
                       report.header.formation ? `Us ${report.header.formation}${report.header.oppFormation ? ` · them ${report.header.oppFormation}` : ""}` : null,
                     ].filter(Boolean).join(" · ")}

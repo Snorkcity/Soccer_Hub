@@ -1329,6 +1329,43 @@ export interface VeoSeasonPassProgression {
   players: VeoSeasonPassPlayer[];
 }
 
+export interface VeoReportBadge {
+  key: string;
+  label: string;
+  /** @nullable */
+  value: number | null;
+  /** @nullable */
+  total: number | null;
+  /** @nullable */
+  unit: string | null;
+  source: string;
+  detail: string;
+}
+
+export interface VeoReportConversion {
+  key: string;
+  label: string;
+  /** @nullable */
+  attempts: number | null;
+  /** @nullable */
+  goals: number | null;
+}
+
+export interface VeoReportOverview {
+  available: boolean;
+  attacking: VeoReportBadge[];
+  defending: VeoReportBadge[];
+  distribution: VeoReportBadge[];
+  conversion: VeoReportConversion[];
+  /** Nine completed-pass origin counts; columns defensive/middle/attacking, rows left/centre/right relative to attack. */
+  passZones: number[];
+  /** @nullable */
+  locatedPasses: number | null;
+  /** @nullable */
+  completedPasses: number | null;
+  warning: string;
+}
+
 export type VeoReportFindingTone = typeof VeoReportFindingTone[keyof typeof VeoReportFindingTone];
 
 
@@ -1393,6 +1430,7 @@ export interface VeoReportStats {
   momentum?: VeoMomentumBin[];
   attackingPressure?: VeoAttackingPressure;
   passProgression?: VeoPassProgression;
+  overview?: VeoReportOverview;
   findings?: VeoReportFinding[];
   timeline?: VeoReportMoment[];
   tilt?: VeoReportTiltPoint[];
@@ -2527,7 +2565,21 @@ export interface TeamForm {
   lossesLast5: number;
 }
 
+/**
+ * @nullable
+ */
+export type MatchReportHeaderHomeAway = typeof MatchReportHeaderHomeAway[keyof typeof MatchReportHeaderHomeAway] | null;
+
+
+export const MatchReportHeaderHomeAway = {
+  H: 'H',
+  A: 'A',
+} as const;
+
 export interface MatchReportHeader {
+  clubName?: string;
+  /** @nullable */
+  homeAway?: MatchReportHeaderHomeAway;
   matchType?: HubMatchType;
   matchLabel: string;
   opponent: string;

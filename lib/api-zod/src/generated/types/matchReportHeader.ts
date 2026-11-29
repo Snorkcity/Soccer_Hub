@@ -6,8 +6,12 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { HubMatchType } from './hubMatchType';
+import type { MatchReportHeaderHomeAway } from './matchReportHeaderHomeAway';
 
 export interface MatchReportHeader {
+  clubName?: string;
+  /** @nullable */
+  homeAway?: MatchReportHeaderHomeAway;
   matchType?: HubMatchType;
   matchLabel: string;
   opponent: string;

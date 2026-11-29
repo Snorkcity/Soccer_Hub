@@ -10,6 +10,7 @@ import type { VeoMomentumBin } from './veoMomentumBin';
 import type { VeoPassProgression } from './veoPassProgression';
 import type { VeoReportFinding } from './veoReportFinding';
 import type { VeoReportMoment } from './veoReportMoment';
+import type { VeoReportOverview } from './veoReportOverview';
 import type { VeoReportPassesFrontThird } from './veoReportPassesFrontThird';
 import type { VeoReportPossession } from './veoReportPossession';
 import type { VeoReportRadarRow } from './veoReportRadarRow';
@@ -26,6 +27,7 @@ export interface VeoReportStats {
   momentum?: VeoMomentumBin[];
   attackingPressure?: VeoAttackingPressure;
   passProgression?: VeoPassProgression;
+  overview?: VeoReportOverview;
   findings?: VeoReportFinding[];
   timeline?: VeoReportMoment[];
   tilt?: VeoReportTiltPoint[];

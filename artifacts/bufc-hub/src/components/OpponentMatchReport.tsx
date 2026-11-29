@@ -11,6 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { GoalDnaStoryBlock } from "@/components/GoalDnaStoryBlock";
+import { MatchReportIdentity } from "@/components/report/MatchReportIdentity";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
 import { Sparkles, ShieldCheck, AlertTriangle, Info, History, FileDown, Loader2 } from "lucide-react";
@@ -97,6 +98,7 @@ function ReportBody({ report, club }: { report: MatchReportResponse; club: strin
   return (
     <>
       {/* ── Header: scoreline + form strip (from the club's perspective) ── */}
+      <MatchReportIdentity report={report} />
       <Card>
         <CardHeader className="pb-2">
           <div className="flex flex-wrap items-center justify-between gap-3">

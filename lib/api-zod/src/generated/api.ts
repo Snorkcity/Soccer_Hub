@@ -1949,6 +1949,8 @@ export const GetMatchReportResponse = zod.object({
 }))
 })).optional(),
   "header": zod.object({
+  "clubName": zod.string().optional(),
+  "homeAway": zod.union([zod.literal('H'),zod.literal('A'),zod.literal(null)]).nullish(),
   "matchType": zod.enum(['competitive', 'friendly', 'training_game']).optional().describe('Coach-confirmed friendlies and training games appear in season analysis but never contribute to the competition ladder.'),
   "matchLabel": zod.string(),
   "opponent": zod.string(),
@@ -2179,6 +2181,8 @@ export const GetOpponentMatchReportResponse = zod.object({
 }))
 })).optional(),
   "header": zod.object({
+  "clubName": zod.string().optional(),
+  "homeAway": zod.union([zod.literal('H'),zod.literal('A'),zod.literal(null)]).nullish(),
   "matchType": zod.enum(['competitive', 'friendly', 'training_game']).optional().describe('Coach-confirmed friendlies and training games appear in season analysis but never contribute to the competition ladder.'),
   "matchLabel": zod.string(),
   "opponent": zod.string(),
@@ -7182,6 +7186,46 @@ export const GetVeoReportStatsResponse = zod.object({
   "lengthMetres": zod.number(),
   "distanceSource": zod.enum(['veo', 'estimated'])
 })),
+  "warning": zod.string()
+}).optional(),
+  "overview": zod.object({
+  "available": zod.boolean(),
+  "attacking": zod.array(zod.object({
+  "key": zod.string(),
+  "label": zod.string(),
+  "value": zod.number().nullable(),
+  "total": zod.number().nullable(),
+  "unit": zod.string().nullable(),
+  "source": zod.string(),
+  "detail": zod.string()
+})),
+  "defending": zod.array(zod.object({
+  "key": zod.string(),
+  "label": zod.string(),
+  "value": zod.number().nullable(),
+  "total": zod.number().nullable(),
+  "unit": zod.string().nullable(),
+  "source": zod.string(),
+  "detail": zod.string()
+})),
+  "distribution": zod.array(zod.object({
+  "key": zod.string(),
+  "label": zod.string(),
+  "value": zod.number().nullable(),
+  "total": zod.number().nullable(),
+  "unit": zod.string().nullable(),
+  "source": zod.string(),
+  "detail": zod.string()
+})),
+  "conversion": zod.array(zod.object({
+  "key": zod.string(),
+  "label": zod.string(),
+  "attempts": zod.number().nullable(),
+  "goals": zod.number().nullable()
+})),
+  "passZones": zod.array(zod.number()).describe('Nine completed-pass origin counts; columns defensive\/middle\/attacking, rows left\/centre\/right relative to attack.'),
+  "locatedPasses": zod.number().nullable(),
+  "completedPasses": zod.number().nullable(),
   "warning": zod.string()
 }).optional(),
   "findings": zod.array(zod.object({

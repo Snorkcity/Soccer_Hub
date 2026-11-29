@@ -5328,6 +5328,7 @@ components:
           items: { $ref: "#/components/schemas/VeoMomentumBin" }
         attackingPressure: { $ref: "#/components/schemas/VeoAttackingPressure" }
         passProgression: { $ref: "#/components/schemas/VeoPassProgression" }
+        overview: { $ref: "#/components/schemas/VeoReportOverview" }
         # ── Match intelligence (all optional for saved-jsonb back-compat) ──
         findings:
           type: array
@@ -5347,6 +5348,49 @@ components:
         passesFrontThird:
           allOf: [{ $ref: "#/components/schemas/VeoReportPassesFrontThird" }]
           nullable: true
+    VeoReportBadge:
+      type: object
+      required: [key, label, value, total, unit, source, detail]
+      properties:
+        key: { type: string }
+        label: { type: string }
+        value: { type: ["number", "null"] }
+        total: { type: ["number", "null"] }
+        unit: { type: ["string", "null"] }
+        source: { type: string }
+        detail: { type: string }
+    VeoReportConversion:
+      type: object
+      required: [key, label, attempts, goals]
+      properties:
+        key: { type: string }
+        label: { type: string }
+        attempts: { type: ["integer", "null"] }
+        goals: { type: ["integer", "null"] }
+    VeoReportOverview:
+      type: object
+      required: [available, attacking, defending, distribution, conversion, passZones, locatedPasses, completedPasses, warning]
+      properties:
+        available: { type: boolean }
+        attacking:
+          type: array
+          items: { $ref: "#/components/schemas/VeoReportBadge" }
+        defending:
+          type: array
+          items: { $ref: "#/components/schemas/VeoReportBadge" }
+        distribution:
+          type: array
+          items: { $ref: "#/components/schemas/VeoReportBadge" }
+        conversion:
+          type: array
+          items: { $ref: "#/components/schemas/VeoReportConversion" }
+        passZones:
+          type: array
+          description: Nine completed-pass origin counts; columns defensive/middle/attacking, rows left/centre/right relative to attack.
+          items: { type: integer }
+        locatedPasses: { type: ["integer", "null"] }
+        completedPasses: { type: ["integer", "null"] }
+        warning: { type: string }
     VeoReportPassesFrontThird:
       type: object
       required: [us, them]
@@ -6273,6 +6317,8 @@ components:
     MatchReportHeader:
       type: object
       properties:
+        clubName: { type: string }
+        homeAway: { type: ["string", "null"], enum: [H, A, null] }
         matchType: { $ref: "#/components/schemas/HubMatchType" }
         matchLabel:   { type: string }
         opponent:     { type: string }

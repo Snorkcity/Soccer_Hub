@@ -4178,8 +4178,17 @@ router.get("/analytics/match-report", async (req, res): Promise<void> => {
     }
   }
 
+  const reportFixtures = await db.select({ homeTeam: leagueMatchesTable.homeTeam, awayTeam: leagueMatchesTable.awayTeam })
+    .from(leagueMatchesTable).where(and(eq(leagueMatchesTable.seasonId, seasonId), eq(leagueMatchesTable.matchId, match.matchId)));
+  const reportFixture = reportFixtures.length === 1 ? reportFixtures[0] : null;
+  const reportVenue = match.venue?.trim().toLowerCase();
+  const reportHomeAway = reportFixture?.homeTeam === focusClub ? "H"
+    : reportFixture?.awayTeam === focusClub ? "A"
+    : reportVenue === "h" || reportVenue === "home" ? "H"
+    : reportVenue === "a" || reportVenue === "away" ? "A" : null;
   res.json(GetMatchReportResponse.parse({
     header: {
+      clubName: focusClub, homeAway: reportHomeAway,
       matchLabel, opponent: match.opponent, matchDate: match.matchDate, venue: match.venue,
       matchType: match.matchType,
       result, halfScore: match.halfScore, fullScore: match.fullScore,
@@ -4889,6 +4898,7 @@ router.get("/analytics/opponent-match-report", async (req, res): Promise<void> =
 
   res.json(GetMatchReportResponse.parse({
     header: {
+      clubName: club, homeAway: isHome(match) ? "H" : "A",
       matchLabel, opponent, matchDate: match.matchDate, venue: null,
       result,
       halfScore: ht ? `${ht[0]}–${ht[1]}` : null, // oriented to the club, like the score

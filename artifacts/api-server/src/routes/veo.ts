@@ -13,6 +13,7 @@ import { syncVeoTrainingPlayers } from "../lib/veoTrainingPlayers";
 import { buildVeoAttackingPressure } from "../lib/veoAttackingPressure";
 import { loadVeoPassProgression, buildVeoPassProgressionEvidence } from "../lib/veoPassProgressionData";
 import { aggregatePassProgressionSeason } from "../lib/veoPassProgressionSeason";
+import { buildVeoReportOverview, reportEventsWithoutScoringShotDuplicates } from "../lib/veoReportOverview";
 import { PRESSURE_SHARE_FLOOR, type VeoAttackingPressure } from "@workspace/api-zod";
 import { db, veoMatchesTable, veoAnalytics2Table, veoGoalSequenceReviewsTable, leaguesTable, matchesTable, seasonsTable, goalsTable } from "@workspace/db";
 import {
@@ -2291,6 +2292,9 @@ router.get("/veo/report-stats", async (req, res) => {
       id: veoMatchesTable.id,
       startsAt: veoMatchesTable.startsAt,
       pressureUuid: veoMatchesTable.veoMatchId,
+      officialGoals: matchesTable.goalsScored,
+      officialPossession: matchesTable.possession,
+      possessionSource: matchesTable.possessionSource,
       events: veoMatchesTable.events,
       periods: veoMatchesTable.periods,
       directionOverrides: veoMatchesTable.directionOverrides,
@@ -2305,22 +2309,35 @@ router.get("/veo/report-stats", async (req, res) => {
   if (!row || !Array.isArray(row.events) || row.events.length === 0) return res.json({ linked: false });
 
   const [league] = await db
-    .select({ name: leaguesTable.name })
+    .select({ name: leaguesTable.name, focusClub: leaguesTable.focusClub })
     .from(leaguesTable)
     .where(eq(leaguesTable.id, leagueId))
     .limit(1);
   const timing = matchTimingForLeague(league?.name);
   const effectivePeriods = effectiveVeoPeriods(row.periods, row.directionOverrides);
   const [pressureSource] = await db.select({ status: veoAnalytics2Table.status,
+    raw: veoAnalytics2Table.raw, teamId: veoAnalytics2Table.teamId,
     matchEvents: sql<unknown>`${veoAnalytics2Table.raw}->'matchEvents'` }).from(veoAnalytics2Table)
     .where(and(eq(veoAnalytics2Table.leagueId, leagueId), eq(veoAnalytics2Table.veoMatchId, row.pressureUuid))).limit(1);
   const attackingPressure: VeoAttackingPressure = buildVeoAttackingPressure(row.events, effectivePeriods, league?.name, pressureSource);
-  const { shots, momentum, matchMinutes } = computeReportStats(row.events, effectivePeriods, timing, attackingPressure);
-  const intel = computeMatchIntel(row.events, effectivePeriods, row.passDetails, row.opponent ?? "the opposition", timing, attackingPressure);
+  const reportEvents = reportEventsWithoutScoringShotDuplicates(row.events,
+    pressureSource as Parameters<typeof reportEventsWithoutScoringShotDuplicates>[1]);
+  const { shots, momentum, matchMinutes } = computeReportStats(reportEvents, effectivePeriods, timing, attackingPressure);
+  const intel = computeMatchIntel(reportEvents, effectivePeriods, row.passDetails, row.opponent ?? "the opposition", timing, attackingPressure);
+  const passProgression = await loadVeoPassProgression(leagueId, row.pressureUuid, effectivePeriods, row.opponent);
+  const overview = buildVeoReportOverview({
+    source: pressureSource as Parameters<typeof buildVeoReportOverview>[0]["source"],
+    periods: effectivePeriods, focusClub: league?.focusClub ?? "Your team", progression: passProgression,
+    officialGoals: row.officialGoals,
+    possession: row.possessionSource === "official" && row.officialPossession != null
+      ? { value: Number(row.officialPossession), source: "Official/manual" }
+      : intel.possession ? { value: intel.possession.usPct, source: "Veo possession tracking" } : null,
+  });
   return res.json({
     linked: true,
     veoId: row.id,
-    passProgression: await loadVeoPassProgression(leagueId, row.pressureUuid, effectivePeriods, row.opponent),
+    passProgression,
+    overview,
     startsAt: row.startsAt,
     matchMinutes,
     shots,
