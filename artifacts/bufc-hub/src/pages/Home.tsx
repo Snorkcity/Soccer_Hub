@@ -11,7 +11,7 @@ import { ArrowUpRight } from "lucide-react";
 import { useActiveLeague } from "@/contexts/LeagueContext";
 import { useLeagueModules } from "@/hooks/useLeagueModules";
 import { GROUPS, HexPattern, makePageVisible } from "@/lib/hubGroups";
-import clubLogo from "@assets/testing_app/Testing_app/assets/clublogo.png";
+const clubLogo = `${import.meta.env.BASE_URL}club-crest.png`;
 
 // The Hub is a front door: identity + three headline numbers up top, then
 // four doors matching the sidebar's story (Analyse → Prepare → Reflect →

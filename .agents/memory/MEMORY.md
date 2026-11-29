@@ -16,7 +16,7 @@
 - [Seed match-ID join across CSVs](seed-matchid-join.md) — Match ID must be identical across team/league/player CSVs; a typo silently drops that game's goal + player detail while the match still shows a scoreline.
 - [Opponent Insights player charts](opp-players-by-opponent.md) — /analytics/opponent-players-by-opponent feeds the 3 stacked-by-opponent player charts (goals/assists/contrib); one OppPlayerStackChart component, club-scoped from league tables, __ALL__ + lastN supported.
 - [Recharts Fragment children gotcha](recharts-fragment-children.md) — Recharts ignores Bar/axis elements wrapped in a React Fragment; symptom is axes/labels render but no bars and no value-axis ticks. Keep them direct children.
-- [attached_assets nested git repos](attached-assets-nested-git.md) — imported reference apps arrive as embedded git repos (gitlinks, read-only 555 dirs); chmod u+w → rm .git → git rm --cached → re-add to flatten for pushing.
+- [Uploaded reference assets](attached-assets-nested-git.md) — production needs tracked assets, not workspace-only references; promote selected public files and avoid exposing entire uploads.
 - [Replit runtime-managed DATABASE_URL vs Railway](replit-db-url-runtime-managed.md) — DATABASE_URL reserved; DEV_DATABASE_URL = dev DB; PROD_DATABASE_URL secret = direct psql to prod (prod is GPS source of truth, dev is stale).
 - [Railway deployment](railway-single-service-deploy.md) — production-only combined server; set NODE_ENV only at start; keep private GPS data out of public release source.
 - [Last N rounds windowing](lastn-rounds-windowing.md) — lastN means rounds, not matches: single-club = top-N matches by date; league-wide (__ALL__) = all matches on the N most-recent distinct dates.

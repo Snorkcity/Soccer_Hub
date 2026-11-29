@@ -5,7 +5,7 @@ import { useLeagueModules } from "@/hooks/useLeagueModules";
 import { useActiveLeague } from "@/contexts/LeagueContext";
 import { CompetitionPicker, SeasonPicker } from "@/components/layout/ContextPicker";
 import { CoachAssistantOverlay } from "@/components/assistant/CoachAssistantOverlay";
-import clubLogo from "@assets/testing_app/Testing_app/assets/clublogo.png";
+const clubLogo = `${import.meta.env.BASE_URL}club-crest.png`;
 
 // `module` gates a module-locked item to the ACTIVE league. `moduleAnywhere`
 // gates a paid add-on tool shown when the user has it in ANY league (the tools

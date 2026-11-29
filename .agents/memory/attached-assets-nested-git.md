@@ -15,3 +15,9 @@ Imported/reference apps dropped into `attached_assets/` (e.g. the standalone GPS
 3. Verify: `git ls-files --stage | grep ^160000` returns nothing.
 
 **Why:** the outer repo must contain the actual source of these apps (user wants them lumped into the main Soccer Hub repo), not submodule pointers to repos that don't exist on the remote.
+
+Public assets required by the running app must be included in its own tracked asset/public directory, not imported from workspace-only reference applications.
+
+**Why:** a local build can resolve ignored reference files that are absent in a clean GitHub-to-Railway build. Flattening or publishing an entire reference upload merely to recover one image may expose unrelated private data.
+
+**How to apply:** promote only the approved public assets the app actually needs, preserve the artifact base path in public URLs, and verify those files are tracked before release. Do not bulk-add uploaded reference directories.
