@@ -10,8 +10,8 @@ Shell wraps every page in a centred `mx-auto max-w-7xl` box inside the scroll di
 
 ## Analysis navigation scrolling scope
 
-Keep the viewport-constrained scrolling behaviour for sticky analysis navigation scoped to GPS Insights and Season Stats unless broader layout changes are explicitly intended.
+Keep the shared viewport-constrained scrolling behaviour on every Hub page: the left navigation stays still while the page content scrolls independently.
 
-**Why:** a minimum-height-only shell can grow with the charts, leaving no internal scroll range for sticky navigation. Constraining every page at once would also alter unrelated editors and full-bleed Hub layouts.
+**Why:** the coach explicitly requested this across all pages after noticing the navigation scrolling away on Veo Insights. A minimum-height-only shell grows with the charts instead of containing their scroll.
 
-**How to apply:** verify actual scrolling, not just initial screenshots. Chart jump controls must sit below the navigation's measured wrapped height on phones as well as desktops.
+**How to apply:** verify actual scrolling, not just initial screenshots. Preserve the full-bleed flex chain, allow long menus to scroll independently, keep My Account accessible and reset content scrolling on route changes. Chart jump controls must sit below the navigation's measured wrapped height on phones as well as desktops.

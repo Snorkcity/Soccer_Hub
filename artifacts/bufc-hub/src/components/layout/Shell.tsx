@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Activity, BarChart3, BookHeart, BookOpen, Bot, ClipboardList, Edit3, Home, Menu, Navigation2, PanelLeftClose, PanelLeftOpen, TrendingUp as TrendingUp2, Trophy, UserRound, Users, Video, X, BookText } from "lucide-react";
 import { useLeagueModules } from "@/hooks/useLeagueModules";
@@ -85,16 +85,25 @@ export function Shell({ children }: { children: React.ReactNode }) {
     .filter((s) => s.items.length > 0);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const contentRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    // Every page shares this scroller; navigating starts the next page at the top.
+    if (contentRef.current) {
+      contentRef.current.scrollTop = 0;
+      contentRef.current.scrollLeft = 0;
+    }
+  }, [location]);
 
   return (
-    <div className={`flex flex-col bg-background md:flex-row ${location === "/gps" || location === "/season-stats" ? "h-dvh overflow-hidden" : "min-h-screen"}`}>
+    <div data-testid="app-shell" className="flex h-dvh flex-col overflow-hidden bg-background md:flex-row">
       {/* Sidebar */}
       <aside
-        className={`w-full shrink-0 border-b border-border bg-card bg-gradient-to-b from-primary/[0.08] via-primary/[0.03] to-transparent md:border-b-0 md:border-r flex flex-col z-20 transition-[width] duration-200 ease-in-out ${
+        className={`w-full min-h-0 max-h-full shrink-0 border-b border-border bg-card bg-gradient-to-b from-primary/[0.08] via-primary/[0.03] to-transparent md:border-b-0 md:border-r flex flex-col z-20 transition-[width] duration-200 ease-in-out ${
           collapsed ? "md:w-16" : "md:w-64"
         }`}
       >
-        <div className={`flex h-14 items-center md:h-20 border-b border-border ${collapsed ? "md:justify-center md:px-0 px-4 gap-3" : "px-4 gap-3"}`}>
+        <div className={`flex h-14 shrink-0 items-center md:h-20 border-b border-border ${collapsed ? "md:justify-center md:px-0 px-4 gap-3" : "px-4 gap-3"}`}>
           <img src={clubLogo} alt="BUFC Logo" className="w-9 h-9 md:w-10 md:h-10 object-contain drop-shadow-md shrink-0" />
           <div className={collapsed ? "md:hidden" : ""}>
             <h1 className="text-base md:text-lg font-bold uppercase tracking-wider text-foreground leading-tight">BUFC</h1>
@@ -128,13 +137,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
             onClick={() => setCollapsed(false)}
             aria-label="Expand sidebar"
             title="Expand sidebar"
-            className="hidden md:flex items-center justify-center h-9 mx-2 mt-2 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+            className="hidden md:flex shrink-0 items-center justify-center h-9 mx-2 mt-2 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
           >
             <PanelLeftOpen className="h-4 w-4" />
           </button>
         )}
 
-        <nav className={`flex-1 overflow-auto p-3 md:p-4 ${mobileOpen ? "block" : "hidden md:block"}`}>
+        <nav className={`min-h-0 flex-1 overflow-auto overscroll-contain p-3 md:p-4 ${mobileOpen ? "block" : "hidden md:block"}`}>
           {visibleSections.map((section, si) => (
             <div key={section.heading ?? "top"} className={si > 0 ? "mt-4" : ""}>
               {section.heading && (
@@ -198,7 +207,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         {/* Build stamp — quick "has my deploy landed?" check. Dev just says
             dev; prod shows when the running bundle was built (+ commit id). */}
         <div
-          className={`hidden md:block border-t border-border px-3 py-2 text-[10px] leading-tight text-muted-foreground/70 ${collapsed ? "text-center" : ""}`}
+          className={`hidden shrink-0 md:block border-t border-border px-3 py-2 text-[10px] leading-tight text-muted-foreground/70 ${collapsed ? "text-center" : ""}`}
           title={import.meta.env.DEV ? "Development preview" : `Built ${__BUILD_TIME__}${__GIT_SHA__ ? ` · commit ${__GIT_SHA__}` : ""}`}
         >
           {import.meta.env.DEV ? (
@@ -219,14 +228,14 @@ export function Shell({ children }: { children: React.ReactNode }) {
       </aside>
 
       {/* Main Content */}
-      <main className="min-h-0 flex-1 flex flex-col overflow-hidden relative">
+      <main className="min-h-0 min-w-0 flex-1 flex flex-col overflow-hidden relative">
         {/* Top decoration line */}
         <div className="h-1 w-full bg-gradient-to-r from-primary/80 to-transparent absolute top-0 left-0 z-10" />
         {/* "Where am I?" strip — league (and team when the page is team-scoped).
             Most users have one team, but clubs with 1sts/Reserves/23s need this. */}
         {activeLeagueName && (
           <div
-            className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-border bg-card/60 px-4 md:px-8 py-1.5 text-xs text-muted-foreground"
+            className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-border bg-card/60 px-4 md:px-8 py-1.5 text-xs text-muted-foreground"
             aria-label="Current competition and season"
             data-testid="strip-viewing-context"
           >
@@ -242,7 +251,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             )}
           </div>
         )}
-        <div className="flex-1 overflow-auto p-4 md:p-8 flex flex-col [--analysis-scroll-padding:1rem] md:[--analysis-scroll-padding:2rem]">
+        <div ref={contentRef} data-testid="page-scroll" className="min-h-0 flex-1 overflow-auto overscroll-contain p-4 md:p-8 flex flex-col [--analysis-scroll-padding:1rem] md:[--analysis-scroll-padding:2rem]">
           {/* Hub pages go full-bleed (edge-to-edge hex canvas); everything
               else stays in the usual centred column. */}
           {location === "/" || location.startsWith("/hub/") ? (
