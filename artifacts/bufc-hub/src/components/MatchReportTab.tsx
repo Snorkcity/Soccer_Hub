@@ -354,10 +354,10 @@ export default function MatchReportTab({ teamId, seasonId, selectedMatchRowId, h
                  Saved reports render their frozen snapshot; live reports fetch. ─ */}
           {viewingSaved
             ? model?.veo != null && (
-                <VeoReportPanel leagueId={activeLeagueId ?? 0} matchRowId={0} opponent={model.opponent} preloaded={model.veo} />
+                <VeoReportPanel leagueId={activeLeagueId ?? 0} matchRowId={0} ownTeamName={report.header.clubName?.trim() || "Your team"} opponent={model.opponent} preloaded={model.veo} />
               )
             : selectedId != null && activeLeagueId != null && selectedMatch && (
-                <VeoReportPanel leagueId={activeLeagueId} matchRowId={selectedId} opponent={selectedMatch.opponent} preloaded={liveVeo?.linked ? liveVeo : undefined} />
+                <VeoReportPanel leagueId={activeLeagueId} matchRowId={selectedId} ownTeamName={report.header.clubName?.trim() || "Your team"} opponent={selectedMatch.opponent} preloaded={liveVeo?.linked ? liveVeo : undefined} />
               )}
 
           {/* ── GPS + previous meetings ────────────────────────────────────── */}
