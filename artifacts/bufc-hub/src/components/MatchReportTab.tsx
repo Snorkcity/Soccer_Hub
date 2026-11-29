@@ -5,7 +5,7 @@ import { nonCompetitiveLabel } from "@/lib/hubMatchType";
 // server-side by /analytics/match-report. Reports can be saved (frozen as-is),
 // downloaded as a dark PPTX deck, and emailed to the coach list — the same
 // trio the GPS Match Report has.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   useListMatches, getListMatchesQueryKey,
   useGetMatchReport, getGetMatchReportQueryKey,
@@ -46,6 +46,8 @@ interface Props {
   /** The central Matches browser owns selection when supplied. */
   selectedMatchRowId?: number;
   hideMatchPicker?: boolean;
+  /** Live-match evidence, not part of a saved report's frozen snapshot. */
+  beforePlayerStatistics?: ReactNode;
 }
 const resultBadge = (r: string | null | undefined) =>
   r === "W" ? "bg-green-500/15 text-green-600 border-green-500/30"
@@ -58,7 +60,7 @@ const statisticSourceLabel = (source: "official" | "veo" | "unknown" | null | un
   : source === "veo" ? "Veo backfill"
   : "Source unknown";
 
-export default function MatchReportTab({ teamId, seasonId, selectedMatchRowId, hideMatchPicker = false }: Props) {
+export default function MatchReportTab({ teamId, seasonId, selectedMatchRowId, hideMatchPicker = false, beforePlayerStatistics }: Props) {
   const { activeLeagueId } = useActiveLeague();
   const { isSuperadmin, hasModuleAnywhere } = useLeagueModules();
   const { setPageMatchContext, setPageContextOverride } = useAssistant();
@@ -349,16 +351,6 @@ export default function MatchReportTab({ teamId, seasonId, selectedMatchRowId, h
                 );
               })}
             </div>
-          )}
-
-          {report.selectedPlayerStats && (
-            <Card data-testid="card-selected-player-stats">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-base">Player statistics (selected sources)</CardTitle>
-                <CardDescription className="text-xs">Passes, completed passes, pass success, goals, assists and physical metrics where available. Each value shows its source; source choices are managed on the Veo page.</CardDescription>
-              </CardHeader>
-              <CardContent><SelectedPlayerStatsTable players={report.selectedPlayerStats} /></CardContent>
-            </Card>
           )}
 
           {/* ── Veo match intelligence (when this match has a linked recording).
@@ -703,6 +695,16 @@ export default function MatchReportTab({ teamId, seasonId, selectedMatchRowId, h
       )}
 
       <SavedReportsCard saved={saved ?? []} onOpen={setViewingSaved} onChanged={invalidateSaved} />
+      {!viewingSaved && beforePlayerStatistics}
+      {report?.selectedPlayerStats && (
+        <Card data-testid="card-selected-player-stats">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base">Player statistics (selected sources)</CardTitle>
+            <CardDescription className="text-xs">Passes, completed passes, pass success, goals, assists and physical metrics where available. Each value shows its source; source choices are managed on the Veo page.</CardDescription>
+          </CardHeader>
+          <CardContent><SelectedPlayerStatsTable players={report.selectedPlayerStats} /></CardContent>
+        </Card>
+      )}
     </div>
   );
 }

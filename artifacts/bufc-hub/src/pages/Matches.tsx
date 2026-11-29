@@ -290,14 +290,15 @@ function MatchDetail({ game, club, isFocus, supportsMinutes, teamId, seasonId, a
         <Button variant="outline" size="sm" onClick={onClose} data-testid="button-close-match">Back to matches</Button>
       </div>
 
-      <SquadPanel game={game} supportsMinutes={supportsMinutes} />
-
       <div className="space-y-2" data-testid="section-match-report">
         <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Match report</h3>
         {!played ? (
-          <div className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">No result recorded yet, so there is no report for this game.</div>
+          <>
+            <div className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">No result recorded yet, so there is no report for this game.</div>
+            <SquadPanel game={game} supportsMinutes={supportsMinutes} />
+          </>
         ) : isFocus && game.ownMatchRowId != null ? (
-          <MatchReportTab key={`${seasonId}|${club}|${game.matchId}`} teamId={teamId} seasonId={seasonId} selectedMatchRowId={game.ownMatchRowId} hideMatchPicker />
+          <MatchReportTab key={`${seasonId}|${club}|${game.matchId}`} teamId={teamId} seasonId={seasonId} selectedMatchRowId={game.ownMatchRowId} hideMatchPicker beforePlayerStatistics={<SquadPanel game={game} supportsMinutes={supportsMinutes} />} />
         ) : (
           <>
             {isFocus && (
@@ -306,6 +307,7 @@ function MatchDetail({ game, club, isFocus, supportsMinutes, teamId, seasonId, a
               </div>
             )}
             <OpponentMatchReport key={`${seasonId}|${club}|${game.matchId}`} teamId={teamId} seasonId={seasonId} club={club} matches={opponentMatches} selectedMatchId={game.matchId} hideMatchPicker />
+            <SquadPanel game={game} supportsMinutes={supportsMinutes} />
           </>
         )}
       </div>
@@ -390,15 +392,19 @@ function RecentResearch({ matches, club, supportsMinutes, n, setN }: {
 }) {
   const recent = useMemo(() => matches.filter(isPlayed).slice(0, n), [matches, n]);
   const rows = useMemo(() => {
-    const map = new Map<string, { name: string; shirts: Set<string>; named: number; apps: number; starts: number; goals: number; assists: number; appKnown: number; startKnown: number; goalsKnown: number; assistsKnown: number; borrowed: boolean; per: Record<string, MatchResearchPlayer> }>();
+    const map = new Map<string, { name: string; shirts: Set<string>; named: number; apps: number; starts: number; minutes: number; goals: number; assists: number; appKnown: number; startKnown: number; minutesKnown: number; goalsKnown: number; assistsKnown: number; borrowed: boolean; per: Record<string, MatchResearchPlayer> }>();
     for (const g of recent) for (const p of g.players) {
-      const r = map.get(p.name) ?? { name: p.name, shirts: new Set<string>(), named: 0, apps: 0, starts: 0, goals: 0, assists: 0, appKnown: 0, startKnown: 0, goalsKnown: 0, assistsKnown: 0, borrowed: false, per: {} };
+      const r = map.get(p.name) ?? { name: p.name, shirts: new Set<string>(), named: 0, apps: 0, starts: 0, minutes: 0, goals: 0, assists: 0, appKnown: 0, startKnown: 0, minutesKnown: 0, goalsKnown: 0, assistsKnown: 0, borrowed: false, per: {} };
       if (p.shirtNumber) r.shirts.add(p.shirtNumber);
       if (p.rosterRecorded) r.named++;
       if (p.appearance === true) r.apps++;
       if (p.started === true) r.starts++;
       if (p.appearance != null) r.appKnown++;
       if (p.started != null) r.startKnown++;
+      if (p.minutesPlayed != null) {
+        r.minutesKnown++;
+        r.minutes += p.minutesPlayed;
+      }
       if (p.goals != null) r.goalsKnown++;
       if (p.assists != null) r.assistsKnown++;
       r.goals += p.goals ?? 0;
@@ -417,7 +423,7 @@ function RecentResearch({ matches, club, supportsMinutes, n, setN }: {
     if (!p) return <span className="text-muted-foreground/50">·</span>;
     if (!p.rosterRecorded) return <span className="text-xs">{p.goals ? `${p.goals}G` : ""}{p.assists ? ` ${p.assists}A` : ""}</span>;
     const role = p.appearance === false ? "Unused" : supportsMinutes && p.started === true ? "Start" : supportsMinutes && p.started === false && p.appearance ? "Sub" : p.appearance ? "App" : "Named";
-    return <span className="text-xs">{role}{p.goals ? ` ${p.goals}G` : ""}{p.assists ? ` ${p.assists}A` : ""}</span>;
+    return <span className="text-xs">{role}{supportsMinutes && p.minutesPlayed != null ? ` · ${p.minutesPlayed}′` : ""}{p.goals ? ` ${p.goals}G` : ""}{p.assists ? ` ${p.assists}A` : ""}</span>;
   };
 
   return (
@@ -465,6 +471,7 @@ function RecentResearch({ matches, club, supportsMinutes, n, setN }: {
                   <th className="px-2 py-1.5 text-right" title="Recorded on a team sheet">Named</th>
                   <th className="px-2 py-1.5 text-right" title="Recorded appearances">Apps</th>
                   {supportsMinutes && <th className="px-2 py-1.5 text-right" title="Recorded starts">Starts</th>}
+                  {supportsMinutes && <th className="px-2 py-1.5 text-right" title="Recorded minutes across the selected recent matches" data-testid="heading-recent-minutes">Minutes</th>}
                   <th className="px-2 py-1.5 text-right">G</th>
                   <th className="px-2 py-1.5 text-right">A</th>
                   {recent.map(g => (
@@ -482,6 +489,7 @@ function RecentResearch({ matches, club, supportsMinutes, n, setN }: {
                     <td className="px-2 py-1.5 text-right tabular-nums">{r.named || "–"}</td>
                     <td className="px-2 py-1.5 text-right tabular-nums">{total(r.apps, r.appKnown)}</td>
                     {supportsMinutes && <td className="px-2 py-1.5 text-right tabular-nums">{total(r.starts, r.startKnown)}</td>}
+                    {supportsMinutes && <td className="px-2 py-1.5 text-right tabular-nums" data-testid="cell-recent-minutes">{total(r.minutes, r.minutesKnown)}</td>}
                     <td className="px-2 py-1.5 text-right tabular-nums">{total(r.goals, r.goalsKnown)}</td>
                     <td className="px-2 py-1.5 text-right tabular-nums">{total(r.assists, r.assistsKnown)}</td>
                     {recent.map(g => <td key={g.matchId} className="px-2 py-1.5 whitespace-nowrap">{cell(r.per[g.matchId])}</td>)}

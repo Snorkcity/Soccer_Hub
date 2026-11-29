@@ -17,6 +17,10 @@ Open individual matches as full-width reading views, with a way back to the matc
 
 **Why:** the coach found the report squeezed down the right side and asked to improve its display. Keep the approved general tablet text size unchanged.
 
+Put Recorded squad immediately above Player statistics at the bottom of the match report; keep the remaining sections in their existing order.
+
+**Why:** the coach explicitly requested this reading order, superseding the earlier choice to promote player statistics near the top.
+
 - Server-computed: GET /analytics/match-report (teamId, seasonId, matchRowId = matches row id) in `artifacts/api-server/src/routes/analytics.ts`; UI is `artifacts/bufc-hub/src/components/MatchReportTab.tsx`, 4th tab in SeasonStats.
 - **half_score / full_score are stored HOME–AWAY, not us–them.** Derive orientation by matching full_score against goalsScored/goalsConceded, flip the half score the same way; skip HT insights when ambiguous. Getting this wrong produced "came from 1–6 down to win" on an 8–1 away win.
 - **Why:** match_id encodes home/away (R17-TUG-BEL = away), the scores follow the fixture, but goalsScored/Conceded are already us-centric.
