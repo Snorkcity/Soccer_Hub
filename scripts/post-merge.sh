@@ -5,3 +5,4 @@ set -euo pipefail
 # The API workflow applies the project's idempotent startup migrations.
 # Deliberate development schema pushes remain an explicit, separate command.
 CI=true pnpm install --frozen-lockfile --prefer-offline --prod=false
+pnpm run typecheck:libs

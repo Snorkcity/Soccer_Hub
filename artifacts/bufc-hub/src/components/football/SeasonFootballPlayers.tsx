@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
+import { SeasonFootballTrends } from '@/components/football/SeasonFootballTrends';
 
 const TYPE_LABEL: Record<VeoRecordingType, string> = {
   competitive: 'Competitive', friendly: 'Friendly', training_game: 'Training game', unclassified: 'Unclassified',
@@ -39,7 +40,7 @@ export function SeasonFootballPlayers({ leagueId, year, teamId, seasonId }: {
       <CardHeader className="pb-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <CardTitle className="text-base">Player evidence</CardTitle>
+            <CardTitle className="text-base">Player season</CardTitle>
             <CardDescription className="text-xs">Confirmed Hub goals and assists, plus source-labelled Veo actions. Appearances require a confirmed Hub appearance; camera tagging alone does not prove one.</CardDescription>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -80,9 +81,15 @@ export function SeasonFootballPlayers({ leagueId, year, teamId, seasonId }: {
               <span className="text-muted-foreground">Confirmed appearances: <span className="text-foreground tabular-nums" data-testid="text-appearances">{player.appearances == null ? 'Unknown' : player.appearances}</span> · {data!.totalMatches} matches in scope</span>
               {!player.linkedIdentity && <span className="text-muted-foreground">Veo name not linked to a squad player</span>}
             </div>
-            <MetricTable metrics={player.metrics} totalMatches={data!.totalMatches} />
-            <div>
-              <p className="text-xs font-medium mb-1.5">Match history</p>
+            <div className="min-w-0" data-testid="section-player-season-trends">
+              <SeasonFootballTrends player={player} totalMatches={data!.totalMatches} />
+            </div>
+            <details className="rounded-md border p-3" key={`totals-${player.key}`}>
+              <summary className="cursor-pointer text-sm font-medium">Season totals and source coverage</summary>
+              <div className="mt-3"><MetricTable metrics={player.metrics} totalMatches={data!.totalMatches} /></div>
+            </details>
+            <details className="rounded-md border p-3" key={`history-${player.key}`}>
+              <summary className="cursor-pointer text-sm font-medium mb-1.5">Match history and exact values</summary>
               {player.matches.length === 0 ? (
                 <p className="text-xs text-muted-foreground rounded-md border border-dashed p-3">No match-level records.</p>
               ) : (
@@ -109,7 +116,7 @@ export function SeasonFootballPlayers({ leagueId, year, teamId, seasonId }: {
                   </table>
                 </div>
               )}
-            </div>
+            </details>
           </>
         )}
         {data?.note && <p className="text-[11px] text-muted-foreground">{data.note}</p>}
