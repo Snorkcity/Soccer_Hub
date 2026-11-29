@@ -8,12 +8,12 @@ import { hubMatchTypeLabel } from "@/lib/hubMatchType";
 
 const fmtMin = (m: number | null) => (m == null ? "min unknown" : `${m}'`);
 
-function ScorerList({ goals, tone, testId }: { goals: MatchReportGoal[]; tone: string; testId: string }) {
+function ScorerList({ goals, tone, testId, align }: { goals: MatchReportGoal[]; tone: string; testId: string; align: "left" | "right" }) {
   if (goals.length === 0) return <p className="text-xs text-muted-foreground">None recorded</p>;
   return (
     <ul className="space-y-1" data-testid={testId}>
       {goals.map((g, i) => (
-        <li key={i} className="flex items-baseline gap-2 text-sm min-w-0">
+        <li key={i} className={`flex items-baseline gap-2 text-sm min-w-0 ${align === "right" ? "justify-end" : ""}`}>
           <span className={`font-mono text-xs shrink-0 ${g.minute == null ? "text-muted-foreground italic" : tone}`}>{fmtMin(g.minute)}</span>
           <span className={`min-w-0 break-words ${g.scorer ? "" : "italic text-muted-foreground"}`}>
             {g.scorer ?? "Scorer not recorded"}
@@ -48,6 +48,22 @@ export function MatchReportIdentity({ report }: { report: MatchReportResponse })
     </div>
   );
 
+  const scorers = (t: typeof own, align: "left" | "right") => {
+    const goals = t.ours ? ourGoals : theirGoals;
+    const missing = t.ours ? recordedFor : recordedAgainst;
+    const tone = t.ours ? "text-primary" : "text-[hsl(var(--chart-5))]";
+    const border = align === "right"
+      ? t.ours ? "border-r-4 border-r-[hsl(var(--chart-1))]" : "border-r-4 border-r-[hsl(var(--chart-5))]"
+      : t.ours ? "border-l-4 border-l-[hsl(var(--chart-1))]" : "border-l-4 border-l-[hsl(var(--chart-5))]";
+    return (
+      <div className={`min-w-0 rounded-md border p-3 ${border} ${align === "right" ? "text-right" : ""}`} data-testid={`scorers-${align}`}>
+        <div className="text-xs font-medium mb-1.5">Scorers · {t.name}</div>
+        <ScorerList goals={goals} tone={tone} testId={t.ours ? "list-our-scorers" : "list-conceded-scorers"} align={align} />
+        {missing > 0 && <p className="mt-1 text-[11px] text-muted-foreground">{missing} goal{missing > 1 ? "s" : ""} without a scorer record.</p>}
+      </div>
+    );
+  };
+
   return (
     <Card data-testid="card-match-identity">
       <CardContent className="pt-4 pb-4 space-y-4">
@@ -62,7 +78,7 @@ export function MatchReportIdentity({ report }: { report: MatchReportResponse })
           <ChartExplainer title="Match identity" className="-mt-2 -mr-2"
             explanation={{
               shows: "Teams, score, date, venue and goal records saved in the Hub.",
-              read: `Home is on the left when known; otherwise ${ownName} is shown first and home/away is marked unknown. Scorers are grouped by our goals and conceded goals.`,
+              read: `Home is on the left when known; otherwise ${ownName} is shown first and home/away is marked unknown. Each scorer list follows its team's side of the scoreline.`,
               caution: "Missing scorer names or minutes are never guessed. A saved report uses only its frozen snapshot, so older reports may not include team orientation.",
             }} />
         </div>
@@ -78,16 +94,8 @@ export function MatchReportIdentity({ report }: { report: MatchReportResponse })
         {(sf == null || sa == null) && <p className="text-xs text-muted-foreground">Final score not recorded.</p>}
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <div className="rounded-md border border-l-4 border-l-[hsl(var(--chart-1))] p-3">
-            <div className="text-xs font-medium mb-1.5">Scorers · {ownName}</div>
-            <ScorerList goals={ourGoals} tone="text-primary" testId="list-our-scorers" />
-            {recordedFor > 0 && <p className="mt-1 text-[11px] text-muted-foreground">{recordedFor} goal{recordedFor > 1 ? "s" : ""} without a scorer record.</p>}
-          </div>
-          <div className="rounded-md border border-l-4 border-l-[hsl(var(--chart-5))] p-3">
-            <div className="text-xs font-medium mb-1.5">Scorers · {h.opponent}</div>
-            <ScorerList goals={theirGoals} tone="text-[hsl(var(--chart-5))]" testId="list-conceded-scorers" />
-            {recordedAgainst > 0 && <p className="mt-1 text-[11px] text-muted-foreground">{recordedAgainst} goal{recordedAgainst > 1 ? "s" : ""} without a scorer record.</p>}
-          </div>
+          {scorers(left, "left")}
+          {scorers(right, "right")}
         </div>
         <p className="text-[11px] text-muted-foreground">Source: official Hub match record.{!known ? " Home/away not stored for this report." : ""}</p>
       </CardContent>
