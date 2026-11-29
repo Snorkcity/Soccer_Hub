@@ -8,7 +8,7 @@ export function JumpNav({ items }: { items: { id: string; label: string }[] }) {
       {items.map(i => (
         <button key={i.id} type="button" data-testid={`jump-${i.id}`}
           onClick={() => document.getElementById(i.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-          className="min-h-9 shrink-0 whitespace-nowrap rounded-full border px-3.5 text-sm text-muted-foreground hover:border-primary/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          className="min-h-9 shrink-0 whitespace-nowrap rounded-full border bg-card px-3.5 text-sm text-muted-foreground hover:border-primary/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           {i.label}
         </button>
       ))}
@@ -22,7 +22,7 @@ export function ReportSection({ id, eyebrow, title, source, children }: {
 }) {
   return (
     <section id={id} className="scroll-mt-16 space-y-3 pt-2" data-testid={`section-${id}`}>
-      <header className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 border-b pb-1.5">
+      <header className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 border-b border-l-2 border-l-primary pb-1.5 pl-2.5">
         <span className="font-mono text-xs text-primary">{eyebrow}</span>
         <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
         {source && <span className="text-xs text-muted-foreground">Source: {source}</span>}
@@ -35,7 +35,7 @@ export function ReportSection({ id, eyebrow, title, source, children }: {
 /** One headline number for overview strips. Dash means no evidence, never zero. */
 export function OverviewStat({ label, value, sub, testid }: { label: string; value: ReactNode; sub?: string; testid: string }) {
   return (
-    <div className="min-w-0 rounded-md border bg-card px-3 py-2.5" data-testid={testid}>
+    <div className="min-w-0 stat-tile rounded-md border px-3 py-2.5" data-testid={testid}>
       <div className="text-xs uppercase tracking-wider text-muted-foreground">{label}</div>
       <div className="font-mono text-2xl font-semibold tabular-nums">{value}</div>
       {sub && <div className="text-xs text-muted-foreground">{sub}</div>}

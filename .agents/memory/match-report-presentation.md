@@ -20,3 +20,9 @@ The neutral analyst-oriented colour change is the 2027 direction.
 **Why:** the coach explicitly said, “please push forward on the colour changes, it is the 2027 change.”
 
 **How to apply:** improve hierarchy and absorption across the reporting experience, not only the match report; preserve meaningful team and status colours.
+
+A hue swap is not enough: the coach found the first neutral theme “just black now” and said it “looks all the same still.”
+
+**Why:** the requested improvement is visual separation and focus, not merely replacing Belconnen blue with charcoal.
+
+**How to apply:** make the page canvas, outer panels, inner metric tiles, headings and selected controls visibly distinct. Check real populated reports rather than judging the login screen alone.
