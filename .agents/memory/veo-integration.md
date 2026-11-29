@@ -249,3 +249,12 @@ Veo, including when the wearable upload arrives later.
 Require explicit review before Veo goals/assists count; do not invent timed goal events, starts or
 substitutions from aggregate player counts. A review must bind to the value, recording and jersey the
 coach saw, and must not silently approve a changed value after a refresh.
+
+**Opt-in policy:** keep Veo player-stat gap-filling disabled by default; importing a recording must not
+enable it automatically.
+
+**Why:** the coach explicitly approved the disabled default and wants to enable Veo fallback only
+when needed during the Dribl → Veo → GPS workflow.
+
+**How to apply:** preserve this opt-in when changing imports or source controls. Distinguish ordinary
+Dribl/GPS ingestion from enabling Veo fallback, and require the correct GPS session to be linked.
