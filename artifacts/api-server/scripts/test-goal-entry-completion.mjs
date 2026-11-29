@@ -1,0 +1,40 @@
+import assert from "node:assert/strict";
+import { build } from "esbuild";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const dir = await mkdtemp(join(tmpdir(), "goal-completion-"));
+try {
+  await build({ entryPoints: ["../../lib/api-zod/src/goalEntryCompletion.ts", "../../lib/api-zod/src/nplb.ts"], outdir: dir, bundle: true, format: "esm", platform: "node", logLevel: "silent" });
+  const { goalEntryCompletion: complete } = await import(pathToFileURL(join(dir, "goalEntryCompletion.js")));
+  const { veoGoalClock: clock, matchTimingForLeague } = await import(pathToFileURL(join(dir, "nplb.js")));
+  const goal = { scorer: "Synthetic scorer", assist: null };
+  assert.deepEqual(complete(0, []), { goalsComplete: true, assistsComplete: true });
+  assert.equal(complete(null, []).goalsComplete, false);
+  assert.equal(complete(1, []).goalsComplete, false);
+  assert.equal(complete(1, [goal, goal]).goalsComplete, false);
+  assert.equal(complete(1, [{ scorer: " " }]).goalsComplete, false);
+  assert.equal(complete(1, [{ scorer: "Unknown" }]).goalsComplete, false);
+  assert.equal(complete(1, [{ scorer: "Veo jersey #24" }]).goalsComplete, false);
+  assert.equal(complete(1, [{ ...goal, assist: "Jersey #8" }]).assistsComplete, false);
+  assert.deepEqual(complete(1, [goal]), { goalsComplete: true, assistsComplete: false });
+  assert.equal(complete(1, [{ ...goal, noAssist: true }]).assistsComplete, true);
+  assert.equal(complete(1, [{ ...goal, assist: "Synthetic assister" }]).assistsComplete, true);
+  assert.equal(complete(1, [{ ...goal, assist: "Synthetic assister", noAssist: true }]).assistsComplete, false);
+  assert.equal(complete(2, [{ ...goal, noAssist: true }, goal]).assistsComplete, false);
+  assert.equal(complete(2, [{ ...goal, noAssist: true }, { ...goal, assist: "Synthetic assister" }]).assistsComplete, true);
+  const timing = matchTimingForLeague("ACT NPLM");
+  const periods = [{ duration: 1800 }, { duration: 1826 }, { duration: 1165 }];
+  assert.deepEqual([1, 4, 13, 30].map(m => clock({ periodId: 2, goalPeriodTimeMs: m * 60000 }, periods, timing).matchMinute), [31, 34, 43, 60]);
+  assert.equal(clock({ periodId: 3, goalPeriodTimeMs: 20 * 60000 }, periods, timing).matchMinute, 80);
+  assert.equal(clock({ periodId: 2, goalPeriodTimeMs: 4 * 60000 }, periods, timing).periodLabel, "2nd third");
+  assert.equal(clock({ periodId: 2, goalPeriodTimeMs: 60000 }, [{ duration: 2700 }, { duration: 2700 }], timing).matchMinute, 46);
+  assert.equal(clock({ periodId: 2, goalPeriodTimeMs: 60000 }, [{ timeframe: [10, 1810] }, { timeframe: [2300, 4100] }, {}], timing).matchMinute, 31);
+  assert.equal(clock({ periodId: 3, goalPeriodTimeMs: 60000 }, [{ duration: 1800 }, {}, {}], timing).matchMinute, null);
+  assert.equal(clock({ periodId: null, goalPeriodTimeMs: 60000 }, periods, timing).matchMinute, null);
+  assert.equal(clock({ periodId: 2, goalPeriodTimeMs: null }, periods, timing).matchMinute, null);
+  assert.equal(clock({ periodId: 2, goalPeriodTimeMs: 0 }, periods, timing).matchMinute, 30);
+  console.log("PASS: complete/incomplete/overfull goal ledgers, unknown/no-assist decisions, thirds, halves, breaks, zero timestamps and missing timing.");
+} finally { await rm(dir, { recursive: true, force: true }); }

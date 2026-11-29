@@ -16,6 +16,7 @@ export interface EntryGoalListItem {
   scorer: string | null;
   /** @nullable */
   assist: string | null;
+  noAssist?: boolean;
   /** @nullable */
   goalType: string | null;
   /** @nullable */

@@ -4801,6 +4801,9 @@ components:
          finalPasserJersey, assistSuggestionJersey, goalKey, officialGoal, lastActionOwn,
          lastActionOpponent, confidence, reasons]
       properties:
+        matchMinute: { type: [integer, "null"], description: Cumulative playing minute excluding breaks; null when earlier period timing is unknown }
+        periodMinute: { type: [integer, "null"] }
+        periodLabel: { type: string }
         goalTimeMs: { type: [number, "null"] }
         goalPeriodTimeMs: { type: [number, "null"] }
         periodId: { type: [number, "null"] }
@@ -7534,6 +7537,7 @@ components:
         minuteScored:    { type: ["integer", "null"], minimum: 0, maximum: 130 }
         scorer:          { type: ["string", "null"] }
         assist:          { type: ["string", "null"] }
+        noAssist:        { type: boolean, description: Explicitly confirmed no assist; cannot accompany an assister name }
         goalType:        { type: ["string", "null"] }
         assistType:      { type: ["string", "null"] }
         howPenetrated:   { type: ["string", "null"] }
@@ -7852,6 +7856,7 @@ components:
         minuteScored:    { type: ["integer", "null"] }
         scorer:          { type: ["string", "null"] }
         assist:          { type: ["string", "null"] }
+        noAssist:        { type: boolean }
         goalType:        { type: ["string", "null"] }
         assistType:      { type: ["string", "null"] }
         howPenetrated:   { type: ["string", "null"] }
@@ -7879,6 +7884,7 @@ components:
         minuteScored:    { type: ["integer", "null"], minimum: 0, maximum: 130 }
         scorer:          { type: ["string", "null"] }
         assist:          { type: ["string", "null"] }
+        noAssist:        { type: boolean, description: Explicitly confirmed no assist; cannot accompany an assister name }
         goalType:        { type: ["string", "null"] }
         assistType:      { type: ["string", "null"] }
         howPenetrated:   { type: ["string", "null"] }
@@ -8908,6 +8914,8 @@ components:
         enabled: { type: boolean }
         manualGoalsComplete: { type: boolean }
         manualAssistsComplete: { type: boolean }
+        autoGoalsComplete: { type: boolean }
+        autoAssistsComplete: { type: boolean }
         gpsKey: { type: [string, "null"] }
         gpsGroups:
           type: array

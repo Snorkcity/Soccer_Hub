@@ -34,6 +34,8 @@ export async function runStartupMigrations(): Promise<void> {
   await db.execute(sql`ALTER TABLE matches ADD COLUMN IF NOT EXISTS possession_source text NOT NULL DEFAULT 'unknown'`);
   await db.execute(sql`ALTER TABLE matches ADD COLUMN IF NOT EXISTS match_type text NOT NULL DEFAULT 'competitive'`);
     await db.execute(sql`ALTER TABLE matches ADD COLUMN IF NOT EXISTS player_source_settings jsonb`);
+  await db.execute(sql`ALTER TABLE goals ADD COLUMN IF NOT EXISTS no_assist boolean NOT NULL DEFAULT false`);
+  await db.execute(sql`ALTER TABLE league_goals ADD COLUMN IF NOT EXISTS no_assist boolean NOT NULL DEFAULT false`);
   await db.execute(sql`ALTER TABLE league_matches ADD COLUMN IF NOT EXISTS match_type text NOT NULL DEFAULT 'competitive'`);
   await db.execute(sql`ALTER TABLE player_stats ADD COLUMN IF NOT EXISTS veo_match_id integer`);
   await db.execute(sql`ALTER TABLE league_player_stats ADD COLUMN IF NOT EXISTS veo_match_id integer`);

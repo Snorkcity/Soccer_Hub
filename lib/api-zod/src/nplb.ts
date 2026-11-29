@@ -216,6 +216,40 @@ export function veoPeriodEndMinute(
     + (periodDurationsMinutes[index] ?? timing.halfMinutes);
 }
 
+/** Goal labels use known playing-period offsets, never recording breaks or guessed thirds. */
+export function veoGoalClock(
+  event: { periodId: number | null; goalPeriodTimeMs: number | null },
+  periods: unknown,
+  timing: MatchTimingPolicy,
+) {
+  const rows = Array.isArray(periods) ? periods as { duration?: unknown; timeframe?: unknown }[] : [];
+  const id = event.periodId;
+  const validId = id != null && Number.isInteger(id) && id > 0;
+  const within = event.goalPeriodTimeMs;
+  const periodMinute = within != null && Number.isFinite(within) && within >= 0
+    ? Math.floor(within / 60000) : null;
+  const ordinal = (n: number) => `${n}${n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"}`;
+  const periodLabel = !validId ? "Period unknown"
+    : rows.length === 3 ? `${ordinal(id!)} third`
+    : rows.length === 2 || rows.length === 4 ? id! <= 2 ? `${ordinal(id!)} half` : `${ordinal(id! - 2)} extra-time period`
+    : `Period ${id}`;
+  const durations = rows.map(p => {
+    const duration = Number(p.duration);
+    if (Number.isFinite(duration) && duration > 0) return duration / 60;
+    const frame = Array.isArray(p.timeframe) ? p.timeframe : [];
+    const [start, end] = frame;
+    return typeof start === "number" && typeof end === "number"
+      && Number.isFinite(start) && Number.isFinite(end) && end > start ? (end - start) / 60 : null;
+  });
+  // Never substitute a guessed 45-minute half for a missing friendly third.
+  const known = validId && id! <= rows.length
+    && durations.slice(0, id! - 1).every(n => n != null);
+  const matchMinute = known && periodMinute != null
+    ? Math.floor(veoPeriodStartMinute(id! - 1, durations.map(n => n ?? 0), timing) + within! / 60000)
+    : null;
+  return { matchMinute, periodMinute, periodLabel };
+}
+
 /** Convert a Veo period-relative timestamp to the full match clock. */
 export function veoEventMatchMinute(
   event: { period_id?: number | null; period_time_ms?: number | null },

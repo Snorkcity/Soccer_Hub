@@ -4,7 +4,7 @@ import {
   leaguePlayerStatsTable, leaguesTable, matchesTable, playerStatsTable, seasonsTable,
   veoAnalytics2Table, veoMatchesTable,
 } from "@workspace/db";
-import { canonicalGpsSplit } from "@workspace/api-zod";
+import { canonicalGpsSplit, goalEntryCompletion } from "@workspace/api-zod";
 import { parseAnalytics2Bundle } from "./veoAnalytics2Parser";
 import { enrichAnalytics2PlayerIdentities, loadAnalytics2MatchIdentityContext } from "./veoAnalytics2Identity";
 import { recordingRoster } from "./veoRecording";
@@ -62,6 +62,7 @@ export async function loadPlayerStatSources(leagueId: number, veoId: number) {
     leagueId, veoId, matchId: match?.id ?? null, year, canEdit: false,
     enabled: !!settings.enabled, manualGoalsComplete: !!settings.manualGoalsComplete,
     manualAssistsComplete: !!settings.manualAssistsComplete, gpsKey: settings.gpsKey ?? null,
+    autoGoalsComplete: false, autoAssistsComplete: false,
     gpsGroups: [] as Array<{ key: string; label: string; playerCount: number }>,
     gpsNames: [] as string[], players: [] as ReturnType<typeof buildPlayer>[],
     revision: revisionOf(match?.playerSourceSettings ?? null),
@@ -92,6 +93,14 @@ export async function loadPlayerStatSources(leagueId: number, veoId: number) {
       eq(leaguePlayerStatsTable.matchId, match.matchId), eq(leaguePlayerStatsTable.club, club))),
     db.select().from(goalsTable).where(eq(goalsTable.matchId, match.id)),
   ]);
+  const rosterNames = new Set([...roster.map(p => nameKey(p.playerName)), ...native.map(p => nameKey(p.playerName))]);
+  const ownGoals = goals.filter(g => g.scorerTeam === club
+    || (g.scorerTeam !== match.opponent && g.scorer && rosterNames.has(nameKey(g.scorer))));
+  const completion = goalEntryCompletion(match.goalsScored, ownGoals);
+  base.autoGoalsComplete = completion.goalsComplete;
+  base.autoAssistsComplete = completion.assistsComplete;
+  base.manualGoalsComplete ||= completion.goalsComplete;
+  base.manualAssistsComplete ||= completion.assistsComplete;
 
   // Only deliberately provisioned source feeds may cross league boundaries.
   const sourceLeague = league.gpsSourceLeagueId && league.gpsSourceSquad ? league.gpsSourceLeagueId : leagueId;
@@ -136,8 +145,8 @@ export async function loadPlayerStatSources(leagueId: number, veoId: number) {
     // wrongly enable a Veo fallback, and double-count that player's goals.
     const goalCount = goals.filter(g => g.scorer && nameKey(g.scorer) === key).length;
     const assistCount = goals.filter(g => g.assist && nameKey(g.assist) === key).length;
-    if (goalCount || settings.manualGoalsComplete || match.goalsScored === 0) official.goals = goalCount;
-    if (assistCount || settings.manualAssistsComplete || match.goalsScored === 0) official.assists = assistCount;
+    if (goalCount || base.manualGoalsComplete) official.goals = goalCount;
+    if (assistCount || base.manualAssistsComplete) official.assists = assistCount;
     const explicitGps = settings.players?.[String(player.id)]?.gpsName;
     let gpsName = explicitGps && base.gpsNames.includes(explicitGps) ? explicitGps : null;
     if (explicitGps === undefined && eligible.filter(r => nameKey(r.playerName) === key).length === 1) {
@@ -169,6 +178,7 @@ export async function loadPlayerStatSources(leagueId: number, veoId: number) {
   // between opening the panel and pressing Confirm.
   base.revision = selectionRevision(settings, {
     recording: recording.veoMatchId, matchId: match.id, year, score: match.goalsScored,
+    completion,
     players: [...base.players].sort((a, b) => a.rosterPlayerId - b.rosterPlayerId),
   });
   return { scope, view: base };

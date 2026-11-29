@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import { createRequire } from "node:module";
 import { checkPlayerSources } from "./player-source-checks.mjs";
+import { checkGoalEntry } from "./goal-entry-checks.mjs";
 const require = createRequire(new URL("../../../lib/db/package.json", import.meta.url));
 const { Client } = require("pg");
 const db = new Client({ connectionString: process.env.DEV_DATABASE_URL });
@@ -172,6 +173,7 @@ try {
   assert.equal((await db.query("SELECT count(*)::int as n FROM player_stats WHERE match_id=$1", [training.belconnenMatchId])).rows[0].n, 2);
   await checkPlayerSources({ db, api, leagueId, otherId, veoId: ids.recordings[0], oldVeoId: ids.recordings[2],
     rosterIds, matchId: training.belconnenMatchId, seasonId: seasons[0], teamId: team.id });
+  await checkGoalEntry({ db, api, leagueId, veoId: ids.recordings[0], matchId: training.belconnenMatchId, seasonId: seasons[0], teamId: team.id });
   await post("/entry/goal", { ...fixture, matchId: "R98-SYN-OPP", scorerTeam: "Synthetic club",
     scorer: "Own U23", assist: "Own Firsts", minuteScored: 10 }, 201);
   let leaderboard = await api(`/analytics/player-leaderboard?${analyticalParams}`);

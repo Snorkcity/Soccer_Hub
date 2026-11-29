@@ -14,6 +14,14 @@ import type { VeoSequenceConfidence } from './veoSequenceConfidence';
 import type { VeoSequenceZone } from './veoSequenceZone';
 
 export interface VeoGoalSequence {
+  /**
+     * Cumulative playing minute excluding breaks; null when earlier period timing is unknown
+     * @nullable
+     */
+  matchMinute?: number | null;
+  /** @nullable */
+  periodMinute?: number | null;
+  periodLabel?: string;
   /** @nullable */
   goalTimeMs: number | null;
   /** @nullable */

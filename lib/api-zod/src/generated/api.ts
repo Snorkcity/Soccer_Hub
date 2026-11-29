@@ -3595,6 +3595,7 @@ export const ListEntryGoalsResponse = zod.object({
   "minuteScored": zod.number().nullable(),
   "scorer": zod.string().nullable(),
   "assist": zod.string().nullable(),
+  "noAssist": zod.boolean().optional(),
   "goalType": zod.string().nullable(),
   "assistType": zod.string().nullable(),
   "howPenetrated": zod.string().nullable(),
@@ -3632,6 +3633,7 @@ export const UpdateEntryGoalBody = zod.object({
   "minuteScored": zod.number().min(updateEntryGoalBodyMinuteScoredMin).max(updateEntryGoalBodyMinuteScoredMax).nullish(),
   "scorer": zod.string().nullish(),
   "assist": zod.string().nullish(),
+  "noAssist": zod.boolean().optional().describe('Explicitly confirmed no assist; cannot accompany an assister name'),
   "goalType": zod.string().nullish(),
   "assistType": zod.string().nullish(),
   "howPenetrated": zod.string().nullish(),
@@ -3739,6 +3741,7 @@ export const CreateEntryGoalBody = zod.object({
   "minuteScored": zod.number().min(createEntryGoalBodyMinuteScoredMin).max(createEntryGoalBodyMinuteScoredMax).nullish(),
   "scorer": zod.string().nullish(),
   "assist": zod.string().nullish(),
+  "noAssist": zod.boolean().optional().describe('Explicitly confirmed no assist; cannot accompany an assister name'),
   "goalType": zod.string().nullish(),
   "assistType": zod.string().nullish(),
   "howPenetrated": zod.string().nullish(),
@@ -5971,6 +5974,9 @@ export const getVeoGoalSequencesResponseMatchesItemGoalsItemCompletedPassCountMi
 export const GetVeoGoalSequencesResponse = zod.object({
   "available": zod.boolean(),
   "goals": zod.array(zod.object({
+  "matchMinute": zod.number().nullish().describe('Cumulative playing minute excluding breaks; null when earlier period timing is unknown'),
+  "periodMinute": zod.number().nullish(),
+  "periodLabel": zod.string().optional(),
   "goalTimeMs": zod.number().nullable(),
   "goalPeriodTimeMs": zod.number().nullable(),
   "periodId": zod.number().nullable(),
@@ -6049,6 +6055,9 @@ export const GetVeoGoalSequencesResponse = zod.object({
   "status": zod.string(),
   "available": zod.boolean(),
   "goals": zod.array(zod.object({
+  "matchMinute": zod.number().nullish().describe('Cumulative playing minute excluding breaks; null when earlier period timing is unknown'),
+  "periodMinute": zod.number().nullish(),
+  "periodLabel": zod.string().optional(),
   "goalTimeMs": zod.number().nullable(),
   "goalPeriodTimeMs": zod.number().nullable(),
   "periodId": zod.number().nullable(),
@@ -6936,6 +6945,8 @@ export const GetPlayerStatSourcesResponse = zod.object({
   "enabled": zod.boolean(),
   "manualGoalsComplete": zod.boolean(),
   "manualAssistsComplete": zod.boolean(),
+  "autoGoalsComplete": zod.boolean().optional(),
+  "autoAssistsComplete": zod.boolean().optional(),
   "gpsKey": zod.string().nullable(),
   "gpsGroups": zod.array(zod.object({
   "key": zod.string(),
@@ -7000,6 +7011,8 @@ export const UpdatePlayerStatSourcesResponse = zod.object({
   "enabled": zod.boolean(),
   "manualGoalsComplete": zod.boolean(),
   "manualAssistsComplete": zod.boolean(),
+  "autoGoalsComplete": zod.boolean().optional(),
+  "autoAssistsComplete": zod.boolean().optional(),
   "gpsKey": zod.string().nullable(),
   "gpsGroups": zod.array(zod.object({
   "key": zod.string(),

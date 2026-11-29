@@ -881,6 +881,14 @@ export type VeoGoalSequenceOfficialGoal = {
 } | null;
 
 export interface VeoGoalSequence {
+  /**
+     * Cumulative playing minute excluding breaks; null when earlier period timing is unknown
+     * @nullable
+     */
+  matchMinute?: number | null;
+  /** @nullable */
+  periodMinute?: number | null;
+  periodLabel?: string;
   /** @nullable */
   goalTimeMs: number | null;
   /** @nullable */
@@ -3946,6 +3954,8 @@ export interface EntryGoalBody {
   scorer?: string | null;
   /** @nullable */
   assist?: string | null;
+  /** Explicitly confirmed no assist; cannot accompany an assister name */
+  noAssist?: boolean;
   /** @nullable */
   goalType?: string | null;
   /** @nullable */
@@ -4223,6 +4233,7 @@ export interface EntryGoalListItem {
   scorer: string | null;
   /** @nullable */
   assist: string | null;
+  noAssist?: boolean;
   /** @nullable */
   goalType: string | null;
   /** @nullable */
@@ -4262,6 +4273,8 @@ export interface EntryGoalEditBody {
   scorer?: string | null;
   /** @nullable */
   assist?: string | null;
+  /** Explicitly confirmed no assist; cannot accompany an assister name */
+  noAssist?: boolean;
   /** @nullable */
   goalType?: string | null;
   /** @nullable */
@@ -5392,6 +5405,8 @@ export interface PlayerStatSources {
   enabled: boolean;
   manualGoalsComplete: boolean;
   manualAssistsComplete: boolean;
+  autoGoalsComplete?: boolean;
+  autoAssistsComplete?: boolean;
   /** @nullable */
   gpsKey: string | null;
   gpsGroups: PlayerStatSourcesGpsGroupsItem[];

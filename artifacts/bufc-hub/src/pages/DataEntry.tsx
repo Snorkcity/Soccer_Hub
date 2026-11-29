@@ -2,7 +2,7 @@ import React, { Fragment, useState, useMemo, useEffect, useRef } from "react";
 import { nonCompetitiveLabel } from "@/lib/hubMatchType";
 import { useActiveLeague } from "@/contexts/LeagueContext";
 import { SquadEditor } from "@/components/SquadEditor";
-import { isNorthernNswLeague, GPS_POSITIONS, GPS_POSITION_ROLES, type GpsPosition, type GpsRole } from "@workspace/api-zod";
+import { goalEntryCompletion, isNorthernNswLeague, GPS_POSITIONS, GPS_POSITION_ROLES, type GpsPosition, type GpsRole } from "@workspace/api-zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { trainingGameRows, trainingGameRound } from "@workspace/api-zod";
 import {
@@ -593,6 +593,7 @@ function GoalForm({ teamId, seasonId, leagueId, focusClub, fixtures }: {
   const [minute, setMinute] = useState("");
   const [scorer, setScorer] = useState("");
   const [assist, setAssist] = useState("");
+  const [noAssist, setNoAssist] = useState(false);
   const [scorerNum, setScorerNum] = useState("");
   const [assistNum, setAssistNum] = useState("");
   const [goalType, setGoalType] = useState("");
@@ -681,10 +682,10 @@ function GoalForm({ teamId, seasonId, leagueId, focusClub, fixtures }: {
         const teamMatches = !scorerTeam || (g.scoringTeam === "Own"
           ? normalizedScorerTeam === normalizedFocusClub
           : normalizedScorerTeam !== normalizedFocusClub);
-        const goalMinute = g.goalPeriodTimeMs == null ? null : Math.floor(g.goalPeriodTimeMs / 60000);
-        return teamMatches && (minute.trim() === "" || goalMinute == null || Math.abs(goalMinute - targetMinute) <= 2);
+        const goalMinute = g.matchMinute;
+        return teamMatches && (minute.trim() === "" || (goalMinute != null && Math.abs(goalMinute - targetMinute) <= 2));
       })
-      .sort((a, b) => Math.abs((a.goalPeriodTimeMs ?? 0) - Number(minute || 0) * 60000) - Math.abs((b.goalPeriodTimeMs ?? 0) - Number(minute || 0) * 60000));
+      .sort((a, b) => Math.abs((a.matchMinute ?? Infinity) - Number(minute || 0)) - Math.abs((b.matchMinute ?? Infinity) - Number(minute || 0)));
   }, [focusClub, minute, scorerTeam, veoGoalData]);
 
   const [viewingGoalId, setViewingGoalId] = useState<number | null>(null);
@@ -698,6 +699,8 @@ function GoalForm({ teamId, seasonId, leagueId, focusClub, fixtures }: {
   const invalidateGoalQueries = () => {
     void queryClient.invalidateQueries({ queryKey: getGetGoalTallyQueryKey() });
     void queryClient.invalidateQueries({ queryKey: getListEntryGoalsQueryKey() });
+    void queryClient.invalidateQueries({ predicate: q => typeof q.queryKey[0] === "string"
+      && (q.queryKey[0] === "/api/veo/player-stat-sources" || q.queryKey[0].startsWith("/api/analytics/")) });
   };
 
   const removeGoal = useDeleteEntryGoal({ mutation: {
@@ -706,7 +709,7 @@ function GoalForm({ teamId, seasonId, leagueId, focusClub, fixtures }: {
   }});
 
   const clearDetail = () => {
-    setMinute(""); setScorer(""); setAssist(""); setGoalType(""); setAssistType("");
+    setMinute(""); setScorer(""); setAssist(""); setNoAssist(false); setGoalType(""); setAssistType("");
     setHowPenetrated(""); setBuildupLane(""); setFinishType(""); setFirstTime(false);
     setPassString(""); setGoalX(null); setGoalY(null);
     setSource(""); sourceAutoRef.current = null;
@@ -765,6 +768,7 @@ function GoalForm({ teamId, seasonId, leagueId, focusClub, fixtures }: {
     setMinute(g.minuteScored == null ? "" : String(g.minuteScored));
     setScorer(g.scorer ?? "");
     setAssist(g.assist ?? "");
+    setNoAssist(g.noAssist ?? false);
     setGoalType(g.goalType ?? "");
     setAssistType(g.assistType ?? "");
     setHowPenetrated(g.howPenetrated ?? "");
@@ -828,11 +832,13 @@ function GoalForm({ teamId, seasonId, leagueId, focusClub, fixtures }: {
             ].map(({ team, logged, expected }) => {
               const done = expected != null && logged >= expected;
               const over = expected != null && logged > expected;
+              const completion = goalEntryCompletion(expected, (loggedGoals?.goals ?? []).filter(g => g.scorerTeam === team));
               return (
-                <Badge key={team} variant="outline" className={over ? "border-chart-4 text-chart-4" : done ? "border-chart-3 text-chart-3" : "text-muted-foreground"}>
+                <Badge key={team} variant="outline" className={`max-w-full flex-wrap whitespace-normal ${over ? "border-chart-4 text-chart-4" : done ? "border-chart-3 text-chart-3" : "text-muted-foreground"}`}>
                   {done && !over && <CheckCircle2 className="h-3 w-3 mr-1" />}
                   {over && <AlertTriangle className="h-3 w-3 mr-1" />}
                   {team}: {logged} of {expected ?? "?"} logged{over ? " — too many!" : ""}
+                  {completion.goalsComplete && <span className="ml-1">· goals complete · {completion.assistsComplete ? "assists complete" : "assists pending"}</span>}
                 </Badge>
               );
             })}
@@ -852,9 +858,9 @@ function GoalForm({ teamId, seasonId, leagueId, focusClub, fixtures }: {
               veoSuggestions.map((g) => {
                 const scorerName = nameByNumber(g.scorerJersey ?? "");
                 const assistName = nameByNumber(g.assistSuggestionJersey ?? "");
-                const label = g.goalPeriodTimeMs == null ? "period time unavailable" : `${Math.floor(g.goalPeriodTimeMs / 60000)}'`;
+                const label = `${g.periodLabel ?? "Period unknown"} · ${g.periodMinute == null ? "time unknown" : `${g.periodMinute}′`} · ${g.matchMinute == null ? "match minute unknown" : `match ${g.matchMinute}′`}`;
                 return (
-                  <div key={`${g.veoMatchId}-${g.goalTimeMs}-${g.scorerJersey}`} className="flex flex-wrap items-center gap-2 text-xs">
+                  <div key={g.goalKey} className="flex flex-wrap items-center gap-2 text-xs">
                     <Badge variant="outline">Veo-detected · {label}</Badge>
                     <span>scorer #{g.scorerJersey ?? "?"}{scorerName ? ` (${scorerName})` : ""}</span>
                     <span className="text-muted-foreground">sequence {g.completedPassCount} pass{g.completedPassCount === 1 ? "" : "es"} · start {g.sequenceStartZone} · final-pass origin {g.finalPassOriginZone}</span>
@@ -867,7 +873,7 @@ function GoalForm({ teamId, seasonId, leagueId, focusClub, fixtures }: {
                       }}>Apply scorer</Button>
                     )}
                     {g.assistSuggestionJersey && <span>passer observation #{g.assistSuggestionJersey}{assistName ? ` (${assistName})` : ""}</span>}
-                    {assist.trim() === "" && g.assistSuggestionJersey && !g.scoringShot.direct && (
+                    {!noAssist && assist.trim() === "" && g.assistSuggestionJersey && !g.scoringShot.direct && (
                       <Button type="button" variant="outline" size="sm" className="h-6 px-2" onClick={() => {
                         setAssistNum(g.assistSuggestionJersey ?? "");
                         setAssist(assistName ?? `Veo jersey #${g.assistSuggestionJersey}`);
@@ -899,6 +905,7 @@ function GoalForm({ teamId, seasonId, leagueId, focusClub, fixtures }: {
                   <span className="font-medium">{g.scorer ?? "Unknown"}</span>
                   <span className="text-muted-foreground">({g.scorerTeam ?? "?"})</span>
                   {g.assist && <span className="text-xs text-muted-foreground">assist: {g.assist}</span>}
+                  {g.noAssist && <span className="text-xs text-muted-foreground">No assist</span>}
                   {g.goalType && <Badge variant="outline" className="text-xs">{g.goalType}</Badge>}
                   {!g.goalType && !g.assistType && !g.finishType && (
                     <Badge variant="outline" className="text-xs text-muted-foreground">details to add</Badge>
@@ -970,13 +977,20 @@ function GoalForm({ teamId, seasonId, leagueId, focusClub, fixtures }: {
               {sheetHasNumbers && (
                 <Input
                   className={`w-14 shrink-0 ${assistNum && !nameByNumber(assistNum) ? "border-chart-4" : ""}`}
-                  value={assistNum} inputMode="numeric" placeholder="#"
+                  value={assistNum} inputMode="numeric" placeholder="#" disabled={noAssist}
                   title="Shirt number — fills the name from the match sheet"
                   onChange={e => onNumChange(e.target.value, setAssistNum, setAssist, assist, assistAutoRef)}
                 />
               )}
-              <Input className="min-w-0" value={assist} onChange={e => { setAssist(e.target.value); setAssistNum(""); assistAutoRef.current = null; }} placeholder="Blank if none" />
+              <Input className="min-w-0" value={assist} disabled={noAssist} onChange={e => { setAssist(e.target.value); setAssistNum(""); assistAutoRef.current = null; }} placeholder="Assister — blank means not entered yet" />
             </div>
+            <label className="mt-2 flex items-center gap-2 text-xs">
+              <input type="checkbox" checked={noAssist} data-testid="checkbox-no-assist" onChange={e => {
+                setNoAssist(e.target.checked);
+                if (e.target.checked) { setAssist(""); setAssistNum(""); assistAutoRef.current = null; }
+              }} />
+              No assist — confirmed unassisted
+            </label>
           </Field>
         </div>
 
@@ -1011,6 +1025,7 @@ function GoalForm({ teamId, seasonId, leagueId, focusClub, fixtures }: {
                 minuteScored: minute.trim() === "" ? null : Number(minute),
                 scorer: scorer.trim() || null,
                 assist: assist.trim() || null,
+                noAssist,
                 goalType: goalType.trim() || null,
                 assistType: assistType.trim() || null,
                 howPenetrated: howPenetrated.trim() || null,

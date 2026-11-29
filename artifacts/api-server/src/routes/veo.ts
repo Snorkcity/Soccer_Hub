@@ -53,6 +53,7 @@ import {
   matchTimingForLeague,
   matchTimelineTicks,
   veoEventMatchMinute,
+  veoGoalClock,
   veoMatchDurationMinutes,
   veoPeriodEndMinute,
   veoPeriodStartMinute,
@@ -1024,15 +1025,15 @@ router.get("/veo/goal-sequences", async (req, res) => {
     const hubGoals = hubGoalRows.filter((goal) => goal.matchId === row.hubMatchRowId);
     const timing = matchTimingForLeague(row.leagueName);
     const periods = effectiveVeoPeriods(row.periods, row.directionOverrides);
-    const periodDurations = veoPeriodDurationsMinutes(periods, timing);
     const usedHubGoals = new Set<number>();
     const goals = result.goals.map((goal, index) => {
       const goalKey = goalSequenceKey(row.veoMatchId, goal, index);
-      const minute = goal.goalPeriodTimeMs == null ? null : veoEventMatchMinute({
-        period_id: goal.periodId ?? 1,
-        period_time_ms: goal.goalPeriodTimeMs,
-      }, periodDurations, timing);
-      const preferred = hubGoals.filter((g) => !usedHubGoals.has(g.id) && g.minute != null)
+      const clock = veoGoalClock(goal, periods, timing);
+      const minute = clock.matchMinute;
+      const preferred = hubGoals.filter((g) => !usedHubGoals.has(g.id) && g.minute != null
+        && g.scorerTeam && (goal.scoringTeam === "Own"
+          ? g.scorerTeam.toLowerCase().includes((row.focusClub ?? "Belconnen").toLowerCase())
+          : goal.scoringTeam === "Opponent" && !g.scorerTeam.toLowerCase().includes((row.focusClub ?? "Belconnen").toLowerCase())))
         .sort((a, b) => {
           const focus = (row.focusClub ?? "Belconnen").toLowerCase();
           const aFocus = a.scorerTeam?.toLowerCase().includes(focus) ? 0 : 1;
@@ -1041,10 +1042,11 @@ router.get("/veo/goal-sequences", async (req, res) => {
             Math.abs(a.minute! - (minute ?? a.minute!)) - Math.abs(b.minute! - (minute ?? b.minute!));
         });
       const nearest = preferred[0];
-      const official = nearest && Math.abs(nearest.minute! - minute!) <= 2 ? nearest : undefined;
+      const official = nearest && minute != null && Math.abs(nearest.minute! - minute) <= 2 ? nearest : undefined;
       if (official) usedHubGoals.add(official.id);
       return ({
       ...goal,
+      ...clock,
       goalKey,
       officialGoal: official ? {
         id: official.id, scorer: official.scorer, assist: official.assist, minute: official.minute,

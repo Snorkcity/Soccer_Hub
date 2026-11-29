@@ -19,6 +19,8 @@ export interface PlayerStatSources {
   enabled: boolean;
   manualGoalsComplete: boolean;
   manualAssistsComplete: boolean;
+  autoGoalsComplete?: boolean;
+  autoAssistsComplete?: boolean;
   /** @nullable */
   gpsKey: string | null;
   gpsGroups: PlayerStatSourcesGpsGroupsItem[];

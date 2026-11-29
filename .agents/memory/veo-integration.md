@@ -258,3 +258,18 @@ when needed during the Dribl → Veo → GPS workflow.
 
 **How to apply:** preserve this opt-in when changing imports or source controls. Distinguish ordinary
 Dribl/GPS ingestion from enabling Veo fallback, and require the correct GPS session to be linked.
+
+### Goal-entry completion and period clocks
+
+The coach wants complete goal entry to remove the need for another confirmation in Veo. A complete
+score-matching goal ledger can protect manual goals automatically; assists require a named assister
+or explicit **No assist** for every goal. Blank means unknown, not unassisted. Automatic completion
+must be reconsidered after edits, deletions and score changes, without enabling Veo fallback.
+
+**Why:** the coach approved removing the extra completion step while keeping missing assists distinct
+from confirmed zeroes.
+
+**How to apply:** preserve manual confirmation as a separate override, not a permanently latched
+automatic result. Goal suggestions must show their playing period and cumulative match minute,
+excluding breaks and without guessing missing third lengths. Use that same clock for suggestion
+matching; do not rewrite previously saved coach-entered goal times.

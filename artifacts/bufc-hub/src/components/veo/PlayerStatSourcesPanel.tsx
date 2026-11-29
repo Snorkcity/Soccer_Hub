@@ -147,13 +147,16 @@ export function PlayerStatSourcesPanel({ leagueId, veoId, year }: { leagueId: nu
           </div>
           {(["Goals", "Assists"] as const).map((lbl) => {
             const field = lbl === "Goals" ? "manualGoalsComplete" : "manualAssistsComplete";
+            const automatic = lbl === "Goals" ? data.autoGoalsComplete : data.autoAssistsComplete;
             return (
               <label key={lbl} className="flex items-start justify-between gap-3 rounded-md border bg-muted/30 p-3">
                 <span className="text-sm">
                   <span className="font-medium">Manual {lbl.toLowerCase()} complete</span>
-                  <span className="block text-xs text-muted-foreground">Players without an entry get a real 0, not a Veo value.</span>
+                  <span className="block text-xs text-muted-foreground">{automatic
+                    ? `Automatic: ${lbl === "Goals" ? "all goals match the saved score" : "every goal has an assister or confirmed No assist"}. Rechecked after goal or score changes.`
+                    : "Players without an entry get a real 0, not a Veo value."}</span>
                 </span>
-                <Switch checked={data[field]} disabled={ro || busy} onCheckedChange={(v) => save({ [field]: v })} data-testid={`switch-manual-${lbl.toLowerCase()}`} />
+                <Switch checked={data[field]} disabled={ro || busy || automatic} onCheckedChange={(v) => save({ [field]: v })} data-testid={`switch-manual-${lbl.toLowerCase()}`} />
               </label>
             );
           })}

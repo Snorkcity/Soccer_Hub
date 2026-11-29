@@ -13,6 +13,7 @@ export const goalsTable = pgTable("goals", {
   minuteScored: integer("minute_scored"),
   scorer: text("scorer"),
   assist: text("assist"),
+  noAssist: boolean("no_assist").notNull().default(false),
   goalType: text("goal_type"),
   assistType: text("assist_type"),
   howPenetrated: text("how_penetrated"),

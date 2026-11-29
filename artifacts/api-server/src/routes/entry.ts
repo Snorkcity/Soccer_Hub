@@ -172,6 +172,7 @@ router.get("/entry/goals", async (req, res): Promise<void> => {
       minuteScored: leagueGoalsTable.minuteScored,
       scorer: leagueGoalsTable.scorer,
       assist: leagueGoalsTable.assist,
+      noAssist: leagueGoalsTable.noAssist,
       goalType: leagueGoalsTable.goalType,
       assistType: leagueGoalsTable.assistType,
       howPenetrated: leagueGoalsTable.howPenetrated,
@@ -251,6 +252,7 @@ router.delete("/entry/goal/:goalId", async (req, res): Promise<void> => {
         nullSafe(goalsTable.minuteScored, goal.minuteScored),
         nullSafe(goalsTable.scorer, goal.scorer),
         nullSafe(goalsTable.assist, goal.assist),
+        eq(goalsTable.noAssist, goal.noAssist),
         nullSafe(goalsTable.goalType, goal.goalType),
         nullSafe(goalsTable.assistType, goal.assistType),
         nullSafe(goalsTable.howPenetrated, goal.howPenetrated),
@@ -303,12 +305,16 @@ router.patch("/entry/goal/:goalId", async (req, res): Promise<void> => {
   }
 
   const focusClub = await focusClubForRequest(req, goal.seasonId);
+  if (b.noAssist && b.assist?.trim()) {
+    res.status(400).json({ error: "Choose an assister or No assist, not both." }); return;
+  }
 
   const detail = {
     scorerTeam: b.scorerTeam,
     minuteScored: b.minuteScored ?? null,
     scorer: b.scorer ?? null,
     assist: b.assist ?? null,
+    noAssist: b.noAssist ?? false,
     goalType: b.goalType ?? null,
     assistType: b.assistType ?? null,
     howPenetrated: b.howPenetrated ?? null,
@@ -346,6 +352,7 @@ router.patch("/entry/goal/:goalId", async (req, res): Promise<void> => {
         nullSafe(goalsTable.minuteScored, goal.minuteScored),
         nullSafe(goalsTable.scorer, goal.scorer),
         nullSafe(goalsTable.assist, goal.assist),
+        eq(goalsTable.noAssist, goal.noAssist),
         nullSafe(goalsTable.goalType, goal.goalType),
         nullSafe(goalsTable.assistType, goal.assistType),
         nullSafe(goalsTable.howPenetrated, goal.howPenetrated),
@@ -565,6 +572,9 @@ router.post("/entry/goal", async (req, res): Promise<void> => {
     return;
   }
   const b = parsed.data;
+  if (b.noAssist && b.assist?.trim()) {
+    res.status(400).json({ error: "Choose an assister or No assist, not both." }); return;
+  }
 
   const [fixture] = await db
     .select()
@@ -587,6 +597,7 @@ router.post("/entry/goal", async (req, res): Promise<void> => {
     minuteScored: b.minuteScored ?? null,
     scorer: b.scorer ?? null,
     assist: b.assist ?? null,
+    noAssist: b.noAssist ?? false,
     goalType: b.goalType ?? null,
     assistType: b.assistType ?? null,
     howPenetrated: b.howPenetrated ?? null,

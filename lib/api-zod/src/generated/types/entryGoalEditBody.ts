@@ -19,6 +19,8 @@ export interface EntryGoalEditBody {
   scorer?: string | null;
   /** @nullable */
   assist?: string | null;
+  /** Explicitly confirmed no assist; cannot accompany an assister name */
+  noAssist?: boolean;
   /** @nullable */
   goalType?: string | null;
   /** @nullable */
