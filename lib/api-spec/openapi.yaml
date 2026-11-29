@@ -4677,6 +4677,7 @@ components:
         hasTracking: { type: boolean }
         hasMomentum: { type: boolean }
         attackingPressure: { $ref: "#/components/schemas/VeoAttackingPressure" }
+        passProgression: { $ref: "#/components/schemas/VeoPassProgression" }
         score: { $ref: "#/components/schemas/VeoResolvedScore" }
         events:
           type: array
@@ -5193,6 +5194,66 @@ components:
         rows:
           type: array
           items: { $ref: "#/components/schemas/VeoPressurePoint" }
+    VeoPassProgressionCounts:
+      type: object
+      required: [attempted, completed, located, completedLocated, forward, sideways, backward, completedForward, finalThirdEntries, withinFinalThird, averageLengthMetres, averageEntryLengthMetres, providerDistanceCount, estimatedDistanceCount]
+      properties:
+        attempted: { type: integer }
+        completed: { type: integer }
+        located: { type: integer }
+        completedLocated: { type: integer }
+        forward: { type: integer }
+        sideways: { type: integer }
+        backward: { type: integer }
+        completedForward: { type: integer }
+        finalThirdEntries: { type: integer, description: Completed passes starting outside and received inside the attacking third }
+        withinFinalThird: { type: integer, description: Completed passes starting and ending inside the attacking third }
+        averageLengthMetres: { type: [number, "null"] }
+        averageEntryLengthMetres: { type: [number, "null"] }
+        providerDistanceCount: { type: integer }
+        estimatedDistanceCount: { type: integer }
+    VeoFinalThirdPass:
+      type: object
+      required: [key, side, passerName, passerJersey, receiverName, receiverJersey, periodId, periodSeconds, entry, lengthMetres, distanceSource]
+      properties:
+        key: { type: string }
+        side: { type: string, enum: [own, opponent] }
+        passerName: { type: string }
+        passerJersey: { type: [string, "null"] }
+        receiverName: { type: string }
+        receiverJersey: { type: [string, "null"] }
+        periodId: { type: integer }
+        periodSeconds: { type: [number, "null"] }
+        entry: { type: boolean }
+        lengthMetres: { type: number }
+        distanceSource: { type: string, enum: [veo, estimated] }
+    VeoPassProgressionPlayer:
+      type: object
+      required: [key, name, jersey, side, counts]
+      properties:
+        key: { type: string }
+        name: { type: string }
+        jersey: { type: [string, "null"] }
+        side: { type: string, enum: [own, opponent, unassigned] }
+        counts: { $ref: "#/components/schemas/VeoPassProgressionCounts" }
+    VeoPassProgression:
+      type: object
+      required: [available, sidewaysToleranceDegrees, pitchLengthMetres, pitchWidthMetres, own, opponent, unassigned, players, finalThirdPasses, warning]
+      properties:
+        available: { type: boolean }
+        sidewaysToleranceDegrees: { type: number }
+        pitchLengthMetres: { type: number }
+        pitchWidthMetres: { type: number }
+        own: { $ref: "#/components/schemas/VeoPassProgressionCounts" }
+        opponent: { $ref: "#/components/schemas/VeoPassProgressionCounts" }
+        unassigned: { $ref: "#/components/schemas/VeoPassProgressionCounts" }
+        players:
+          type: array
+          items: { $ref: "#/components/schemas/VeoPassProgressionPlayer" }
+        finalThirdPasses:
+          type: array
+          items: { $ref: "#/components/schemas/VeoFinalThirdPass" }
+        warning: { type: string }
     VeoReportStats:
       type: object
       required: [linked]
@@ -5209,6 +5270,7 @@ components:
           type: array
           items: { $ref: "#/components/schemas/VeoMomentumBin" }
         attackingPressure: { $ref: "#/components/schemas/VeoAttackingPressure" }
+        passProgression: { $ref: "#/components/schemas/VeoPassProgression" }
         # ── Match intelligence (all optional for saved-jsonb back-compat) ──
         findings:
           type: array

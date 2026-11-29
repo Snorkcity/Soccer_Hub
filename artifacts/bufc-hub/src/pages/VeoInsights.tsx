@@ -37,6 +37,7 @@ import {
   type VeoGoalSequenceReviewsResponse,
   type VeoEvent,
   type VeoAttackingPressure,
+  type VeoPassProgression,
   type VeoLinkRow,
   type VeoDirectionReview,
   type HubMatchOption,
@@ -64,6 +65,7 @@ import { SectionGroup } from "@/components/SectionGroup";
 import { useActiveLeague } from "@/contexts/LeagueContext";
 import { VeoSeasonPlayers } from "@/components/veo/VeoSeasonPlayers";
 import { VeoMatchPlayers } from "@/components/veo/VeoMatchPlayers";
+import { PassProgressionPanel } from "@/components/veo/PassProgressionPanel";
 import { VeoRecordingTypeControl, RECORDING_TYPE_LABELS } from "@/components/veo/VeoRecordingTypeControl";
 import { VeoRecordingDiscovery } from "@/components/veo/VeoRecordingDiscovery";
 import { useAssistant } from "@/contexts/AssistantContext";
@@ -2135,6 +2137,7 @@ function MatchView({ match, events, passing, passingLoading, analyticsEnabled, t
     periods?: unknown;
     passDetails?: Record<string, unknown> | null;
     attackingPressure?: VeoAttackingPressure;
+    passProgression?: VeoPassProgression;
     score: {
       goalsFor: number;
       goalsAgainst: number;
@@ -2579,6 +2582,7 @@ function MatchView({ match, events, passing, passingLoading, analyticsEnabled, t
           {" "}Breaks excluded; original thirds retained.
         </p>
       )}
+      <PassProgressionPanel data={match.passProgression} ownTeamName="Your team" opponent={opp} />
       <Card>
         <CardContent className="py-5 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-center">
           <div className="text-right">

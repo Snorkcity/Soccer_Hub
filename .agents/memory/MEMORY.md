@@ -65,6 +65,7 @@
 - [Veo stats integration](veo-integration.md) — Veo internal API (PKCE auth, events endpoint = source of truth); pass strings/possession live on the separate RAS service (L/R = pitch sides); slugs on leagues rows.
 - [Veo goal-sequence reviews](veo-goal-sequence-reviews.md) — reviews preserve both sources, score each detection dimension independently, and never tune thresholds from unreviewed observations.
 - [Attacking pressure evidence](attacking-pressure.md) — danger outweighs possession or raw shot labels; preserve source facts and distinguish pressure estimates from scoring probability.
+- [Passing game model](passing-game-model.md) — value completed penetration over passing volume; separate final-third entries from retention and use ±22° sideways tolerance.
 - [Chart explanations](chart-explainers.md) — all charts need a tablet-friendly circled “i” explaining the measure, interpretation and evidence limits, especially Veo and GPS.
 - [Match-stat provenance](match-stat-provenance.md) — possession, shots and passes retain a per-value official/Veo/unknown source; legacy values are unknown and official values always win.
 - [NPLB rolling-sub player evidence](nplb-player-evidence.md) — U14/U15/U16/U18 may use appearances/contributions/borrowing, never minute/start/sub-derived metrics.

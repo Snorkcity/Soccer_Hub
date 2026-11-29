@@ -11,6 +11,7 @@ import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { createHash } from "node:crypto";
 import { syncVeoTrainingPlayers } from "../lib/veoTrainingPlayers";
 import { buildVeoAttackingPressure } from "../lib/veoAttackingPressure";
+import { loadVeoPassProgression } from "../lib/veoPassProgressionData";
 import { PRESSURE_SHARE_FLOOR, type VeoAttackingPressure } from "@workspace/api-zod";
 import { db, veoMatchesTable, veoAnalytics2Table, veoGoalSequenceReviewsTable, leaguesTable, matchesTable, seasonsTable, goalsTable } from "@workspace/db";
 import {
@@ -1186,6 +1187,7 @@ router.get("/veo/match", async (req, res) => {
         .limit(1);
   return res.json({
     ...row,
+    passProgression: await loadVeoPassProgression(leagueId, row.veoMatchId, effectiveVeoPeriods(row.periods, row.directionOverrides), row.opponent),
     attackingPressure: buildVeoAttackingPressure(row.events, effectiveVeoPeriods(row.periods, row.directionOverrides), pressureLeague?.name, pressureSource),
     score: resolveVeoScore(row.events, hubResult?.goalsScored, hubResult?.goalsConceded),
     rawPeriods: row.periods,
@@ -2270,6 +2272,7 @@ router.get("/veo/report-stats", async (req, res) => {
   return res.json({
     linked: true,
     veoId: row.id,
+    passProgression: await loadVeoPassProgression(leagueId, row.pressureUuid, effectivePeriods, row.opponent),
     startsAt: row.startsAt,
     matchMinutes,
     shots,

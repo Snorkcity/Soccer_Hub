@@ -691,6 +691,91 @@ export type VeoMatchDetailRoster = { [key: string]: unknown } | null;
 
 export type VeoMatchDetailPassDetails = { [key: string]: unknown } | null;
 
+export interface VeoPassProgressionCounts {
+  attempted: number;
+  completed: number;
+  located: number;
+  completedLocated: number;
+  forward: number;
+  sideways: number;
+  backward: number;
+  completedForward: number;
+  /** Completed passes starting outside and received inside the attacking third */
+  finalThirdEntries: number;
+  /** Completed passes starting and ending inside the attacking third */
+  withinFinalThird: number;
+  /** @nullable */
+  averageLengthMetres: number | null;
+  /** @nullable */
+  averageEntryLengthMetres: number | null;
+  providerDistanceCount: number;
+  estimatedDistanceCount: number;
+}
+
+export type VeoPassProgressionPlayerSide = typeof VeoPassProgressionPlayerSide[keyof typeof VeoPassProgressionPlayerSide];
+
+
+export const VeoPassProgressionPlayerSide = {
+  own: 'own',
+  opponent: 'opponent',
+  unassigned: 'unassigned',
+} as const;
+
+export interface VeoPassProgressionPlayer {
+  key: string;
+  name: string;
+  /** @nullable */
+  jersey: string | null;
+  side: VeoPassProgressionPlayerSide;
+  counts: VeoPassProgressionCounts;
+}
+
+export type VeoFinalThirdPassSide = typeof VeoFinalThirdPassSide[keyof typeof VeoFinalThirdPassSide];
+
+
+export const VeoFinalThirdPassSide = {
+  own: 'own',
+  opponent: 'opponent',
+} as const;
+
+export type VeoFinalThirdPassDistanceSource = typeof VeoFinalThirdPassDistanceSource[keyof typeof VeoFinalThirdPassDistanceSource];
+
+
+export const VeoFinalThirdPassDistanceSource = {
+  veo: 'veo',
+  estimated: 'estimated',
+} as const;
+
+export interface VeoFinalThirdPass {
+  key: string;
+  side: VeoFinalThirdPassSide;
+  passerName: string;
+  /** @nullable */
+  passerJersey: string | null;
+  receiverName: string;
+  /** @nullable */
+  receiverJersey: string | null;
+  periodId: number;
+  /** @nullable */
+  periodSeconds: number | null;
+  entry: boolean;
+  lengthMetres: number;
+  distanceSource: VeoFinalThirdPassDistanceSource;
+}
+
+export interface VeoPassProgression {
+  available: boolean;
+  sidewaysToleranceDegrees: number;
+  pitchLengthMetres: number;
+  pitchWidthMetres: number;
+  own: VeoPassProgressionCounts;
+  opponent: VeoPassProgressionCounts;
+  unassigned: VeoPassProgressionCounts;
+  players: VeoPassProgressionPlayer[];
+  finalThirdPasses: VeoFinalThirdPass[];
+  warning: string;
+}
+
 /**
  * @nullable
  */
@@ -775,6 +860,7 @@ export interface VeoMatchDetail {
   hasTracking?: boolean;
   hasMomentum?: boolean;
   attackingPressure?: VeoAttackingPressure;
+  passProgression?: VeoPassProgression;
   score: VeoResolvedScore;
   events?: VeoEvent[] | null;
   stats?: VeoMatchDetailStats;
@@ -1271,6 +1357,7 @@ export interface VeoReportStats {
   shots?: VeoShotTotals;
   momentum?: VeoMomentumBin[];
   attackingPressure?: VeoAttackingPressure;
+  passProgression?: VeoPassProgression;
   findings?: VeoReportFinding[];
   timeline?: VeoReportMoment[];
   tilt?: VeoReportTiltPoint[];

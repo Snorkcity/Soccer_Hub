@@ -334,6 +334,36 @@ export async function generateFootballMatchReport(
     addFooter(s);
   }
 
+  // ── Passing progression (frozen with the same Veo report snapshot) ─────────
+  if (model.veo?.passProgression?.available) {
+    const p = model.veo.passProgression;
+    const s = pptx.addSlide();
+    s.background = { color: BG };
+    addHeader(s, "Pass direction and penetration", "Completed final-third entries take priority over raw passing volume.");
+    const count = (side: typeof p.own, key: "completedForward" | "finalThirdEntries" | "withinFinalThird") =>
+      side.completedLocated ? String(side[key]) : "—";
+    const length = (v: number | null) => v == null ? "—" : `${v.toFixed(1)} m`;
+    const entries: [string, string, string][] = [
+      ["Completed into final third", count(p.own, "finalThirdEntries"), count(p.opponent, "finalThirdEntries")],
+      ["Completed within final third", count(p.own, "withinFinalThird"), count(p.opponent, "withinFinalThird")],
+      ["Completed forward", count(p.own, "completedForward"), count(p.opponent, "completedForward")],
+      ["Forward / sideways / backward", ...[p.own, p.opponent].map(c => c.located ? `${c.forward} / ${c.sideways} / ${c.backward}` : "—")] as [string, string, string],
+      ["Direction coverage", `${p.own.located}/${p.own.attempted}`, `${p.opponent.located}/${p.opponent.attempted}`],
+      ["Completed-pass location coverage", `${p.own.completedLocated}/${p.own.completed}`, `${p.opponent.completedLocated}/${p.opponent.completed}`],
+      ["Average final-third entry length", length(p.own.averageEntryLengthMetres), length(p.opponent.averageEntryLengthMetres)],
+    ];
+    const rows: Cell[][] = [["Observed Veo pass events", "Your team", model.opponent], ...entries].map((r, i) =>
+      r.map(text => ({ text, options: { color: i === 0 ? NAVY : INK,
+        bold: i === 0, fill: { color: i === 0 ? SKY : i % 2 ? TINT : BG } } })));
+    s.addTable(rows as never, { x: 0.55, y: 1.6, w: 12.2, colW: [6.2, 3, 3],
+      fontSize: 12, rowH: 0.42, border: { type: "solid", color: LINE, pt: 0.5 }, valign: "middle" });
+    s.addText("Into = starts outside, received inside. Within = starts and ends inside; never added twice. Sideways = ±22° from square. Direction counts include located attempts, not just completions.", {
+      x: 0.75, y: 5.45, w: 11.8, h: 0.6, fontSize: 10, color: GREY,
+    });
+    addInsightBar(s, "Veo observations, not official totals or proven line breaks. Distances prefer Veo's supplied length; fallback lengths and angles assume 105 × 68 m. Missing endpoints stay unknown.");
+    addFooter(s);
+  }
+
   // ── Analyst's notes ────────────────────────────────────────────────────────
   {
     const s = pptx.addSlide();

@@ -13,7 +13,7 @@ The Screenshot tool can't log in, so authenticated mobile checks use puppeteer-c
 4. Radix only mounts the active tab panel — click every `[role="tab"]` (re-query after each click; nested tab sets appear later) and re-measure per tab.
 5. Full-page screenshots + `magick -crop 390x1600+0+N` crops for visual spot-checks of long pages.
 
-Browser init scripts run in child frames too: restrict storage setup to the top-level app document, or embedded video frames can throw storage-denied errors unrelated to the app. Start responsive snapshots with a fresh navigation at the intended viewport; resizing an existing desktop session can retain navigation state and invalidate tap coordinates.
+Browser init scripts run in child frames too: restrict storage setup to the top-level app document, or embedded video frames can throw storage-denied errors unrelated to the app. Start responsive snapshots with a fresh navigation at the intended viewport. Changing Puppeteer's `isMobile` or `hasTouch` can reload Chromium and reset local tab selection; wait for the app to load and select the intended view again before measuring. Changing only width can instead retain navigation state and invalidate tap coordinates.
 
 **Why:** one-off DOM-measure sweep catches squeezes across all pages/tabs in minutes; docScrollW alone misses clipped-but-fine cases and flags truncation falsely.
 

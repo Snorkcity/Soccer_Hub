@@ -8,6 +8,7 @@ import { useGetVeoReportStats, getGetVeoReportStatsQueryKey, type VeoReportStats
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Video, TrendingUp, AlertTriangle, Info } from "lucide-react";
 import { ChartExplainer } from "@/components/ChartExplainer";
+import { PassProgressionPanel } from "@/components/veo/PassProgressionPanel";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine,
   LineChart, Line,
@@ -128,6 +129,9 @@ export function VeoReportPanel({ leagueId, matchRowId, opponent, preloaded }: Pr
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
+        {data.passProgression && (
+          <PassProgressionPanel data={data.passProgression} ownTeamName="Your team" opponent={opponent} compact />
+        )}
         {data.periodMinutes?.length === 3 && (
           <p className="text-xs text-muted-foreground">
             Three-period match · {data.periodMinutes.map(formatVeoDuration).join(" / ")} · {formatVeoDuration(maxMin)} played.

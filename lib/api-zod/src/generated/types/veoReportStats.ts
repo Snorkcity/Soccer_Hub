@@ -7,6 +7,7 @@
  */
 import type { VeoAttackingPressure } from './veoAttackingPressure';
 import type { VeoMomentumBin } from './veoMomentumBin';
+import type { VeoPassProgression } from './veoPassProgression';
 import type { VeoReportFinding } from './veoReportFinding';
 import type { VeoReportMoment } from './veoReportMoment';
 import type { VeoReportPassesFrontThird } from './veoReportPassesFrontThird';
@@ -24,6 +25,7 @@ export interface VeoReportStats {
   shots?: VeoShotTotals;
   momentum?: VeoMomentumBin[];
   attackingPressure?: VeoAttackingPressure;
+  passProgression?: VeoPassProgression;
   findings?: VeoReportFinding[];
   timeline?: VeoReportMoment[];
   tilt?: VeoReportTiltPoint[];

@@ -14,6 +14,7 @@ import type { VeoMatchDetailPeriodsItem } from './veoMatchDetailPeriodsItem';
 import type { VeoMatchDetailRawPeriodsItem } from './veoMatchDetailRawPeriodsItem';
 import type { VeoMatchDetailRoster } from './veoMatchDetailRoster';
 import type { VeoMatchDetailStats } from './veoMatchDetailStats';
+import type { VeoPassProgression } from './veoPassProgression';
 import type { VeoResolvedScore } from './veoResolvedScore';
 
 export interface VeoMatchDetail {
@@ -29,6 +30,7 @@ export interface VeoMatchDetail {
   hasTracking?: boolean;
   hasMomentum?: boolean;
   attackingPressure?: VeoAttackingPressure;
+  passProgression?: VeoPassProgression;
   score: VeoResolvedScore;
   events?: VeoEvent[] | null;
   stats?: VeoMatchDetailStats;
