@@ -7,6 +7,7 @@
 import { useGetVeoReportStats, getGetVeoReportStatsQueryKey, type VeoReportStats } from "@workspace/api-client-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Video, TrendingUp, AlertTriangle, Info } from "lucide-react";
+import { ChartExplainer } from "@/components/ChartExplainer";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine,
   LineChart, Line,
@@ -194,7 +195,7 @@ export function VeoReportPanel({ leagueId, matchRowId, opponent, preloaded }: Pr
         {/* ── Unified moment timeline ── */}
         {timeline.length > 0 && (
           <div>
-            <p className="text-xs font-medium mb-1">The match on one line — us above, {opponent} below. Filled dots are goals, rings are shots, small ticks are corners.</p>
+            <div className="flex items-start justify-between gap-2"><p className="text-xs font-medium mb-1">The match on one line — us above, {opponent} below. Filled dots are goals, rings are shots, small ticks are corners.</p><ChartExplainer title="Match timeline" className="-mt-2" /></div>
             <MomentTimeline moments={timeline} maxMin={maxMin} breaks={breaks} ticks={ticks} opponent={opponent} />
           </div>
         )}
@@ -202,7 +203,7 @@ export function VeoReportPanel({ leagueId, matchRowId, opponent, preloaded }: Pr
         {/* ── Momentum strip ── */}
         {momentum.length > 0 && (
           <div>
-            <p className="text-xs font-medium mb-1">{data.attackingPressure ? "Attacking pressure — relative advantage, up to 3-minute rolling estimate, reset at breaks." : `Legacy attacking momentum — event-weighted, ${BIN_MIN}-min blocks.`}</p>
+            <div className="flex items-start justify-between gap-2"><p className="text-xs font-medium mb-1">{data.attackingPressure ? "Attacking pressure — relative advantage, up to 3-minute rolling estimate, reset at breaks." : `Legacy attacking momentum — event-weighted, ${BIN_MIN}-min blocks.`}</p><ChartExplainer title={data.attackingPressure ? "Attacking momentum" : "Legacy attacking momentum"} content={data.attackingPressure?.note} className="-mt-2" /></div>
             <ResponsiveContainer width="100%" height={140}>
               <BarChart data={momentum} stackOffset="sign" margin={{ left: -22, right: 6, top: 4 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
@@ -223,7 +224,7 @@ export function VeoReportPanel({ leagueId, matchRowId, opponent, preloaded }: Pr
         {/* ── Field tilt line ── */}
         {tilt.length > 1 && (
           <div>
-            <p className="text-xs font-medium mb-1">{data.attackingPressure ? "Attacking-pressure share" : "Legacy field tilt"} — above the line is our pressure, below is theirs{tilt.some((t) => t.passDiff != null) ? "; the dashed step is territory from possession in each attacking third, not attacking threat" : ""}.</p>
+            <div className="flex items-start justify-between gap-2"><p className="text-xs font-medium mb-1">{data.attackingPressure ? "Attacking-pressure share" : "Legacy field tilt"} — above the line is our pressure, below is theirs{tilt.some((t) => t.passDiff != null) ? "; the dashed step is territory from possession in each attacking third, not attacking threat" : ""}.</p><ChartExplainer title={data.attackingPressure ? "Attacking-pressure share" : "Legacy field tilt"} className="-mt-2" /></div>
             <ResponsiveContainer width="100%" height={150}>
               <LineChart data={tilt} margin={{ left: -18, right: 6, top: 4 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
@@ -246,7 +247,7 @@ export function VeoReportPanel({ leagueId, matchRowId, opponent, preloaded }: Pr
         {/* ── Match shape: share bars per metric ── */}
         {radar.length > 0 && (
           <div>
-            <p className="text-xs font-medium mb-1.5">Match shape — our share of each battle.</p>
+            <div className="flex items-start justify-between gap-2"><p className="text-xs font-medium mb-1.5">Match shape — our share of each battle.</p><ChartExplainer title="Match shape" className="-mt-2" /></div>
             <div className="space-y-1.5">
               {radar.map((r) => (
                 <div key={r.metric} className="flex items-center gap-2 text-xs">

@@ -3,7 +3,8 @@ import {
   useListAthleticTests, useListTeams, getListAthleticTestsQueryKey, type AthleticTest,
   useListGpsPlayerEmails, getListGpsPlayerEmailsQueryKey, saveGpsPlayerEmails, sendGpsReportEmail,
 } from "@workspace/api-client-react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/core";
+import { Card, CardContent, CardHeader, CardDescription } from "@/components/ui/core";
+import { ChartInfoTitle as CardTitle } from "@/components/ChartExplainer";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";

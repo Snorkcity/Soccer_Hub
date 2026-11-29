@@ -18,7 +18,8 @@ import {
 } from "@workspace/api-client-react";
 import type { ReportComparison } from "@/lib/playerGpsReport";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/core";
+import { Card, CardContent, CardHeader, CardDescription } from "@/components/ui/core";
+import { ChartInfoTitle as CardTitle } from "@/components/ChartExplainer";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -1104,7 +1105,7 @@ function PlayerChartCard({ metric: metricIn, bundles, player }: { metric: GpsMet
 
   return (
     <Card>
-      <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between space-y-0 pb-2">
+      <CardHeader className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between space-y-0 pb-2">
         <div className="space-y-1">
           <CardTitle className="text-base">{metric.title}{metric.unit ? ` (${metric.unit})` : ""}{norm ? " — per 90 mins" : ""}</CardTitle>
           <CardDescription className="text-xs">
@@ -1241,7 +1242,7 @@ function PlayerAccelCountCard({ bundles, player }: { bundles: Bundle[]; player: 
 
   return (
     <Card>
-      <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between space-y-0 pb-2">
+      <CardHeader className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between space-y-0 pb-2">
         <div className="space-y-1">
           <CardTitle className="text-base">Accelerations / Decelerations &gt;3m/s²{per10 ? " (per 10 min)" : ""}</CardTitle>
           <CardDescription className="text-xs">
@@ -1288,7 +1289,7 @@ function PlayerAccelCard({ bundles, player }: { bundles: Bundle[]; player: strin
 
   return (
     <Card>
-      <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between space-y-0 pb-2">
+      <CardHeader className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between space-y-0 pb-2">
         <div className="space-y-1">
           <CardTitle className="text-base">Max Acceleration / Deceleration (m/s²)</CardTitle>
           <CardDescription className="text-xs">
@@ -1495,7 +1496,7 @@ function TeamChartCard({ metric: metricIn, bundles }: { metric: GpsMetric; bundl
 
   return (
     <Card>
-      <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between space-y-0 pb-2">
+      <CardHeader className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between space-y-0 pb-2">
         <div className="space-y-1">
           <CardTitle className="text-base">{metric.title}{unitLabel ? ` (${unitLabel})` : ""}</CardTitle>
           <CardDescription className="text-xs">
@@ -1587,7 +1588,7 @@ function TeamAccelCountCard({ bundles }: { bundles: Bundle[] }) {
 
   return (
     <Card>
-      <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between space-y-0 pb-2">
+      <CardHeader className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between space-y-0 pb-2">
         <div className="space-y-1">
           <CardTitle className="text-base">Accelerations / Decelerations &gt;3m/s²{per10 ? " (per 10 min)" : ""}</CardTitle>
           <CardDescription className="text-xs">

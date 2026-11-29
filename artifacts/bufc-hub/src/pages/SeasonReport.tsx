@@ -13,7 +13,8 @@ import {
 import { canonicalGpsMatchSplit, summarizeGpsPeriodValues } from '@workspace/api-zod';
 import { useActiveLeague, useViewingTeam } from '@/contexts/LeagueContext';
 import { useLeagueModules } from '@/hooks/useLeagueModules';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
+import { ChartInfoTitle as CardTitle } from "@/components/ChartExplainer";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ShieldCheck, AlertTriangle, Info, Sparkles, TrendingUp } from 'lucide-react';
 import {

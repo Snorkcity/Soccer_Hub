@@ -13,6 +13,8 @@ The Screenshot tool can't log in, so authenticated mobile checks use puppeteer-c
 4. Radix only mounts the active tab panel — click every `[role="tab"]` (re-query after each click; nested tab sets appear later) and re-measure per tab.
 5. Full-page screenshots + `magick -crop 390x1600+0+N` crops for visual spot-checks of long pages.
 
+Browser init scripts run in child frames too: restrict storage setup to the top-level app document, or embedded video frames can throw storage-denied errors unrelated to the app. Start responsive snapshots with a fresh navigation at the intended viewport; resizing an existing desktop session can retain navigation state and invalidate tap coordinates.
+
 **Why:** one-off DOM-measure sweep catches squeezes across all pages/tabs in minutes; docScrollW alone misses clipped-but-fine cases and flags truncation falsely.
 
 **How to apply:** rerun after big UI additions; all TabsLists already use `h-auto flex-wrap` or `grid grid-cols-2 sm:grid-cols-4`; chart-card headers with side toggles should be `flex-col gap-2 sm:flex-row` so the description doesn't collapse to a sliver column.

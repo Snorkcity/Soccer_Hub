@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { TrainingInsight } from "@workspace/api-zod";
 import { AlertTriangle, Info } from "lucide-react";
+import { ChartExplainer } from "@/components/ChartExplainer";
 
 export function Panel({ title, kicker, context, aside, children, testId }: { title: string; kicker?: string; context?: string; aside?: ReactNode; children: ReactNode; testId?: string }) {
   return (
@@ -8,7 +9,10 @@ export function Panel({ title, kicker, context, aside, children, testId }: { tit
       <header className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
           {kicker && <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-primary/80">{kicker}</p>}
-          <h3 className="text-lg font-semibold tracking-tight">{title}</h3>
+          <h3 className="flex items-start justify-between gap-2 text-lg font-semibold tracking-tight">
+            <span>{title}</span>
+            {testId?.startsWith("chart-") && <ChartExplainer title={title} description={context} className="-my-2" />}
+          </h3>
           {context && <p className="mt-1 text-xs text-muted-foreground">{context}</p>}
         </div>
         {aside}

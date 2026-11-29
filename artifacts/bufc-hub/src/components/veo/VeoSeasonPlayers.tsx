@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from "react";
+import { ChartExplainer } from "@/components/ChartExplainer";
 import { 
   useGetVeoPlayerSeason, 
   getGetVeoPlayerSeasonQueryKey,
@@ -429,6 +430,7 @@ export function VeoSeasonPlayers({ leagueId, year, recordingType }: { leagueId: 
                 <div className="space-y-3">
                   <h4 className="text-sm font-semibold flex items-center justify-between">
                     Match-to-Match Distance (km)
+                    <ChartExplainer title="Match-to-match distance" content="Veo-estimated player distance in each selected recording, in kilometres. This is a camera-derived estimate, not wearable GPS." />
                   </h4>
                   <div className="h-[200px] border rounded-md bg-card p-3">
                     <ResponsiveContainer width="100%" height="100%">

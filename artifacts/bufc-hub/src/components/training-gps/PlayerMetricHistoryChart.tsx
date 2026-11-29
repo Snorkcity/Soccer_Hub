@@ -3,6 +3,7 @@ import { ArrowDownWideNarrow, ArrowUpNarrowWide, CalendarArrowUp } from "lucide-
 import { C, canRate, fmtDate, fmtMin, fmtNum, metricDef, type PlayerHistorySort, type PlayerMetricHistoryItem } from "./shared";
 import { tooltipStyle } from "./ui";
 import { useMetricDisplay } from "./useMetricDisplay";
+import { ChartExplainer } from "@/components/ChartExplainer";
 
 interface Props {
   metric: string; items: PlayerMetricHistoryItem[]; pm: boolean;
@@ -42,7 +43,7 @@ export function PlayerMetricHistoryChart({ metric, items, pm, playerName, period
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
             <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-primary/80">{playerName} · {periodLabel}</p>
-            <h3 className="text-lg font-semibold tracking-tight">{def.label} <span className="text-sm font-normal text-muted-foreground">({unit})</span></h3>
+            <h3 className="flex items-start gap-2 text-lg font-semibold tracking-tight"><span>{def.label} <span className="text-sm font-normal text-muted-foreground">({unit})</span></span><ChartExplainer title={def.label} description={`${playerName} · ${periodLabel} · ${unit}`} className="-my-2" /></h3>
           </div>
           <div className="flex flex-wrap gap-1.5">
             <div className="inline-flex rounded-md border border-input p-0.5" role="group" aria-label={`Sort ${def.label}`}>

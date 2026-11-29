@@ -15,7 +15,8 @@ import {
   type GpsSession, type GpsMatchReport,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/core";
+import { Card, CardContent, CardHeader, CardDescription } from "@/components/ui/core";
+import { ChartInfoTitle as CardTitle } from "@/components/ChartExplainer";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import {

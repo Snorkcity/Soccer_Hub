@@ -86,6 +86,7 @@ import {
 } from "recharts";
 import { StickyNav } from "@/components/layout/StickyNav";
 import { Info, ArrowLeft, MousePointerClick, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
+import { ChartExplainer } from "@/components/ChartExplainer";
 import { Tooltip as RadixTooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { NplbBorrowingReport } from "@/components/NplbBorrowingReport";
 import { SectionGroup } from "@/components/SectionGroup";
@@ -3998,7 +3999,7 @@ function ChartCard({ title, description, tooltip, controls, footer, tall, auto, 
           <CardTitle className="text-base">{title}</CardTitle>
           {description && <CardDescription className="text-xs">{description}</CardDescription>}
         </div>
-        {tooltip && <InfoTooltip content={tooltip} />}
+        <ChartExplainer title={title} content={tooltip} description={description} className="-my-2 -mr-2" />
       </CardHeader>
       {controls && <div className="px-6 pb-3 -mt-1">{controls}</div>}
       <CardContent className={auto ? "" : (tall ? "h-[380px]" : "h-[300px]")}>
@@ -6075,18 +6076,5 @@ function OppThreatTooltip({ active, payload }: {
         <TooltipRow label="Appearances" value={`${d.appearances} (${d.starts} starts)`} />
       </div>
     </div>
-  );
-}
-
-function InfoTooltip({ content }: { content: string }) {
-  return (
-    <RadixTooltip>
-      <TooltipTrigger asChild>
-        <Info className="h-4 w-4 text-muted-foreground cursor-help shrink-0 mt-0.5" />
-      </TooltipTrigger>
-      <TooltipContent side="left" className="max-w-[250px]">
-        <p className="text-sm">{content}</p>
-      </TooltipContent>
-    </RadixTooltip>
   );
 }
