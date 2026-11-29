@@ -5,7 +5,7 @@ import { nonCompetitiveLabel } from "@/lib/hubMatchType";
 // server-side by /analytics/match-report. Reports can be saved (frozen as-is),
 // downloaded as a dark PPTX deck, and emailed to the coach list — the same
 // trio the GPS Match Report has.
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   useListMatches, getListMatchesQueryKey,
   useGetMatchReport, getGetMatchReportQueryKey,
@@ -39,6 +39,7 @@ import { VeoReportPanel } from "@/components/VeoReportPanel";
 import { MatchReportIdentity } from "@/components/report/MatchReportIdentity";
 import { SelectedPlayerStatsTable } from "@/components/veo/SelectedPlayerStatsTable";
 import type { FootballMatchReportModel } from "@/lib/matchReportPptx";
+import { saveMatchReportSnapshot } from "@/lib/saveMatchReportSnapshot";
 import { useAssistant } from "@/contexts/AssistantContext";
 
 interface Props {
@@ -156,41 +157,44 @@ export default function MatchReportTab({ teamId, seasonId, selectedMatchRowId, h
 
   const [saving, setSaving] = useState(false);
   const [saveMsg, setSaveMsg] = useState<string | null>(null);
+  const [videoSaveWarning, setVideoSaveWarning] = useState(false);
   const [downloading, setDownloading] = useState(false);
+  const saveScope = `${activeLeagueId}:${teamId}:${seasonId}:${selectedId}:${viewingSaved?.id ?? "live"}`;
+  const currentSaveScope = useRef(saveScope);
+  currentSaveScope.current = saveScope;
+  useEffect(() => {
+    setVideoSaveWarning(false);
+    setSaveMsg(null);
+  }, [saveScope]);
 
-  const saveReport = async () => {
-    if (!liveModel || activeLeagueId == null) return;
+  const saveReport = async (allowWithoutVideo = false) => {
+    if (!liveModel || activeLeagueId == null || selectedId == null || saving) return;
+    // Consent is valid only for the warning currently shown for this match.
+    if (allowWithoutVideo && !videoSaveWarning) return;
+    const scope = saveScope;
+    const isCurrent = () => currentSaveScope.current === scope;
     setSaving(true);
     setSaveMsg(null);
     try {
-      // Freeze the Veo intelligence with the save. The hook above may still be
-      // loading when the coach hits Save, so fetch it here rather than trust
-      // hook state — otherwise a quick save silently drops the video block.
-      let veo = liveModel.veo;
-      if (veo == null && selectedId != null) {
-        try {
-          const fresh = await getVeoReportStats({ leagueId: activeLeagueId, matchRowId: selectedId });
-          if (fresh.linked) veo = fresh;
-        } catch {
-          // No Veo snapshot is acceptable (unlinked match / transient error).
-        }
-      }
-      await createMatchReport({
-        leagueId: activeLeagueId,
-        matchRowId: selectedId ?? undefined,
-        title: `Match Report — ${liveModel.round} v ${liveModel.opponent}`,
-        round: liveModel.round,
-        opponent: liveModel.opponent,
-        matchDate: liveModel.matchDate ?? undefined,
-        data: { ...liveModel, veo } as unknown as Record<string, unknown>,
+      const result = await saveMatchReportSnapshot({
+        model: liveModel,
+        leagueId: activeLeagueId, matchRowId: selectedId, allowWithoutVideo,
+        fetchVideo: () => getVeoReportStats({ leagueId: activeLeagueId, matchRowId: selectedId }),
+        save: createMatchReport,
+        isCurrent,
       });
+      if (!isCurrent() || result === "cancelled") return;
+      if (result === "video-unavailable") {
+        setVideoSaveWarning(true);
+        return;
+      }
+      setVideoSaveWarning(false);
       await invalidateSaved();
-      setSaveMsg("Saved");
+      if (isCurrent()) setSaveMsg(result === "saved-without-video" ? "Saved without video" : "Saved");
     } catch {
-      setSaveMsg("Save failed — try again");
+      if (isCurrent()) setSaveMsg("Save failed — try again");
     } finally {
       setSaving(false);
-      setTimeout(() => setSaveMsg(null), 4000);
     }
   };
 
@@ -245,7 +249,7 @@ export default function MatchReportTab({ teamId, seasonId, selectedMatchRowId, h
         )}
         <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
           {!viewingSaved && (
-            <Button variant="outline" size="sm" onClick={saveReport} disabled={saving || !liveModel}>
+            <Button variant="outline" size="sm" onClick={() => void saveReport()} disabled={saving || !liveModel || videoSaveWarning}>
               {saving ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : <Save className="h-4 w-4 mr-1.5" />}
               {saveMsg ?? "Save report"}
             </Button>
@@ -257,6 +261,28 @@ export default function MatchReportTab({ teamId, seasonId, selectedMatchRowId, h
           {isAdmin && model && <EmailCoachesDialog model={model} />}
         </div>
       </div>
+
+      <Dialog open={videoSaveWarning} onOpenChange={open => { if (!saving) setVideoSaveWarning(open); }}>
+        <DialogContent className="report-scope">
+          <DialogHeader>
+            <DialogTitle>Video evidence could not be loaded</DialogTitle>
+            <DialogDescription>
+              {liveModel?.round} v {liveModel?.opponent}: we could not load or confirm the Veo snapshot.
+              This does not mean the match has no linked recording. No report has been saved.
+              Retry, or explicitly save without video evidence. A report saved without video will
+              stay that way, even if the video becomes available later.
+            </DialogDescription>
+          </DialogHeader>
+          {saveMsg && <p role="status" className="text-sm">{saveMsg}</p>}
+          <DialogFooter className="gap-2">
+            <Button variant="ghost" disabled={saving} onClick={() => setVideoSaveWarning(false)}>Cancel</Button>
+            <Button variant="outline" disabled={saving} onClick={() => void saveReport(true)}>Save without video</Button>
+            <Button disabled={saving} onClick={() => void saveReport()}>
+              {saving && <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />}Retry
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {report && model && (
         <>
