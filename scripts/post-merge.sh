@@ -1,4 +1,7 @@
 #!/bin/bash
-set -e
-pnpm install --frozen-lockfile
-pnpm --filter db push
+set -euo pipefail
+
+# Merge setup must not blindly reconcile the external database schema.
+# The API workflow applies the project's idempotent startup migrations.
+# Deliberate development schema pushes remain an explicit, separate command.
+CI=true pnpm install --frozen-lockfile --prefer-offline --prod=false
