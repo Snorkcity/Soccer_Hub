@@ -588,6 +588,63 @@ export interface VeoResolvedScore {
   source: VeoResolvedScoreSource;
 }
 
+export type VeoAttackingPressureMode = typeof VeoAttackingPressureMode[keyof typeof VeoAttackingPressureMode];
+
+
+export const VeoAttackingPressureMode = {
+  rich: 'rich',
+  'classic-located': 'classic-located',
+  'event-only': 'event-only',
+  unavailable: 'unavailable',
+} as const;
+
+export interface VeoPressureContribution {
+  min: number;
+  w: number;
+  own: boolean;
+  periodId: number;
+  reason: string;
+}
+
+export interface VeoPressurePoint {
+  min: number;
+  us: number;
+  them: number;
+  ownThreat: number;
+  opponentThreat: number;
+  periodId: number;
+}
+
+export type VeoAttackingPressureTotals = {
+  us: number;
+  them: number;
+};
+
+export type VeoAttackingPressureCoverage = {
+  shotsUs: number;
+  shotsThem: number;
+  locatedUs: number;
+  locatedThem: number;
+};
+
+export type VeoAttackingPressureGoalsItem = {
+  min: number;
+  own: boolean;
+  periodId: number;
+};
+
+export interface VeoAttackingPressure {
+  version: string;
+  mode: VeoAttackingPressureMode;
+  windowMinutes: number;
+  note: string;
+  totals: VeoAttackingPressureTotals;
+  coverage: VeoAttackingPressureCoverage;
+  contributions: VeoPressureContribution[];
+  goals: VeoAttackingPressureGoalsItem[];
+  rows: VeoPressurePoint[];
+}
+
 export interface VeoSeasonMatch {
   id: number;
   veoMatchId: string;
@@ -598,6 +655,7 @@ export interface VeoSeasonMatch {
   hubOpponent?: string | null;
   score: VeoResolvedScore;
   countsFor: VeoSeasonMatchCountsFor;
+  attackingPressure?: VeoAttackingPressure;
   countsAgainst: VeoSeasonMatchCountsAgainst;
 }
 
@@ -716,6 +774,7 @@ export interface VeoMatchDetail {
   hasEvents?: boolean;
   hasTracking?: boolean;
   hasMomentum?: boolean;
+  attackingPressure?: VeoAttackingPressure;
   score: VeoResolvedScore;
   events?: VeoEvent[] | null;
   stats?: VeoMatchDetailStats;
@@ -1211,6 +1270,7 @@ export interface VeoReportStats {
   periodMinutes?: number[];
   shots?: VeoShotTotals;
   momentum?: VeoMomentumBin[];
+  attackingPressure?: VeoAttackingPressure;
   findings?: VeoReportFinding[];
   timeline?: VeoReportMoment[];
   tilt?: VeoReportTiltPoint[];

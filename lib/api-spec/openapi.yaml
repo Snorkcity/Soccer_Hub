@@ -4617,6 +4617,7 @@ components:
         countsFor:
           type: object
           additionalProperties: { type: number }
+        attackingPressure: { $ref: "#/components/schemas/VeoAttackingPressure" }
         countsAgainst:
           type: object
           additionalProperties: { type: number }
@@ -4659,6 +4660,7 @@ components:
         hasEvents: { type: boolean }
         hasTracking: { type: boolean }
         hasMomentum: { type: boolean }
+        attackingPressure: { $ref: "#/components/schemas/VeoAttackingPressure" }
         score: { $ref: "#/components/schemas/VeoResolvedScore" }
         events:
           type: array
@@ -5119,6 +5121,62 @@ components:
         min: { type: integer }
         us: { type: number }
         them: { type: number }
+    VeoPressureContribution:
+      type: object
+      required: [min, w, own, periodId, reason]
+      properties:
+        min: { type: number }
+        w: { type: number }
+        own: { type: boolean }
+        periodId: { type: integer }
+        reason: { type: string }
+    VeoPressurePoint:
+      type: object
+      required: [min, us, them, ownThreat, opponentThreat, periodId]
+      properties:
+        min: { type: number }
+        us: { type: number }
+        them: { type: number }
+        ownThreat: { type: number }
+        opponentThreat: { type: number }
+        periodId: { type: integer }
+    VeoAttackingPressure:
+      type: object
+      required: [version, mode, windowMinutes, coverage, note, totals, contributions, goals, rows]
+      properties:
+        version: { type: string }
+        mode: { type: string, enum: [rich, classic-located, event-only, unavailable] }
+        windowMinutes: { type: integer }
+        note: { type: string }
+        totals:
+          type: object
+          required: [us, them]
+          properties:
+            us: { type: number }
+            them: { type: number }
+        coverage:
+          type: object
+          required: [shotsUs, shotsThem, locatedUs, locatedThem]
+          properties:
+            shotsUs: { type: integer }
+            shotsThem: { type: integer }
+            locatedUs: { type: integer }
+            locatedThem: { type: integer }
+        contributions:
+          type: array
+          items: { $ref: "#/components/schemas/VeoPressureContribution" }
+        goals:
+          type: array
+          items:
+            type: object
+            required: [min, own, periodId]
+            properties:
+              min: { type: number }
+              own: { type: boolean }
+              periodId: { type: integer }
+        rows:
+          type: array
+          items: { $ref: "#/components/schemas/VeoPressurePoint" }
     VeoReportStats:
       type: object
       required: [linked]
@@ -5134,6 +5192,7 @@ components:
         momentum:
           type: array
           items: { $ref: "#/components/schemas/VeoMomentumBin" }
+        attackingPressure: { $ref: "#/components/schemas/VeoAttackingPressure" }
         # ── Match intelligence (all optional for saved-jsonb back-compat) ──
         findings:
           type: array

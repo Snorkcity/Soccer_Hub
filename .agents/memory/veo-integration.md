@@ -122,9 +122,9 @@ route via exported syncVeoLeagueOnce/autoLinkVeoLeague).
 
 **Rule:** goal sequences are camera-derived observations, never official assist claims. Use only complete Analytics 2 action feeds; anchor each goal to its completed scoring shot, count only `pass` events with outcome `1`, and stop conservatively at turnovers, failed passes, restarts, or unexplained gaps.
 
-**Why:** rich MES events contain timestamps, team-relative 0–1 coordinates, player jerseys, and receiver attributes, but no official possession ID or assist relationship. Partial/classic feeds contain goals and shots without enough pass evidence.
+**Why:** rich MES events contain timestamps, pitch-relative 0–1 coordinates, player jerseys, and receiver attributes, but no official possession ID or assist relationship. Partial/classic feeds contain goals and shots without enough pass evidence.
 
-**How to apply:** use period time for football-minute matching (video time includes recording lead-in). In the team-relative coordinate system, x ≤ 1/3 is attacking, x ≤ 2/3 middle, otherwise defensive. Keep scorer/assister/pass-count suggestions read-only until a coach explicitly applies them, and never overwrite Dribl or manual goal details.
+**How to apply:** use period time for football-minute matching (video time includes recording lead-in). Persisted MES shot coordinates match classic pitch coordinates; normalise each team's action AND receiver coordinates using the saved period's own_side before interpreting zones. Only after normalising the attacking goal to x=0 does x ≤ 1/3 mean attacking. Earlier advice that raw MES coordinates were already team-relative was incorrect; do not extend that assumption to new analyses. Keep scorer/assister/pass-count suggestions read-only until a coach explicitly applies them, and never overwrite Dribl or manual goal details.
 
 ## Shot-map orientation (own_side)
 Rotate a period's pitch 180° when `own_side !== "left"` so Belconnen attacks right — i.e. flip on "right"/default, NOT on "left".

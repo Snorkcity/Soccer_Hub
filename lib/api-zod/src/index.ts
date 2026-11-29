@@ -1,4 +1,5 @@
 export * from "./goalEntryCompletion";
+export * from "./attackingPressure";
 export * from "./trainingGps";
 export * from "./seasonAccess";
 export * from "./generated/api";

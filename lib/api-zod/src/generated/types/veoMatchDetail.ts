@@ -5,6 +5,7 @@
  * Belconnen United FC Performance Hub API
  * OpenAPI spec version: 0.1.0
  */
+import type { VeoAttackingPressure } from './veoAttackingPressure';
 import type { VeoDirectionReview } from './veoDirectionReview';
 import type { VeoEvent } from './veoEvent';
 import type { VeoMatchDetailDirectionOverrides } from './veoMatchDetailDirectionOverrides';
@@ -27,6 +28,7 @@ export interface VeoMatchDetail {
   hasEvents?: boolean;
   hasTracking?: boolean;
   hasMomentum?: boolean;
+  attackingPressure?: VeoAttackingPressure;
   score: VeoResolvedScore;
   events?: VeoEvent[] | null;
   stats?: VeoMatchDetailStats;

@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef } from "react";
+import { PRESSURE_SHARE_FLOOR } from "@workspace/api-zod";
 import { nonCompetitiveLabel } from "@/lib/hubMatchType";
 import {
   useVeoSync,
@@ -34,6 +35,7 @@ import {
   type VeoGoalSequence,
   type VeoGoalSequenceReviewsResponse,
   type VeoEvent,
+  type VeoAttackingPressure,
   type VeoLinkRow,
   type VeoDirectionReview,
   type HubMatchOption,
@@ -106,14 +108,7 @@ const COMPARE_ORDER = [
   "FootballPenaltyKick", "FootballThrowIn", "FootballFoul", "FootballGoalKick",
 ];
 
-// Event-weighted attacking momentum (a field-tilt proxy from the event stream —
-// Veo doesn't expose true possession territory on this tier). Higher weight =
-// more threatening.
-const MOMENTUM_WEIGHT: Record<string, number> = {
-  FootballGoal: 6, FootballPenaltyKick: 5, FootballShot: 3,
-  FootballCornerKick: 2, FootballFreeKick: 1, FootballThrowIn: 0.3,
-};
-const BIN_MIN = 5; // minutes per momentum bar
+// Pressure is calculated once on the server; RAS territory is a separate measure.
 
 const isOwn = (e: VeoEvent) => e.team === "Own";
 
@@ -241,7 +236,7 @@ function VeoSeasonTooltip({ active, payload }: {
   ) {
     ctx.push({ label: "Veo event goals", value: `${row.veoGoalsFor} – ${row.veoGoalsAgainst}` });
   }
-  if (row.tilt != null && !shownNames.has("Field tilt")) ctx.push({ label: "Field tilt", value: `${row.tilt.toFixed(0)}% us` });
+  if (row.tilt != null && !shownNames.has("Pressure share")) ctx.push({ label: "Pressure share", value: `${row.tilt.toFixed(0)}% us` });
   return (
     <div className="rounded-lg border bg-card p-3 shadow-lg text-xs min-w-[190px] space-y-2">
       <div className="font-semibold text-sm">{row.label}</div>
@@ -252,7 +247,7 @@ function VeoSeasonTooltip({ active, payload }: {
               <span className="inline-block h-2 w-2 rounded-full" style={{ background: p.color }} />
               {p.name}
             </span>
-            <span>{p.name === "Field tilt" ? `${(Number(p.value) + 50).toFixed(0)}% us` : p.value}</span>
+            <span>{p.name === "Pressure share" ? `${(Number(p.value) + 50).toFixed(0)}% us` : p.value}</span>
           </div>
         ))}
       </div>
@@ -1190,12 +1185,9 @@ function SeasonView({ matches, shotMatches, passingMatches, matchSummaries, pass
       // Match view counts goals as shots too (a goal is an on-target shot).
       const shotsFor = n(f, "FootballShot") + n(f, "FootballGoal");
       const shotsAgainst = n(a, "FootballShot") + n(a, "FootballGoal");
-      let wFor = 0, wAgainst = 0;
-      for (const [type, w] of Object.entries(MOMENTUM_WEIGHT)) {
-        wFor += n(f, type) * w;
-        wAgainst += n(a, type) * w;
-      }
-      const tilt = wFor + wAgainst > 0 ? (wFor / (wFor + wAgainst)) * 100 : null;
+      const wFor = m.attackingPressure?.totals.us ?? 0;
+      const wAgainst = m.attackingPressure?.totals.them ?? 0;
+      const tilt = wFor + wAgainst >= PRESSURE_SHARE_FLOOR ? (wFor / (wFor + wAgainst)) * 100 : null;
       return {
         idx: i + 1,
         // Match ID (e.g. R16-WAN-BEL) when linked — matches GPS Insights so the
@@ -1517,9 +1509,9 @@ function SeasonView({ matches, shotMatches, passingMatches, matchSummaries, pass
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
         <StatCard label="Games with Veo events" value={String(totals.games)} />
         <StatCard
-          label="Avg field tilt (us)"
+          label="Avg pressure share (us)"
           value={totals.avgTilt != null ? `${totals.avgTilt.toFixed(0)}%` : "—"}
-          sub="Event-weighted momentum share"
+          sub="Pressure estimate; source coverage varies"
         />
         <StatCard label="Shots per game" value={`${totals.shotsForPg.toFixed(1)} – ${totals.shotsAgainstPg.toFixed(1)}`} sub="us – them" />
         <StatCard label="Corners per game" value={`${totals.cornersForPg.toFixed(1)} – ${totals.cornersAgainstPg.toFixed(1)}`} sub="us – them" />
@@ -1612,10 +1604,10 @@ function SeasonView({ matches, shotMatches, passingMatches, matchSummaries, pass
 
         <Card>
           <CardHeader>
-            <CardTitle>Field tilt per match</CardTitle>
+            <CardTitle>Attacking-pressure share per match</CardTitle>
             <CardDescription>
-              Momentum-style view: the middle line is an even 50/50 game. Bars up = we carried more of the threat,
-              bars down = they did — the further from the line, the more one-sided it was.
+              Share of detected attacking pressure, not possession or scoring probability. Up = more for us; down = more for them.
+              Small activity totals are left blank rather than overstating a 100% share. Coverage can differ between recordings.
               Dashed line is the season average{totals.avgTilt != null ? ` (${totals.avgTilt.toFixed(0)}% us)` : ""}.
             </CardDescription>
           </CardHeader>
@@ -1635,7 +1627,7 @@ function SeasonView({ matches, shotMatches, passingMatches, matchSummaries, pass
                 {totals.avgTilt != null && (
                   <ReferenceLine y={totals.avgTilt - 50} stroke={C_US} strokeDasharray="5 4" />
                 )}
-                <Bar dataKey="tiltDiff" name="Field tilt">
+                <Bar dataKey="tiltDiff" name="Pressure share">
                   {rows.map((r, i) => (
                     <Cell key={i} fill={(r.tiltDiff ?? 0) >= 0 ? C_US : C_THEM} />
                   ))}
@@ -2139,6 +2131,7 @@ function MatchView({ match, events, passing, passingLoading, analyticsEnabled, t
     startsAt?: string | null;
     periods?: unknown;
     passDetails?: Record<string, unknown> | null;
+    attackingPressure?: VeoAttackingPressure;
     score: {
       goalsFor: number;
       goalsAgainst: number;
@@ -2154,6 +2147,7 @@ function MatchView({ match, events, passing, passingLoading, analyticsEnabled, t
   timing: MatchTimingPolicy;
 }) {
   const opp = opponentOf(match);
+  const pressure = match.attackingPressure;
   const periodDurations = veoPeriodDurationsMinutes(match.periods, timing);
   const matchMinutes = veoMatchDurationMinutes(periodDurations, timing);
   const timelineTicks = matchTimelineTicks(timing, matchMinutes);
@@ -2393,20 +2387,8 @@ function MatchView({ match, events, passing, passingLoading, analyticsEnabled, t
     return rows;
   }, [events, match.score.goalsFor, match.score.goalsAgainst]);
 
-  // Field-tilt / momentum: event-weighted, per 5-min bin, us positive / them negative.
-  const momentum = useMemo(() => {
-    const minuteOf = makeMinuteOf(match.periods, timing);
-    const bins = Math.ceil(matchMinutes / BIN_MIN);
-    const arr = Array.from({ length: bins }, (_, i) => ({ min: i * BIN_MIN, us: 0, them: 0 }));
-    for (const e of events) {
-      const w = MOMENTUM_WEIGHT[e.event_type];
-      if (!w) continue;
-      const idx = Math.min(bins - 1, Math.floor(minuteOf(e) / BIN_MIN));
-      if (idx < 0) continue;
-      if (isOwn(e)) arr[idx].us += w; else arr[idx].them -= w;
-    }
-    return arr;
-  }, [events, match.periods, matchMinutes, timing]);
+  // Minute peaks with trailing 3-minute, period-aware smoothing.
+  const momentum = pressure?.rows ?? [];
 
   // Field-tilt timeline sampled every 5 minutes through this grade's match.
   // our share of the weighted threat events (shots, goals, corners, frees…)
@@ -2416,9 +2398,7 @@ function MatchView({ match, events, passing, passingLoading, analyticsEnabled, t
   // thirds exist: our share of the attacking-third possession time that half.
   const tiltLine = useMemo(() => {
     const minuteOf = makeMinuteOf(match.periods, timing);
-    const evs = events
-      .map((e) => ({ min: minuteOf(e), w: MOMENTUM_WEIGHT[e.event_type] ?? 0, own: isOwn(e) }))
-      .filter((e) => e.w > 0);
+    const evs = pressure?.contributions ?? [];
     if (evs.length === 0) return null;
 
     // Per-half territory tilt from RAS possession-by-thirds (the raw pass
@@ -2458,7 +2438,10 @@ function MatchView({ match, events, passing, passingLoading, analyticsEnabled, t
     const rows: { min: number; tiltDiff: number | null; evUs: number; evThem: number; passDiff: number | null }[] = [];
     for (const t of matchTimelineTicks(timing, maxMin, 5)) {
       let us = 0, them = 0, evUs = 0, evThem = 0;
+      const pid = durMin.findIndex((_, i) => t >= veoPeriodStartMinute(i, durMin, timing)
+        && (t < veoPeriodEndMinute(i, durMin, timing) || i === durMin.length - 1 && t <= veoPeriodEndMinute(i, durMin, timing))) + 1;
       for (const e of evs) {
+        if (e.periodId !== pid) continue;
         if (e.min < t - HALF_WINDOW || e.min >= t + HALF_WINDOW) continue;
         if (e.own) { us += e.w; evUs++; } else { them += e.w; evThem++; }
       }
@@ -2468,14 +2451,14 @@ function MatchView({ match, events, passing, passingLoading, analyticsEnabled, t
       const seg = halfTilt.find((h, i) => t >= h.from && (i === halfTilt.length - 1 ? t <= h.to : t < h.to));
       rows.push({
         min: t,
-        tiltDiff: tot > 0 ? Number(((us / tot) * 100 - 50).toFixed(1)) : null,
+        tiltDiff: tot >= PRESSURE_SHARE_FLOOR ? Number(((us / tot) * 100 - 50).toFixed(1)) : null,
         evUs, evThem,
         passDiff: seg ? Number((seg.tilt - 50).toFixed(1)) : null,
       });
     }
     const halfAt = veoPeriodStartMinute(1, durMin, timing);
     return { rows, maxMin, halfAt, hasPass: halfTilt.length > 0 };
-  }, [events, match.periods, match.passDetails, matchMinutes, timing]);
+  }, [pressure, match.periods, match.passDetails, matchMinutes, timing]);
 
   // Shot map: normalise so we always attack to the right, them to the left.
   const shots = useMemo(() => {
@@ -2517,19 +2500,14 @@ function MatchView({ match, events, passing, passingLoading, analyticsEnabled, t
     const corners = { us: 0, them: 0 };
     for (const e of events) if (e.event_type === "FootballCornerKick") (isOwn(e) ? corners.us++ : corners.them++);
     add("Corners", corners.us, corners.them);
-    let wUs = 0, wThem = 0;
-    for (const e of events) {
-      const w = MOMENTUM_WEIGHT[e.event_type];
-      if (!w) continue;
-      if (isOwn(e)) wUs += w; else wThem += w;
-    }
-    add("Field tilt", wUs, wThem, (v) => `${Math.round((v / (wUs + wThem)) * 100)}%`);
+    const wUs = pressure?.totals.us ?? 0, wThem = pressure?.totals.them ?? 0;
+    if (wUs + wThem >= PRESSURE_SHARE_FLOOR) add("Attacking pressure", wUs, wThem, (v) => `${Math.round((v / (wUs + wThem)) * 100)}%`);
     if (passStats) {
       add("Possession", passStats.possMinUs, passStats.possMinThem, (v) => `${v.toFixed(1)} min`);
       add("Passes", passStats.passesUs, passStats.passesThem);
     }
     return rows;
-  }, [events, shotTotals, passStats]);
+  }, [events, shotTotals, passStats, pressure]);
 
   // Shot timeline: every shot (both teams) placed on the match clock; goals highlighted.
   const timeline = useMemo(() => {
@@ -2921,22 +2899,37 @@ function MatchView({ match, events, passing, passingLoading, analyticsEnabled, t
 
         <Card>
           <CardHeader>
-            <CardTitle>Attacking momentum</CardTitle>
-            <CardDescription>Event-weighted field tilt in {BIN_MIN}-min blocks — up is us, down is {opp}.</CardDescription>
+            <CardTitle>Attacking momentum · pressure estimate</CardTitle>
+            <CardDescription>Strongest threat per team per minute, smoothed over up to 3 minutes within each period. Up = our advantage; down = {opp}'s. Not scoring probability.</CardDescription>
           </CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={280}>
               <BarChart data={momentum} stackOffset="sign" margin={{ left: -10, right: 10 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis dataKey="min" {...AXIS} tickFormatter={(m) => `${m}'`} />
-                <YAxis {...AXIS} />
-                <Tooltip contentStyle={TOOLTIP_BOX} cursor={{ fill: "hsl(var(--muted)/0.3)" }}
-                  formatter={(v: number, n) => [Math.abs(v).toFixed(1), n]} labelFormatter={(m) => `${m}–${Number(m) + BIN_MIN} min`} />
+                <XAxis dataKey="min" type="number" domain={[0, matchMinutes]} ticks={timelineTicks} {...AXIS} tickFormatter={(m) => `${m}'`} />
+                <YAxis {...AXIS} domain={[-100, 100]} ticks={[-100, -50, 0, 50, 100]} />
+                <Tooltip cursor={{ fill: "hsl(var(--muted)/0.3)" }} content={({ active, payload }) => {
+                  const r = payload?.[0]?.payload;
+                  if (!active || !r) return null;
+                  return <div style={TOOLTIP_BOX} className="rounded-md border p-3 text-xs">
+                    <p className="mb-2 font-semibold">{Number(r.min).toFixed(1)} min · trailing pressure window</p>
+                    <p>Belconnen: {Number(r.ownThreat).toFixed(1)} units</p>
+                    <p>{opp}: {Number(r.opponentThreat).toFixed(1)} units</p>
+                    <p className="mt-1 text-muted-foreground">Bar = difference · window resets at breaks</p>
+                  </div>;
+                }} />
                 <ReferenceLine y={0} stroke="hsl(var(--muted-foreground))" />
-                <Bar dataKey="us" name="Belconnen" fill={C_US} stackId="m" />
-                <Bar dataKey="them" name={opp} fill={C_THEM} stackId="m" />
+                <Bar dataKey="us" name="Belconnen" fill={C_US} stackId="m" maxBarSize={8} />
+                <Bar dataKey="them" name={opp} fill={C_THEM} stackId="m" maxBarSize={8} />
+                {pressure?.goals.map((g, i) => <ReferenceLine key={`${g.periodId}-${g.min}-${i}`} x={g.min} stroke={g.own ? C_US : C_THEM} strokeDasharray="2 4" label={{ value: "G", position: "insideTop", fontSize: 10 }} />)}
               </BarChart>
             </ResponsiveContainer>
+            {momentum.length === 0 && <p className="text-sm text-muted-foreground">Pressure is unavailable without attributable, timed events.</p>}
+            <p className="mt-2 text-xs text-muted-foreground">G = Veo goal event, shown separately without a scoring bonus. Raw shot labels and official statistics are unchanged.</p>
+            <details className="mt-3 text-xs text-muted-foreground"><summary className="cursor-pointer">How this is calculated · {pressure?.mode ?? "unavailable"}</summary>
+              <p className="mt-2">{pressure?.note}</p>
+              <p className="mt-2">Distance and goal angle use a reference 105 × 68 m pitch. Close central attempts count more than distant or wide attempts. Each attack contributes its strongest action; each minute retains the strongest threat per team. Ordinary possession and passing volume earn no points. A wide shot label is not automatically declared a cross. Weights are heuristic and not calibrated to scoring probability. Percentage shares are omitted below 20 pressure units to avoid overstating negligible activity; this is a display safeguard, not a confidence test.</p>
+            </details>
           </CardContent>
         </Card>
       </div>
@@ -2944,10 +2937,10 @@ function MatchView({ match, events, passing, passingLoading, analyticsEnabled, t
       {tiltLine && (
         <Card>
           <CardHeader>
-            <CardTitle>Field tilt through the match</CardTitle>
+            <CardTitle>Attacking-pressure share through the match</CardTitle>
             <CardDescription>
-              Our share of the threat (shots, corners, frees — same weights as the momentum chart) sampled every 5 minutes over a rolling 15-minute window.
-              Midline is an even game; above it we were on top, below it {opp} were.
+              Our share of the location-aware pressure contributions, sampled every 5 minutes over a 15-minute window.
+              Midline is balanced detected pressure—not equal possession or proof of control. A large share can still mean little danger; compare the pressure amounts above.
               {tiltLine.hasPass && <> The dashed line adds territory — our share of the time either side spent with the ball in their attacking third, per recorded period rather than per minute.</>}
             </CardDescription>
           </CardHeader>
@@ -2966,9 +2959,9 @@ function MatchView({ match, events, passing, passingLoading, analyticsEnabled, t
                       <div className="rounded-lg border bg-card p-3 shadow-lg text-xs min-w-[170px] space-y-1">
                         <div className="font-semibold">{Math.max(0, Number(label) - 7.5).toFixed(0)}–{Math.min(tiltLine.maxMin, Number(label) + 7.5).toFixed(0)} min window</div>
                         {row.tiltDiff != null && (
-                          <div className="flex justify-between gap-6"><span className="text-muted-foreground">Field tilt</span><span className="font-medium">{(row.tiltDiff + 50).toFixed(0)}% us</span></div>
+                          <div className="flex justify-between gap-6"><span className="text-muted-foreground">Pressure share</span><span className="font-medium">{(row.tiltDiff + 50).toFixed(0)}% us</span></div>
                         )}
-                        <div className="flex justify-between gap-6"><span className="text-muted-foreground">Threat events</span><span>{row.evUs} us · {row.evThem} them</span></div>
+                        <div className="flex justify-between gap-6"><span className="text-muted-foreground">Pressure contributions</span><span>{row.evUs} us · {row.evThem} them</span></div>
                         {row.passDiff != null && (
                           <div className="flex justify-between gap-6"><span className="text-muted-foreground">Territory (period)</span><span>{(row.passDiff + 50).toFixed(0)}% us</span></div>
                         )}
@@ -2980,7 +2973,7 @@ function MatchView({ match, events, passing, passingLoading, analyticsEnabled, t
                 {periodBreaks.map(b => (
                   <ReferenceLine key={b.label} x={b.minute} stroke="hsl(var(--border))" strokeDasharray="4 4" label={{ value: b.label, fontSize: 10, fill: "hsl(var(--muted-foreground))", position: "top" }} />
                 ))}
-                <Line dataKey="tiltDiff" name="Field tilt" stroke={C_US} strokeWidth={2.5} dot={{ r: 2.5, fill: C_US, strokeWidth: 0 }} connectNulls />
+                <Line dataKey="tiltDiff" name="Pressure share" stroke={C_US} strokeWidth={2.5} dot={{ r: 2.5, fill: C_US, strokeWidth: 0 }} connectNulls={false} />
                 {tiltLine.hasPass && (
                   <Line type="stepAfter" dataKey="passDiff" name="Territory" stroke="hsl(var(--foreground))" strokeWidth={1.5} strokeDasharray="6 4" dot={false} connectNulls={false} />
                 )}

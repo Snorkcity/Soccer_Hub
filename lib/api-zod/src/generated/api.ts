@@ -5865,6 +5865,42 @@ export const GetVeoSeasonResponse = zod.object({
   "source": zod.enum(['official', 'veo-events'])
 }),
   "countsFor": zod.record(zod.string(), zod.number()),
+  "attackingPressure": zod.object({
+  "version": zod.string(),
+  "mode": zod.enum(['rich', 'classic-located', 'event-only', 'unavailable']),
+  "windowMinutes": zod.number(),
+  "note": zod.string(),
+  "totals": zod.object({
+  "us": zod.number(),
+  "them": zod.number()
+}),
+  "coverage": zod.object({
+  "shotsUs": zod.number(),
+  "shotsThem": zod.number(),
+  "locatedUs": zod.number(),
+  "locatedThem": zod.number()
+}),
+  "contributions": zod.array(zod.object({
+  "min": zod.number(),
+  "w": zod.number(),
+  "own": zod.boolean(),
+  "periodId": zod.number(),
+  "reason": zod.string()
+})),
+  "goals": zod.array(zod.object({
+  "min": zod.number(),
+  "own": zod.boolean(),
+  "periodId": zod.number()
+})),
+  "rows": zod.array(zod.object({
+  "min": zod.number(),
+  "us": zod.number(),
+  "them": zod.number(),
+  "ownThreat": zod.number(),
+  "opponentThreat": zod.number(),
+  "periodId": zod.number()
+}))
+}).optional(),
   "countsAgainst": zod.record(zod.string(), zod.number())
 }))
 })
@@ -6243,6 +6279,42 @@ export const GetVeoMatchResponse = zod.object({
   "hasEvents": zod.boolean().optional(),
   "hasTracking": zod.boolean().optional(),
   "hasMomentum": zod.boolean().optional(),
+  "attackingPressure": zod.object({
+  "version": zod.string(),
+  "mode": zod.enum(['rich', 'classic-located', 'event-only', 'unavailable']),
+  "windowMinutes": zod.number(),
+  "note": zod.string(),
+  "totals": zod.object({
+  "us": zod.number(),
+  "them": zod.number()
+}),
+  "coverage": zod.object({
+  "shotsUs": zod.number(),
+  "shotsThem": zod.number(),
+  "locatedUs": zod.number(),
+  "locatedThem": zod.number()
+}),
+  "contributions": zod.array(zod.object({
+  "min": zod.number(),
+  "w": zod.number(),
+  "own": zod.boolean(),
+  "periodId": zod.number(),
+  "reason": zod.string()
+})),
+  "goals": zod.array(zod.object({
+  "min": zod.number(),
+  "own": zod.boolean(),
+  "periodId": zod.number()
+})),
+  "rows": zod.array(zod.object({
+  "min": zod.number(),
+  "us": zod.number(),
+  "them": zod.number(),
+  "ownThreat": zod.number(),
+  "opponentThreat": zod.number(),
+  "periodId": zod.number()
+}))
+}).optional(),
   "score": zod.object({
   "goalsFor": zod.number().min(getVeoMatchResponseScoreGoalsForMin),
   "goalsAgainst": zod.number().min(getVeoMatchResponseScoreGoalsAgainstMin),
@@ -6707,6 +6779,42 @@ export const GetVeoReportStatsResponse = zod.object({
   "us": zod.number(),
   "them": zod.number()
 })).optional(),
+  "attackingPressure": zod.object({
+  "version": zod.string(),
+  "mode": zod.enum(['rich', 'classic-located', 'event-only', 'unavailable']),
+  "windowMinutes": zod.number(),
+  "note": zod.string(),
+  "totals": zod.object({
+  "us": zod.number(),
+  "them": zod.number()
+}),
+  "coverage": zod.object({
+  "shotsUs": zod.number(),
+  "shotsThem": zod.number(),
+  "locatedUs": zod.number(),
+  "locatedThem": zod.number()
+}),
+  "contributions": zod.array(zod.object({
+  "min": zod.number(),
+  "w": zod.number(),
+  "own": zod.boolean(),
+  "periodId": zod.number(),
+  "reason": zod.string()
+})),
+  "goals": zod.array(zod.object({
+  "min": zod.number(),
+  "own": zod.boolean(),
+  "periodId": zod.number()
+})),
+  "rows": zod.array(zod.object({
+  "min": zod.number(),
+  "us": zod.number(),
+  "them": zod.number(),
+  "ownThreat": zod.number(),
+  "opponentThreat": zod.number(),
+  "periodId": zod.number()
+}))
+}).optional(),
   "findings": zod.array(zod.object({
   "tone": zod.enum(['good', 'watch', 'info']),
   "text": zod.string()

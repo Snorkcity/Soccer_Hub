@@ -10,6 +10,8 @@ import { Router, type IRouter } from "express";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { createHash } from "node:crypto";
 import { syncVeoTrainingPlayers } from "../lib/veoTrainingPlayers";
+import { buildVeoAttackingPressure } from "../lib/veoAttackingPressure";
+import { PRESSURE_SHARE_FLOOR, type VeoAttackingPressure } from "@workspace/api-zod";
 import { db, veoMatchesTable, veoAnalytics2Table, veoGoalSequenceReviewsTable, leaguesTable, matchesTable, seasonsTable, goalsTable } from "@workspace/db";
 import {
   defaultVeoCreds,
@@ -669,6 +671,10 @@ router.get("/veo/matches", async (req, res) => {
 router.get("/veo/season", async (req, res) => {
   const leagueId = Number(req.query.leagueId);
   if (!Number.isFinite(leagueId)) return res.status(400).json({ error: "leagueId required" });
+  const [pressureLeague] = await db.select({ name: leaguesTable.name }).from(leaguesTable).where(eq(leaguesTable.id, leagueId)).limit(1);
+  const pressureSources = await db.select({ veoMatchId: veoAnalytics2Table.veoMatchId, status: veoAnalytics2Table.status,
+    matchEvents: sql<unknown>`${veoAnalytics2Table.raw}->'matchEvents'` }).from(veoAnalytics2Table)
+    .where(eq(veoAnalytics2Table.leagueId, leagueId));
   const rows = await db
     .select({
       id: veoMatchesTable.id,
@@ -677,6 +683,8 @@ router.get("/veo/season", async (req, res) => {
       opponent: veoMatchesTable.opponent,
       startsAt: veoMatchesTable.startsAt,
       events: veoMatchesTable.events,
+      periods: veoMatchesTable.periods,
+      directionOverrides: veoMatchesTable.directionOverrides,
       matchCode: matchesTable.matchId,
       hubOpponent: matchesTable.opponent,
       hubGoalsScored: matchesTable.goalsScored,
@@ -706,6 +714,8 @@ router.get("/veo/season", async (req, res) => {
       score: resolveVeoScore(r.events, r.hubGoalsScored, r.hubGoalsConceded),
       countsFor,
       countsAgainst,
+      attackingPressure: buildVeoAttackingPressure(r.events, effectiveVeoPeriods(r.periods, r.directionOverrides),
+        pressureLeague?.name, pressureSources.find(a => a.veoMatchId === r.veoMatchId)),
     };
   });
   return res.json({ matches });
@@ -1160,6 +1170,10 @@ router.get("/veo/match", async (req, res) => {
     .limit(1);
   if (rows.length === 0) return res.status(404).json({ error: "Not found" });
   const row = rows[0];
+  const [pressureLeague] = await db.select({ name: leaguesTable.name }).from(leaguesTable).where(eq(leaguesTable.id, leagueId)).limit(1);
+  const [pressureSource] = await db.select({ status: veoAnalytics2Table.status,
+    matchEvents: sql<unknown>`${veoAnalytics2Table.raw}->'matchEvents'` }).from(veoAnalytics2Table)
+    .where(and(eq(veoAnalytics2Table.leagueId, leagueId), eq(veoAnalytics2Table.veoMatchId, row.veoMatchId))).limit(1);
   const [hubResult] = row.matchId == null
     ? []
     : await db
@@ -1172,6 +1186,7 @@ router.get("/veo/match", async (req, res) => {
         .limit(1);
   return res.json({
     ...row,
+    attackingPressure: buildVeoAttackingPressure(row.events, effectiveVeoPeriods(row.periods, row.directionOverrides), pressureLeague?.name, pressureSource),
     score: resolveVeoScore(row.events, hubResult?.goalsScored, hubResult?.goalsConceded),
     rawPeriods: row.periods,
     periods: effectiveVeoPeriods(row.periods, row.directionOverrides),
@@ -1697,15 +1712,6 @@ router.post("/entry/veo-remove", async (req, res) => {
 // ── Report stats (shots + momentum) for a linked Hub match ──────────────────
 // Mirrors the client-side maths on the Veo Insights tab (see VeoInsights.tsx):
 // same event weights, same 5-minute bins, same shot definition.
-const MOMENTUM_WEIGHT: Record<string, number> = {
-  FootballGoal: 6,
-  FootballPenaltyKick: 5,
-  FootballShot: 3,
-  FootballCornerKick: 2,
-  FootballFreeKick: 1,
-  FootballThrowIn: 0.3,
-};
-const BIN_MIN = 5;
 
 interface VeoEventLite {
   event_type?: string;
@@ -1727,6 +1733,7 @@ function computeMatchIntel(
   passDetails: unknown,
   opp: string,
   timing: MatchTimingPolicy,
+  pressure: VeoAttackingPressure,
 ) {
   const evts = (Array.isArray(events) ? events : []) as (VeoEventLite & { x?: number; z?: number })[];
   const isOwn = (e: VeoEventLite) => e.team === "Own";
@@ -1751,9 +1758,7 @@ function computeMatchIntel(
     .sort((a, b) => a.min - b.min);
 
   // Weighted threat events for tilt/shares.
-  const wEvts = evts
-    .map((e) => ({ min: minuteOf(e), w: MOMENTUM_WEIGHT[e.event_type ?? ""] ?? 0, own: isOwn(e) }))
-    .filter((e) => e.w > 0);
+  const wEvts = pressure.contributions;
   // Per-half territory from RAS possession-by-thirds when available.
   const halfTilt: { from: number; to: number; tilt: number }[] = [];
   let possSecUs = 0, possSecThem = 0;
@@ -1800,7 +1805,10 @@ function computeMatchIntel(
   if (wEvts.length > 0) {
     for (const t of matchTimelineTicks(timing, maxMin, 5)) {
       let us = 0, them = 0;
+      const pid = durMin.findIndex((_, i) => t >= veoPeriodStartMinute(i, durMin, timing)
+        && (t < veoPeriodEndMinute(i, durMin, timing) || i === durMin.length - 1 && t <= veoPeriodEndMinute(i, durMin, timing))) + 1;
       for (const e of wEvts) {
+        if (e.periodId !== pid) continue;
         if (e.min < t - HALF_WINDOW || e.min >= t + HALF_WINDOW) continue;
         if (e.own) us += e.w; else them += e.w;
       }
@@ -1808,7 +1816,7 @@ function computeMatchIntel(
       const seg = halfTilt.find((h, i) => t >= h.from && (i === halfTilt.length - 1 ? t <= h.to : t < h.to));
       tilt.push({
         min: t,
-        tiltDiff: tot > 0 ? Number(((us / tot) * 100 - 50).toFixed(1)) : null,
+        tiltDiff: tot >= PRESSURE_SHARE_FLOOR ? Number(((us / tot) * 100 - 50).toFixed(1)) : null,
         passDiff: seg ? Number((seg.tilt - 50).toFixed(1)) : null,
       });
     }
@@ -1819,17 +1827,16 @@ function computeMatchIntel(
     let us = 0, them = 0;
     for (const e of wEvts) if (e.min >= from && e.min < to) (e.own ? us += e.w : them += e.w);
     const tot = us + them;
-    return tot > 0 ? (us / tot) * 100 : null;
+    return tot >= PRESSURE_SHARE_FLOOR ? (us / tot) * 100 : null;
   };
   const periodShare = (periodId: number) => {
     let us = 0, them = 0;
-    for (const event of evts) {
-      if ((Number(event.period_id) || 1) !== periodId) continue;
-      const weight = MOMENTUM_WEIGHT[event.event_type ?? ""] ?? 0;
-      if (isOwn(event)) us += weight; else them += weight;
+    for (const event of wEvts) {
+      if (event.periodId !== periodId) continue;
+      if (event.own) us += event.w; else them += event.w;
     }
     const total = us + them;
-    return total > 0 ? (us / total) * 100 : null;
+    return total >= PRESSURE_SHARE_FLOOR ? (us / total) * 100 : null;
   };
   const count = (type: string, own: boolean) =>
     evts.filter((e) => e.event_type === type && isOwn(e) === own).length;
@@ -1857,7 +1864,7 @@ function computeMatchIntel(
   addRadar("Corners", cornersUs, cornersThem, String(cornersUs), String(cornersThem));
   let wUs = 0, wThem = 0;
   for (const e of wEvts) (e.own ? wUs += e.w : wThem += e.w);
-  addRadar("Field tilt", wUs, wThem,
+  if (wUs + wThem >= PRESSURE_SHARE_FLOOR) addRadar("Attacking pressure", wUs, wThem,
     `${wUs + wThem > 0 ? Math.round((wUs / (wUs + wThem)) * 100) : 50}%`,
     `${wUs + wThem > 0 ? Math.round((wThem / (wUs + wThem)) * 100) : 50}%`);
   if (possession) addRadar("Possession", possSecUs, possSecThem, `${possession.usMin.toFixed(1)} min`, `${possession.themMin.toFixed(1)} min`);
@@ -1869,8 +1876,7 @@ function computeMatchIntel(
   // Shot dominance / deficit.
   if (shotsUs + shotsThem >= 8) {
     const s = (shotsUs / (shotsUs + shotsThem)) * 100;
-    if (s >= 65) findings.push({ kind: "shots", tone: "good", weight: 3, text: `We had ${shotsUs} of the ${shotsUs + shotsThem} shots (${pct(s)}) — the video suggests we controlled the chance creation.` });
-    else if (s <= 35) findings.push({ kind: "shots", tone: "watch", weight: 4, text: `${opp} out-shot us ${shotsThem}–${shotsUs} — worth checking on the video how their chances kept building.` });
+    if (s >= 65 || s <= 35) findings.push({ kind: "shots", tone: "info", weight: 1, text: `Veo recorded ${shotsUs} shot/goal events for us and ${shotsThem} for ${opp}. These are raw labels, not chance quality: check wide deliveries and disputed crosses on video before interpreting the count.` });
   }
 
   // Goals with / against the run of play (15 min before the goal).
@@ -1909,7 +1915,7 @@ function computeMatchIntel(
   const last15 = share(lastFrom, maxMin + 0.001);
   if (last15 != null) {
     if (last15 >= 70) findings.push({ kind: "finish", tone: "good", weight: 2, text: `We finished on top — most of the late threat (${pct(last15)}) was ours in the closing 15 minutes.` });
-    else if (last15 <= 30) findings.push({ kind: "finish", tone: "watch", weight: 3, text: `${opp} finished the stronger — most of the late threat was theirs; game management in the closing stages is worth a look.` });
+    else if (last15 <= 30) findings.push({ kind: "finish", tone: "watch", weight: 3, text: `${opp} had more detected attacking pressure late on. This may reflect our block, score state or their attack quality—not necessarily poorer game management. Check where the threat actually reached on video.` });
   }
 
   // Shot bursts (3+ shots by one side inside 10 minutes) that didn't pay.
@@ -1925,17 +1931,17 @@ function computeMatchIntel(
     return null;
   };
   const ourBurst = burst(true);
-  if (ourBurst) findings.push({ kind: "burst-us", tone: "info", weight: 2, text: `${ourBurst.n} shots between ${ourBurst.from}'–${ourBurst.to}' without a goal — a spell of real pressure that didn't pay; the final pass and set-piece detail from that period may be worth a look.` });
+  if (ourBurst) findings.push({ kind: "burst-us", tone: "info", weight: 1, text: `Veo labelled ${ourBurst.n} shot events between ${ourBurst.from}'–${ourBurst.to}' without a goal. Check their locations and the video: several labels may be wide deliveries rather than good chances.` });
   const theirBurst = burst(false);
-  if (theirBurst) findings.push({ kind: "burst-them", tone: "watch", weight: 4, text: `${opp} had ${theirBurst.n} shots between ${theirBurst.from}'–${theirBurst.to}' — we rode out a dangerous spell; checking how it started could be useful.` });
+  if (theirBurst) findings.push({ kind: "burst-them", tone: "info", weight: 1, text: `Veo labelled ${theirBurst.n} shot events for ${opp} between ${theirBurst.from}'–${theirBurst.to}'. This count alone does not establish a dangerous spell; review angle, distance and possible cross labels.` });
 
   // Possession without penetration (needs RAS possession).
-  if (possession && shotsUs + shotsThem >= 8) {
-    const shotShare = (shotsUs / (shotsUs + shotsThem)) * 100;
-    if (possession.usPct >= 58 && shotShare <= 45) {
-      findings.push({ kind: "poss", tone: "watch", weight: 4, text: `Plenty of ball (${pct(possession.usPct)} possession) but fewer of the shots (${pct(shotShare)}) — this looks like possession without penetration; the final third is worth a review.` });
-    } else if (possession.usPct <= 42 && shotShare >= 55) {
-      findings.push({ kind: "poss", tone: "good", weight: 3, text: `Less of the ball (${pct(possession.usPct)}) but more of the shots (${pct(shotShare)}) — the video suggests we were efficient with our possession.` });
+  if (possession && wUs + wThem >= PRESSURE_SHARE_FLOOR) {
+    const pressureShare = (wUs / (wUs + wThem)) * 100;
+    if (possession.usPct >= 58 && pressureShare <= 45) {
+      findings.push({ kind: "poss", tone: "watch", weight: 4, text: `Plenty of ball (${pct(possession.usPct)} possession) but a smaller share of detected pressure (${pct(pressureShare)}). We may have struggled to penetrate, though score state, the opponent's block and missing event detail are alternatives to check.` });
+    } else if (possession.usPct <= 42 && pressureShare >= 55) {
+      findings.push({ kind: "poss", tone: "good", weight: 3, text: `Less of the ball (${pct(possession.usPct)}) but more detected pressure (${pct(pressureShare)}). This could reflect effective transition attacks or a controlled block; check the video rather than equating possession with danger.` });
     }
   }
 
@@ -1968,7 +1974,7 @@ function computeMatchIntel(
   };
 }
 
-function computeReportStats(events: unknown[], periods: unknown, timing: MatchTimingPolicy) {
+function computeReportStats(events: unknown[], periods: unknown, timing: MatchTimingPolicy, pressure: VeoAttackingPressure) {
   const evts = (Array.isArray(events) ? events : []) as VeoEventLite[];
   const isOwn = (e: VeoEventLite) => e.team === "Own";
 
@@ -1980,17 +1986,7 @@ function computeReportStats(events: unknown[], periods: unknown, timing: MatchTi
   // Minute-of-match using real period durations when Veo provides them.
   const durMin = veoPeriodDurationsMinutes(periods, timing);
   const matchMinutes = veoMatchDurationMinutes(durMin, timing);
-  const minuteOf = (event: VeoEventLite) => veoEventMatchMinute(event, durMin, timing);
-  const bins = Math.ceil(matchMinutes / BIN_MIN);
-  const momentum = Array.from({ length: bins }, (_, i) => ({ min: i * BIN_MIN, us: 0, them: 0 }));
-  for (const e of evts) {
-    const w = MOMENTUM_WEIGHT[e.event_type ?? ""];
-    if (!w) continue;
-    const idx = Math.min(bins - 1, Math.floor(minuteOf(e) / BIN_MIN));
-    if (idx < 0) continue;
-    if (isOwn(e)) momentum[idx].us += w;
-    else momentum[idx].them -= w;
-  }
+  const momentum = pressure.rows;
 
   return { shots: { us: shotsUs, them: shotsThem }, momentum, matchMinutes };
 }
@@ -2244,6 +2240,7 @@ router.get("/veo/report-stats", async (req, res) => {
     .select({
       id: veoMatchesTable.id,
       startsAt: veoMatchesTable.startsAt,
+      pressureUuid: veoMatchesTable.veoMatchId,
       events: veoMatchesTable.events,
       periods: veoMatchesTable.periods,
       directionOverrides: veoMatchesTable.directionOverrides,
@@ -2264,8 +2261,12 @@ router.get("/veo/report-stats", async (req, res) => {
     .limit(1);
   const timing = matchTimingForLeague(league?.name);
   const effectivePeriods = effectiveVeoPeriods(row.periods, row.directionOverrides);
-  const { shots, momentum, matchMinutes } = computeReportStats(row.events, effectivePeriods, timing);
-  const intel = computeMatchIntel(row.events, effectivePeriods, row.passDetails, row.opponent ?? "the opposition", timing);
+  const [pressureSource] = await db.select({ status: veoAnalytics2Table.status,
+    matchEvents: sql<unknown>`${veoAnalytics2Table.raw}->'matchEvents'` }).from(veoAnalytics2Table)
+    .where(and(eq(veoAnalytics2Table.leagueId, leagueId), eq(veoAnalytics2Table.veoMatchId, row.pressureUuid))).limit(1);
+  const attackingPressure: VeoAttackingPressure = buildVeoAttackingPressure(row.events, effectivePeriods, league?.name, pressureSource);
+  const { shots, momentum, matchMinutes } = computeReportStats(row.events, effectivePeriods, timing, attackingPressure);
+  const intel = computeMatchIntel(row.events, effectivePeriods, row.passDetails, row.opponent ?? "the opposition", timing, attackingPressure);
   return res.json({
     linked: true,
     veoId: row.id,
@@ -2273,6 +2274,7 @@ router.get("/veo/report-stats", async (req, res) => {
     matchMinutes,
     shots,
     momentum,
+    attackingPressure,
     ...intel,
   });
 });

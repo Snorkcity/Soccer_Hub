@@ -202,27 +202,28 @@ export function VeoReportPanel({ leagueId, matchRowId, opponent, preloaded }: Pr
         {/* ── Momentum strip ── */}
         {momentum.length > 0 && (
           <div>
-            <p className="text-xs font-medium mb-1">Attacking momentum — event-weighted, {BIN_MIN}-min blocks.</p>
+            <p className="text-xs font-medium mb-1">{data.attackingPressure ? "Attacking pressure — relative advantage, up to 3-minute rolling estimate, reset at breaks." : `Legacy attacking momentum — event-weighted, ${BIN_MIN}-min blocks.`}</p>
             <ResponsiveContainer width="100%" height={140}>
               <BarChart data={momentum} stackOffset="sign" margin={{ left: -22, right: 6, top: 4 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis dataKey="min" {...AXIS} ticks={ticks.filter((tick) => tick < maxMin)} tickFormatter={(m) => `${m}'`} />
-                <YAxis {...AXIS} />
+                <XAxis dataKey="min" type="number" domain={[0, maxMin]} {...AXIS} ticks={ticks.filter((tick) => tick < maxMin)} tickFormatter={(m) => `${m}'`} />
+                <YAxis {...AXIS} domain={data.attackingPressure ? [-100, 100] : ["auto", "auto"]} />
                 <Tooltip contentStyle={TOOLTIP_BOX} cursor={{ fill: "hsl(var(--muted)/0.3)" }}
                   formatter={(v: number, n) => [Math.abs(v).toFixed(1), n]}
-                  labelFormatter={(m) => `${m}–${Number(m) + BIN_MIN} min`} />
+                  labelFormatter={(m) => data.attackingPressure ? `${Number(m).toFixed(1)} min · trailing pressure window` : `${m}–${Number(m) + BIN_MIN} min`} />
                 <ReferenceLine y={0} stroke="hsl(var(--muted-foreground))" />
                 <Bar dataKey="us" name="Belconnen" fill={C_US} stackId="m" />
                 <Bar dataKey="them" name={opponent} fill={C_THEM} stackId="m" />
               </BarChart>
             </ResponsiveContainer>
+            {data.attackingPressure && <p className="mt-2 text-xs text-muted-foreground">{data.attackingPressure.note}</p>}
           </div>
         )}
 
         {/* ── Field tilt line ── */}
         {tilt.length > 1 && (
           <div>
-            <p className="text-xs font-medium mb-1">Field tilt through the match — above the line is our pressure, below is theirs{tilt.some((t) => t.passDiff != null) ? "; the dashed step is territory from possession in each attacking third" : ""}.</p>
+            <p className="text-xs font-medium mb-1">{data.attackingPressure ? "Attacking-pressure share" : "Legacy field tilt"} — above the line is our pressure, below is theirs{tilt.some((t) => t.passDiff != null) ? "; the dashed step is territory from possession in each attacking third, not attacking threat" : ""}.</p>
             <ResponsiveContainer width="100%" height={150}>
               <LineChart data={tilt} margin={{ left: -18, right: 6, top: 4 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
@@ -233,7 +234,7 @@ export function VeoReportPanel({ leagueId, matchRowId, opponent, preloaded }: Pr
                   labelFormatter={(m) => `around ${m}'`} />
                 <ReferenceLine y={0} stroke="hsl(var(--muted-foreground))" />
                 {breaks.map(b => <ReferenceLine key={b.label} x={b.minute} stroke="hsl(var(--muted-foreground))" strokeDasharray="4 4" label={{ value: b.label, fontSize: 9 }} />)}
-                <Line type="monotone" dataKey="tiltDiff" name="Threat tilt" stroke={C_US} strokeWidth={2} dot={false} connectNulls />
+                <Line type="monotone" dataKey="tiltDiff" name={data.attackingPressure ? "Pressure share" : "Legacy threat tilt"} stroke={C_US} strokeWidth={2} dot={false} connectNulls={false} />
                 {tilt.some((t) => t.passDiff != null) && (
                   <Line type="stepAfter" dataKey="passDiff" name="Territory" stroke={C_THEM} strokeWidth={1.5} strokeDasharray="5 4" dot={false} connectNulls />
                 )}

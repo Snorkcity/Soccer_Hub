@@ -5,6 +5,7 @@
  * Belconnen United FC Performance Hub API
  * OpenAPI spec version: 0.1.0
  */
+import type { VeoAttackingPressure } from './veoAttackingPressure';
 import type { VeoMomentumBin } from './veoMomentumBin';
 import type { VeoReportFinding } from './veoReportFinding';
 import type { VeoReportMoment } from './veoReportMoment';
@@ -22,6 +23,7 @@ export interface VeoReportStats {
   periodMinutes?: number[];
   shots?: VeoShotTotals;
   momentum?: VeoMomentumBin[];
+  attackingPressure?: VeoAttackingPressure;
   findings?: VeoReportFinding[];
   timeline?: VeoReportMoment[];
   tilt?: VeoReportTiltPoint[];
