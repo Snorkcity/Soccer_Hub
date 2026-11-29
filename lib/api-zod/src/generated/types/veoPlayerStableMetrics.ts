@@ -51,6 +51,8 @@ export interface VeoPlayerStableMetrics {
   /** @nullable */
   tackles?: number | null;
   /** @nullable */
+  duels?: number | null;
+  /** @nullable */
   dribbles?: number | null;
   /** @nullable */
   interceptions?: number | null;

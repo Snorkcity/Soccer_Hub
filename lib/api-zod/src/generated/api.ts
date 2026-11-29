@@ -5989,6 +5989,56 @@ export const GetVeoSeasonShotsResponse = zod.object({
 
 
 /**
+ * @summary Source-aware football player evidence for a campaign
+ */
+
+export const getVeoSeasonFootballQueryYearRegExp = new RegExp('^\\d{4}$');
+
+
+
+
+export const GetVeoSeasonFootballQueryParams = zod.object({
+  "leagueId": zod.coerce.number().min(1),
+  "year": zod.coerce.string().regex(getVeoSeasonFootballQueryYearRegExp),
+  "teamId": zod.coerce.number().min(1),
+  "seasonId": zod.coerce.number().min(1),
+  "recordingType": zod.enum(['competitive', 'friendly', 'training_game', 'unclassified'])
+})
+
+export const GetVeoSeasonFootballResponse = zod.object({
+  "totalMatches": zod.number(),
+  "players": zod.array(zod.object({
+  "key": zod.string(),
+  "name": zod.string(),
+  "linkedIdentity": zod.boolean(),
+  "appearances": zod.number().nullable(),
+  "metrics": zod.array(zod.object({
+  "key": zod.string(),
+  "label": zod.string(),
+  "value": zod.number().nullable(),
+  "observedMatches": zod.number(),
+  "perAppearance": zod.number().nullable(),
+  "source": zod.string()
+})),
+  "matches": zod.array(zod.object({
+  "key": zod.string(),
+  "opponent": zod.string().nullable(),
+  "date": zod.string().nullable(),
+  "metrics": zod.array(zod.object({
+  "key": zod.string(),
+  "label": zod.string(),
+  "value": zod.number().nullable(),
+  "observedMatches": zod.number(),
+  "perAppearance": zod.number().nullable(),
+  "source": zod.string()
+}))
+}))
+})),
+  "note": zod.string()
+})
+
+
+/**
  * @summary Saved pass-event progression across one campaign, with safe player identities
  */
 
@@ -6873,6 +6923,7 @@ export const GetVeoPlayerMatchResponse = zod.object({
   "passesUnsuccessful": zod.number().nullish(),
   "passSuccess": zod.number().nullish(),
   "tackles": zod.number().nullish(),
+  "duels": zod.number().nullish(),
   "dribbles": zod.number().nullish(),
   "interceptions": zod.number().nullish(),
   "looseRecoveries": zod.number().nullish(),
@@ -6969,6 +7020,7 @@ export const GetVeoPlayerSeasonResponse = zod.object({
   "passesUnsuccessful": zod.number().nullish(),
   "passSuccess": zod.number().nullish(),
   "tackles": zod.number().nullish(),
+  "duels": zod.number().nullish(),
   "dribbles": zod.number().nullish(),
   "interceptions": zod.number().nullish(),
   "looseRecoveries": zod.number().nullish(),
@@ -7007,6 +7059,7 @@ export const GetVeoPlayerSeasonResponse = zod.object({
   "passesUnsuccessful": zod.number().nullish(),
   "passSuccess": zod.number().nullish(),
   "tackles": zod.number().nullish(),
+  "duels": zod.number().nullish(),
   "dribbles": zod.number().nullish(),
   "interceptions": zod.number().nullish(),
   "looseRecoveries": zod.number().nullish(),
@@ -7197,7 +7250,25 @@ export const GetVeoReportStatsResponse = zod.object({
   "total": zod.number().nullable(),
   "unit": zod.string().nullable(),
   "source": zod.string(),
+  "detail": zod.string(),
+  "opponent": zod.object({
+  "name": zod.string(),
+  "value": zod.number().nullable(),
+  "source": zod.string(),
   "detail": zod.string()
+}).optional(),
+  "breakdown": zod.object({
+  "source": zod.string(),
+  "coverage": zod.string(),
+  "players": zod.array(zod.object({
+  "key": zod.string(),
+  "name": zod.string(),
+  "value": zod.number(),
+  "linkedIdentity": zod.boolean()
+})),
+  "unassigned": zod.number().nullable(),
+  "eventTotal": zod.number().nullable()
+}).optional()
 })),
   "defending": zod.array(zod.object({
   "key": zod.string(),
@@ -7206,7 +7277,25 @@ export const GetVeoReportStatsResponse = zod.object({
   "total": zod.number().nullable(),
   "unit": zod.string().nullable(),
   "source": zod.string(),
+  "detail": zod.string(),
+  "opponent": zod.object({
+  "name": zod.string(),
+  "value": zod.number().nullable(),
+  "source": zod.string(),
   "detail": zod.string()
+}).optional(),
+  "breakdown": zod.object({
+  "source": zod.string(),
+  "coverage": zod.string(),
+  "players": zod.array(zod.object({
+  "key": zod.string(),
+  "name": zod.string(),
+  "value": zod.number(),
+  "linkedIdentity": zod.boolean()
+})),
+  "unassigned": zod.number().nullable(),
+  "eventTotal": zod.number().nullable()
+}).optional()
 })),
   "distribution": zod.array(zod.object({
   "key": zod.string(),
@@ -7215,7 +7304,25 @@ export const GetVeoReportStatsResponse = zod.object({
   "total": zod.number().nullable(),
   "unit": zod.string().nullable(),
   "source": zod.string(),
+  "detail": zod.string(),
+  "opponent": zod.object({
+  "name": zod.string(),
+  "value": zod.number().nullable(),
+  "source": zod.string(),
   "detail": zod.string()
+}).optional(),
+  "breakdown": zod.object({
+  "source": zod.string(),
+  "coverage": zod.string(),
+  "players": zod.array(zod.object({
+  "key": zod.string(),
+  "name": zod.string(),
+  "value": zod.number(),
+  "linkedIdentity": zod.boolean()
+})),
+  "unassigned": zod.number().nullable(),
+  "eventTotal": zod.number().nullable()
+}).optional()
 })),
   "conversion": zod.array(zod.object({
   "key": zod.string(),

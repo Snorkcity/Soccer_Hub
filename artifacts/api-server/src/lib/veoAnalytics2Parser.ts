@@ -47,6 +47,7 @@ export interface PlayerStableMetrics {
   passesUnsuccessful: number | null;
   passSuccess: number | null;     // percentage
   tackles: number | null;
+  duels: number | null;
   dribbles: number | null;
   interceptions: number | null;
   looseRecoveries: number | null;
@@ -155,6 +156,7 @@ const STAT_TYPE_MAP: Record<string, keyof PlayerStableMetrics> = {
   football_foul_total:              "fouls",
   football_penalty_total:           "penalties",
   football_tackle_total:            "tackles",
+  football_duel_total:              "duels",
   football_dribble_total:           "dribbles",
   football_interception_total:      "interceptions",
   football_loose_total:             "looseRecoveries",
@@ -199,7 +201,7 @@ function emptyMetrics(): PlayerStableMetrics {
     goals: null, assists: null, involvements: null,
     shots: null, attempts: null, conversion: null,
     passes: null, passesSuccessful: null, passesUnsuccessful: null, passSuccess: null,
-    tackles: null, dribbles: null, interceptions: null, looseRecoveries: null,
+    tackles: null, duels: null, dribbles: null, interceptions: null, looseRecoveries: null,
     saves: null, corners: null, freeKicks: null, throwIns: null,
     fouls: null, penalties: null, goalKicks: null,
   };
@@ -772,7 +774,7 @@ const NUMERIC_METRIC_KEYS: Array<keyof PlayerStableMetrics> = [
   "distanceMetres","avgSpeedKmh","topSpeedKmh","sprints","hir",
   "goals","assists","involvements","shots","attempts","conversion",
   "passes","passesSuccessful","passesUnsuccessful","passSuccess",
-  "tackles","dribbles","interceptions","looseRecoveries","saves",
+  "tackles","duels","dribbles","interceptions","looseRecoveries","saves",
   "corners","freeKicks","throwIns","fouls","penalties","goalKicks",
 ];
 

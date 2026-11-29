@@ -2,6 +2,9 @@ import type { VeoReportBadge, VeoReportOverview } from "@workspace/api-zod";
 import type { Analytics2Bundle, MesEventRow } from "./veo";
 import { parseAnalytics2Bundle } from "./veoAnalytics2Parser";
 import type { VeoPassProgression } from "@workspace/api-zod";
+import type { ParsedPlayer } from "./veoAnalytics2Parser";
+import type { FootballFacts } from "./footballReportFacts";
+import { attachFootballBadgeEvidence } from "./footballBadgeEvidence";
 
 const finite = (v: unknown): number | null => {
   if (v == null || v === "" || typeof v === "boolean") return null;
@@ -40,16 +43,20 @@ export function buildVeoReportOverview(input: {
   progression: VeoPassProgression;
   officialGoals: number | null;
   possession: { value: number; source: string } | null;
+  players?: ParsedPlayer[];
+  facts?: FootballFacts;
+  veoMatchId?: string;
+  opponent?: string;
+  identities?: Map<string, { key: string; name: string; linkedIdentity: boolean }>;
 }): VeoReportOverview {
   const { source, progression } = input;
   const parsed = source?.raw ? parseAnalytics2Bundle(source.raw, null, {
     focusTeamId: source.teamId, focusTeamName: input.focusClub, opponentTeamName: null,
   }) : null;
-  const players = parsed?.players.filter(p => p.team.side === "own") ?? [];
+  const allPlayers = input.players ?? parsed?.players ?? [];
+  const players = allPlayers.filter(p => p.team.side === "own");
   const summary = (key: "goals" | "assists" | "dribbles" | "tackles" | "looseRecoveries" | "interceptions" | "duels") => {
-    const values = players.map(p => key === "duels"
-      ? finite((p.unknownMetrics.football_duel_total as { value?: unknown } | undefined)?.value)
-      : p.metrics[key]).filter((n): n is number => n != null && Number.isFinite(n));
+    const values = players.map(p => p.metrics[key]).filter((n): n is number => n != null && Number.isFinite(n));
     return values.length ? values.reduce((a, b) => a + b, 0) : null;
   };
   const feed = source?.raw?.matchEvents as { events?: MesEventRow[] } | undefined;
@@ -60,13 +67,13 @@ export function buildVeoReportOverview(input: {
   const rich = [...events.values()].some(e => type(e) === "pass");
   const own = [...events.values()].filter(e => String(e.team).toLowerCase() === "own");
   const periods = Array.isArray(input.periods) ? input.periods as { own_side?: string }[] : [];
-  const located = (e: MesEventRow) => {
+  const located = (e: MesEventRow, opponent = false) => {
     const pid = finite(e.periodId);
     const side = pid != null && Number.isInteger(pid) ? periods[pid - 1]?.own_side : null;
     let x = coord(e.x), z = coord(e.z);
     if (x == null || z == null || (side !== "left" && side !== "right")) return null;
     // Attacking goal normalised to x=0, same as pass progression.
-    if (side === "left") { x = 1 - x; z = 1 - z; }
+    if ((!opponent && side === "left") || (opponent && side === "right")) { x = 1 - x; z = 1 - z; }
     return { x, z };
   };
   const shots = own.filter(e => type(e) === "shot");
@@ -107,7 +114,7 @@ export function buildVeoReportOverview(input: {
     locatedPasses++;
   }
   const pc = progression.own;
-  return {
+  const result: VeoReportOverview = {
     available: rich || players.some(p => Object.values(p.metrics).some(v => v != null)),
     attacking: [
       input.officialGoals != null ? badge("goals", "Goals", input.officialGoals, "Hub scoreline", "Confirmed match score; shooting conversion below uses Veo attempts only.") : summaryBadge("goals", "Goals"),
@@ -136,4 +143,34 @@ export function buildVeoReportOverview(input: {
     passZones, locatedPasses: rich ? locatedPasses : null, completedPasses: progression.available ? pc.completed : null,
     warning: "Veo summaries and raw event records can disagree. Summary badges and event-based charts retain their own sources and denominators; player rows are never used as the team passing total. Conversion uses scoring shots already included in attempts, never adds goals again. A located attempt is not necessarily a genuine shot; Veo can label crosses as attempts. Passing zones show completed-pass origins, not possession time or receptions.",
   };
+  attachFootballBadgeEvidence([...result.attacking, ...result.defending, ...result.distribution], {
+    players: allPlayers, veoMatchId: input.veoMatchId ?? "snapshot",
+    opponent: input.opponent ?? "Opponent", events: rich ? [...events.values()] : null,
+    progression, facts: input.facts, identities: input.identities,
+  });
+  const box = result.attacking.find(b => b.key === "insideBox")!;
+  const inBox = (p: { x: number; z: number }) => p.x <= 16.5 / 105 && Math.abs(p.z - .5) <= 40.3 / 68 / 2;
+  const ownBox = shots.filter(e => { const point = located(e); return point != null && inBox(point); });
+  const boxPlayers = new Map<string, { key: string; name: string; linkedIdentity: boolean; value: number }>();
+  let boxUnassigned = 0;
+  for (const e of ownBox) {
+    if (e.playerJersey == null || !String(e.playerJersey).trim()) { boxUnassigned++; continue; }
+    const jersey = String(Number(e.playerJersey));
+    const identity = input.identities?.get(`own:${jersey}`);
+    const key = identity?.key ?? `own:match:${input.veoMatchId ?? "snapshot"}:jersey:${jersey}`;
+    const p = boxPlayers.get(key) ?? { key, name: identity?.name ?? `Jersey #${jersey}`, linkedIdentity: identity?.linkedIdentity ?? false, value: 0 };
+    p.value++; boxPlayers.set(key, p);
+  }
+  if (box.value != null) box.breakdown = { source: box.source, coverage: box.detail,
+    players: [...boxPlayers.values()].sort((a, b) => b.value - a.value || a.name.localeCompare(b.name)),
+    unassigned: boxUnassigned, eventTotal: box.value };
+  const oppShots = [...events.values()].filter(e => ["opponent", "opp"].includes(String(e.team).toLowerCase()) && type(e) === "shot");
+  const oppLocated = oppShots.flatMap(e => { const p = located(e, true); return p ? [p] : []; });
+  box.opponent = { name: input.opponent ?? "Opponent",
+    value: rich && oppLocated.length ? oppLocated.filter(inBox).length : null, source: "Veo located attempts",
+    detail: `${oppLocated.length}/${oppShots.length} opponent attempts located; scoring shots included.` };
+  const possession = result.distribution.find(b => b.key === "possession");
+  if (possession && input.possession) possession.opponent = { name: input.opponent ?? "Opponent",
+    value: 100 - input.possession.value, source: input.possession.source, detail: "Complement of the recorded own-team share (%)." };
+  return result;
 }

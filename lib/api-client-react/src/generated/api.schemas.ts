@@ -265,6 +265,8 @@ export interface VeoPlayerStableMetrics {
   /** @nullable */
   tackles?: number | null;
   /** @nullable */
+  duels?: number | null;
+  /** @nullable */
   dribbles?: number | null;
   /** @nullable */
   interceptions?: number | null;
@@ -1329,6 +1331,31 @@ export interface VeoSeasonPassProgression {
   players: VeoSeasonPassPlayer[];
 }
 
+export interface FootballOpponentEvidence {
+  name: string;
+  /** @nullable */
+  value: number | null;
+  source: string;
+  detail: string;
+}
+
+export interface FootballContribution {
+  key: string;
+  name: string;
+  value: number;
+  linkedIdentity: boolean;
+}
+
+export interface FootballBreakdown {
+  source: string;
+  coverage: string;
+  players: FootballContribution[];
+  /** @nullable */
+  unassigned: number | null;
+  /** @nullable */
+  eventTotal: number | null;
+}
+
 export interface VeoReportBadge {
   key: string;
   label: string;
@@ -1340,6 +1367,8 @@ export interface VeoReportBadge {
   unit: string | null;
   source: string;
   detail: string;
+  opponent?: FootballOpponentEvidence;
+  breakdown?: FootballBreakdown;
 }
 
 export interface VeoReportConversion {
@@ -1439,6 +1468,42 @@ export interface VeoReportStats {
   radar?: VeoReportRadarRow[];
   possession?: VeoReportPossession;
   passesFrontThird?: VeoReportPassesFrontThird | null;
+}
+
+export interface FootballPlayerMetric {
+  key: string;
+  label: string;
+  /** @nullable */
+  value: number | null;
+  observedMatches: number;
+  /** @nullable */
+  perAppearance: number | null;
+  source: string;
+}
+
+export interface FootballPlayerMatch {
+  key: string;
+  /** @nullable */
+  opponent: string | null;
+  /** @nullable */
+  date: string | null;
+  metrics: FootballPlayerMetric[];
+}
+
+export interface FootballSeasonPlayer {
+  key: string;
+  name: string;
+  linkedIdentity: boolean;
+  /** @nullable */
+  appearances: number | null;
+  metrics: FootballPlayerMetric[];
+  matches: FootballPlayerMatch[];
+}
+
+export interface FootballSeasonEvidence {
+  totalMatches: number;
+  players: FootballSeasonPlayer[];
+  note: string;
 }
 
 export interface HealthStatus {
@@ -6217,6 +6282,26 @@ leagueId: number;
 
 export type GetVeoSeasonShots200 = {
   matches: VeoSeasonShotMatch[];
+};
+
+export type GetVeoSeasonFootballParams = {
+/**
+ * @minimum 1
+ */
+leagueId: number;
+/**
+ * @pattern ^\d{4}$
+ */
+year: string;
+/**
+ * @minimum 1
+ */
+teamId: number;
+/**
+ * @minimum 1
+ */
+seasonId: number;
+recordingType: VeoRecordingType;
 };
 
 export type GetVeoSeasonPassProgressionParams = {

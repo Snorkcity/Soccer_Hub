@@ -372,16 +372,39 @@ export async function generateFootballMatchReport(
     const value = (b: typeof o.attacking[number]) => b.value == null ? "—"
       : `${Number.isInteger(b.value) ? b.value : b.value.toFixed(1)}${b.unit ?? ""}${b.total != null ? ` / ${b.total}` : ""}`;
     const rows: Cell[][] = [
-      ["Measure", "Value", "Source"],
-      ...[...o.attacking, ...o.defending, ...o.distribution].map(b => [b.label, value(b), b.source]),
+      ["Measure", "Own value", "Own source", "Opponent value · source"],
+      ...[...o.attacking, ...o.defending, ...o.distribution].map(b => [b.label, value(b), b.source,
+        b.opponent ? `${b.opponent.name}: ${b.opponent.value ?? "Unavailable"}${b.unit ?? ""} · ${b.opponent.source}` : "Not saved"]),
     ].map((r, i) => r.map(text => ({ text, options: { color: i === 0 ? NAVY : INK,
       bold: i === 0, fill: { color: i === 0 ? SKY : i % 2 ? TINT : BG } } })));
-    s.addTable(rows as never, { x: .55, y: 1.55, w: 12.2, colW: [4.5, 2, 5.7],
+    s.addTable(rows as never, { x: .55, y: 1.55, w: 12.2, colW: [3, 1.4, 3, 4.8],
       fontSize: 11, rowH: .34, border: { type: "solid", color: LINE, pt: .5 }, valign: "middle" });
     const passes = o.distribution.find(b => b.key === "completed");
     if (passes) s.addText(passes.detail, { x: .75, y: 5.85, w: 11.8, h: .35, fontSize: 10, color: GREY });
     addInsightBar(s, "Summary badges may differ from event counts. They are source-labelled, not added together or treated as official corrections.");
     addFooter(s);
+
+    for (const badge of [...o.attacking, ...o.defending, ...o.distribution]) {
+      const breakdown = badge.breakdown;
+      if (!breakdown) continue; // Legacy snapshots stay frozen; never fetch a retrofit.
+      const players = [...breakdown.players].sort((a, b) => b.value - a.value || a.name.localeCompare(b.name));
+      for (let start = 0; start < Math.max(1, players.length); start += 14) {
+        const detail = pptx.addSlide();
+        detail.background = { color: BG };
+        addHeader(detail, `${badge.label} — player contributions`, `${badge.source} · own total ${value(badge)}`);
+        detail.addText(breakdown.coverage, { x: .65, y: 1.4, w: 12, h: .5, fontSize: 11, color: GREY });
+        const detailRows = [["Player", "Count"], ...players.slice(start, start + 14).map(p =>
+          [`${p.name}${p.linkedIdentity ? "" : " (match-scoped / unlinked)"}`, String(p.value)])];
+        detail.addTable(detailRows.map(r => r.map(text => ({ text }))), { x: .65, y: 2, w: 12, colW: [10, 2],
+          fontSize: 12, rowH: .22, color: INK, fill: { color: BG }, border: { type: "solid", color: LINE, pt: .5 } });
+        detail.addText([
+          `Unassigned ${breakdown.source.startsWith("Hub") ? "(Hub total)" : "(Veo raw events)"}: ${breakdown.unassigned ?? "Unknown"}.`,
+          breakdown.eventTotal == null ? "" : ` Separate Veo event total: ${breakdown.eventTotal}; not added to player-summary counts.`,
+          badge.opponent ? ` ${badge.opponent.name}: ${badge.opponent.value ?? "Unavailable"} · ${badge.opponent.source}. ${badge.opponent.detail}` : "",
+        ].join(""), { x: .65, y: 5.65, w: 12, h: .8, fontSize: 11, color: GREY });
+        addFooter(detail);
+      }
+    }
 
     const z = pptx.addSlide();
     z.background = { color: BG };

@@ -19,14 +19,13 @@ export async function buildVeoPassProgressionEvidence(
 ) {
   const names: PassPlayerName[] = [];
   const identities = new Map<string, { key: string; name: string; linkedIdentity: boolean }>();
-  const unlabelled = computeVeoPassProgression(source ? { status: source.status, matchEvents: source.raw?.matchEvents } : null, periods);
-  if (!unlabelled.available) return { progression: unlabelled, identities };
+  let players: ReturnType<typeof enrichAnalytics2PlayerIdentities> = [];
   if (source?.raw) {
     const context = await loadAnalytics2MatchIdentityContext({
       leagueId, veoMatchId, focusClub, focusTeamId: source.teamId, fallbackOpponent: opponent,
     });
     const parsed = parseAnalytics2Bundle(source.raw, source.fetchedAt?.toISOString() ?? null, context.parserContext);
-    const players = enrichAnalytics2PlayerIdentities(parsed.players, context);
+    players = enrichAnalytics2PlayerIdentities(parsed.players, context);
     const candidates = new Map<string, Array<{ key: string; name: string; linkedIdentity: boolean }>>();
     players.forEach((p, index) => {
       const jersey = passJersey(p.identity.jerseyNumber);
@@ -45,7 +44,7 @@ export async function buildVeoPassProgressionEvidence(
     }
   }
   const progression = computeVeoPassProgression(source ? { status: source.status, matchEvents: source.raw?.matchEvents } : null, periods, names);
-  return { progression, identities };
+  return { progression, identities, players };
 }
 
 /** Caller must already have authorised this recording and applied effective periods. */

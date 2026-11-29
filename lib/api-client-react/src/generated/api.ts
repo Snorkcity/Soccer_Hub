@@ -80,6 +80,7 @@ import type {
   ExtractPlayersBody,
   ExtractPlayersResponse,
   FirstSubResponse,
+  FootballSeasonEvidence,
   ForgotPasswordRequest,
   GetAssistsByOpponentParams,
   GetClutchGoalsParams,
@@ -129,6 +130,7 @@ import type {
   GetVeoRecordingSettingsParams,
   GetVeoReportStatsParams,
   GetVeoSeason200,
+  GetVeoSeasonFootballParams,
   GetVeoSeasonParams,
   GetVeoSeasonPassProgressionParams,
   GetVeoSeasonPassing200,
@@ -13804,6 +13806,90 @@ export function useGetVeoSeasonShots<TData = Awaited<ReturnType<typeof getVeoSea
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetVeoSeasonShotsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetVeoSeasonFootballUrl = (params: GetVeoSeasonFootballParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/veo/season-football?${stringifiedParams}` : `/api/veo/season-football`
+}
+
+/**
+ * @summary Source-aware football player evidence for a campaign
+ */
+export const getVeoSeasonFootball = async (params: GetVeoSeasonFootballParams, options?: RequestInit): Promise<FootballSeasonEvidence> => {
+
+  return customFetch<FootballSeasonEvidence>(getGetVeoSeasonFootballUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetVeoSeasonFootballQueryKey = (params?: GetVeoSeasonFootballParams,) => {
+    return [
+    `/api/veo/season-football`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetVeoSeasonFootballQueryOptions = <TData = Awaited<ReturnType<typeof getVeoSeasonFootball>>, TError = ErrorType<unknown>>(params: GetVeoSeasonFootballParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getVeoSeasonFootball>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetVeoSeasonFootballQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getVeoSeasonFootball>>> = ({ signal }) => getVeoSeasonFootball(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getVeoSeasonFootball>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetVeoSeasonFootballQueryResult = NonNullable<Awaited<ReturnType<typeof getVeoSeasonFootball>>>
+export type GetVeoSeasonFootballQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Source-aware football player evidence for a campaign
+ */
+
+export function useGetVeoSeasonFootball<TData = Awaited<ReturnType<typeof getVeoSeasonFootball>>, TError = ErrorType<unknown>>(
+ params: GetVeoSeasonFootballParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getVeoSeasonFootball>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetVeoSeasonFootballQueryOptions(params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

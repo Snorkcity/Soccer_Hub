@@ -25,15 +25,29 @@ try {
   };
   const report = id => `/analytics/season-report?teamId=${team.id}&seasonId=${id}`;
   const veo = `/veo/matches?leagueId=${season.league_id}&seasonId=${season.id}`;
+  const football = id => `/veo/season-football?leagueId=${season.league_id}&year=${season.year}&teamId=${team.id}&seasonId=${id}&recordingType=competitive`;
+  const { rows: [linked] } = await pool.query(`SELECT v.match_id FROM veo_matches v JOIN matches m ON m.id=v.match_id
+    WHERE m.season_id=$1 AND v.league_id=$2 AND v.removed_at IS NULL AND jsonb_array_length(v.events)>0 LIMIT 1`, [season.id, season.league_id]);
   await grant(["season-stats"]);
   assert.equal((await get(report(season.id))).status, 403, "Stats alone cannot read Season Report");
   assert.equal((await get(veo)).status, 403, "Stats alone cannot read Veo");
+  assert.equal((await get(football(season.id))).status, 403, "Stats alone cannot read football player report");
   await grant(["season-report"], true);
   assert.equal((await get(report(season.id))).status, 200, "Report-only campaign grant works");
+  assert.equal((await get(football(season.id))).status, 200, "Report-only grant reads football player report without Veo permission");
+  if (other) assert.equal((await get(football(other.id))).status, 403, "Football report cannot cross campaign");
   if (other) assert.equal((await get(report(other.id))).status, 403, "Report grant cannot cross campaign");
   await grant(["veo"], true);
   assert.equal((await get(veo)).status, 200, "Veo-only campaign grant works");
+  if (linked) {
+    const path = `/veo/report-stats?leagueId=${season.league_id}&matchRowId=${linked.match_id}`;
+    assert.equal((await get(path)).status, 200, "Actual recording campaign authorised without trusting a query year");
+    await pool.query("UPDATE user_league_access SET season_modules=$1 WHERE user_id=$2",
+      [JSON.stringify({ "1900": ["veo"] }), userId]);
+    assert.equal((await get(`${path}&year=1900`)).status, 404, "Forged year cannot expose another campaign's report");
+  }
   assert.equal((await get(report(season.id))).status, 403, "Veo does not grant Season Report");
+  assert.equal((await get(football(season.id))).status, 403, "Veo alone cannot read season football report");
   console.log("Passed independent Report/Veo API permission checks and campaign isolation");
 } finally {
   if (userId) {

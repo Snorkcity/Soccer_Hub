@@ -13,6 +13,7 @@ import {
 import { canonicalGpsMatchSplit, summarizeGpsPeriodValues } from '@workspace/api-zod';
 import { useActiveLeague, useViewingTeam } from '@/contexts/LeagueContext';
 import { useLeagueModules } from '@/hooks/useLeagueModules';
+import { SeasonFootballPlayers } from '@/components/football/SeasonFootballPlayers';
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
 import { ChartInfoTitle as CardTitle } from "@/components/ChartExplainer";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -255,6 +256,8 @@ export default function SeasonReport() {
     return out;
   }, [gpsTrend]);
 
+  const [view, setView] = useState<'team' | 'player'>('team');
+
   if (!auth?.authenticated) return null;
 
   const allInsights = [...(report?.insights ?? []), ...gpsInsights];
@@ -276,6 +279,23 @@ export default function SeasonReport() {
         )}
       </div>
 
+      <div role="tablist" aria-label="Season report view" className="inline-flex rounded-md border p-0.5">
+        {(['team', 'player'] as const).map(v => (
+          <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)}
+            data-testid={`tab-view-${v}`}
+            className={`px-4 py-1.5 text-sm rounded-[5px] min-h-9 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${view === v ? 'bg-primary text-primary-foreground font-medium' : 'text-muted-foreground hover:text-foreground'}`}>
+            {v === 'team' ? 'Team' : 'Player'}
+          </button>
+        ))}
+      </div>
+
+      {view === 'player' && (
+        isReady && activeLeagueId != null
+          ? <SeasonFootballPlayers key={`${activeLeagueId}-${year}-${teamId}-${seasonId}`} leagueId={activeLeagueId} year={String(year)} teamId={teamId as number} seasonId={seasonId as number} />
+          : <p className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">Choose a season with Season Report access to see player evidence.</p>
+      )}
+
+      {view === 'team' && <>
       {/* ── Senior-readiness reads ──────────────────────────────────────────── */}
       <Card>
         <CardHeader className="pb-2">
@@ -539,6 +559,7 @@ export default function SeasonReport() {
           </CardContent>
         </Card>
       )}
+      </>}
     </div>
   );
 }

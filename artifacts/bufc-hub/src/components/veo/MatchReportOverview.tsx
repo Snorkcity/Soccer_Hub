@@ -1,10 +1,85 @@
 // Veo overview for the Football Match Report: source-labelled badges,
 // conversion meters and a 9-zone pass-origin pitch. Prop-only, no fetching.
 import type { VeoReportBadge, VeoReportConversion, VeoReportOverview } from "@workspace/api-client-react";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, ChevronRight } from "lucide-react";
 import { ChartExplainer } from "@/components/ChartExplainer";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useRef, useState } from "react";
 
 const fmtNum = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
+
+function BadgeBody({ b }: { b: VeoReportBadge }) {
+  return (
+    <>
+      <div className="text-xs text-muted-foreground break-words">{b.label}</div>
+      <div className="text-lg font-semibold tabular-nums">
+        {b.value == null ? <span className="text-sm text-muted-foreground">No data</span> : <>
+          {fmtNum(b.value)}{b.unit && <span className="text-xs font-normal text-muted-foreground ml-0.5">{b.unit}</span>}
+          {b.total != null && <span className="text-xs font-normal text-muted-foreground"> / {fmtNum(b.total)}</span>}
+        </>}
+      </div>
+      <div className="text-[11px] text-muted-foreground break-words">{b.source}</div>
+      {b.detail && <div className="text-[11px] text-muted-foreground/80 break-words mt-0.5">{b.detail}</div>}
+      {b.opponent && (
+        <div className="mt-1 border-t pt-1 text-[11px] text-muted-foreground break-words" data-testid={`badge-opponent-${b.key}`}>
+          <span>{b.opponent.name}: </span>
+          <span className="font-medium text-foreground/80 tabular-nums">{b.opponent.value == null ? "No data" : fmtNum(b.opponent.value)}</span>
+          <div className="text-muted-foreground/80">{b.opponent.source}{b.opponent.detail ? ` · ${b.opponent.detail}` : ""}</div>
+        </div>
+      )}
+    </>
+  );
+}
+
+function BadgeTile({ b }: { b: VeoReportBadge }) {
+  const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const bd = b.breakdown;
+  if (!bd) {
+    return <div className="rounded-md border p-2.5 min-w-0" data-testid={`badge-${b.key}`}><BadgeBody b={b} /></div>;
+  }
+  const players = [...bd.players].sort((x, y) => y.value - x.value || x.name.localeCompare(y.name));
+  const assigned = players.reduce((s, p) => s + p.value, 0);
+  return (
+    <>
+      <button ref={triggerRef} type="button" onClick={() => setOpen(true)} data-testid={`badge-${b.key}`}
+        aria-haspopup="dialog" aria-label={`${b.label}: show player breakdown`}
+        className="rounded-md border p-2.5 min-w-0 text-left hover-elevate active-elevate-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <BadgeBody b={b} />
+        <div className="mt-1 flex items-center gap-0.5 text-[11px] text-primary">Player breakdown<ChevronRight className="h-3 w-3" /></div>
+      </button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-w-md max-h-[85dvh] overflow-y-auto" data-testid={`dialog-breakdown-${b.key}`}
+          onCloseAutoFocus={event => { event.preventDefault(); triggerRef.current?.focus(); }}>
+          <DialogHeader>
+            <DialogTitle>{b.label} — by player</DialogTitle>
+            <DialogDescription className="text-xs">Source: {bd.source} · Coverage: {bd.coverage}</DialogDescription>
+          </DialogHeader>
+          {players.length === 0 ? (
+            <p className="text-xs text-muted-foreground rounded-md border border-dashed p-3">No events were attributed to a named player.</p>
+          ) : (
+            <ol className="divide-y rounded-md border text-sm">
+              {players.map(p => (
+                <li key={p.key} className="flex items-center justify-between gap-3 px-3 py-2" data-testid={`row-breakdown-${b.key}-${p.key}`}>
+                  <span className="min-w-0 break-words">{p.name}{!p.linkedIdentity && <span className="ml-1 text-[11px] text-muted-foreground">(unlinked Veo name)</span>}</span>
+                  <span className="font-semibold tabular-nums">{fmtNum(p.value)}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+          <div className="space-y-1 text-xs text-muted-foreground">
+            <div className="flex justify-between"><span>{bd.source.startsWith("Hub") ? "Unassigned (Hub total)" : "Unassigned (raw events)"}</span><span className="tabular-nums" data-testid={`text-unassigned-${b.key}`}>{bd.unassigned == null ? "Unknown" : fmtNum(bd.unassigned)}</span></div>
+            <div className="flex justify-between"><span>Attributed to players</span><span className="tabular-nums">{fmtNum(assigned)}</span></div>
+            {bd.eventTotal != null && <div className="flex justify-between"><span>Veo event total (separate coverage)</span><span className="tabular-nums">{fmtNum(bd.eventTotal)}</span></div>}
+            {b.value != null && bd.eventTotal != null && bd.eventTotal !== b.value && (
+              <p className="pt-1">The tile value ({fmtNum(b.value)}, {b.source}) comes from a different source than these events and is not reconciled with them.</p>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
 
 function BadgeGroup({ title, badges, explain }: { title: string; badges: VeoReportBadge[]; explain: string }) {
   return (
@@ -19,19 +94,7 @@ function BadgeGroup({ title, badges, explain }: { title: string; badges: VeoRepo
         <p className="text-xs text-muted-foreground rounded-md border border-dashed p-3">No {title.toLowerCase()} data for this match.</p>
       ) : (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
-          {badges.map(b => (
-            <div key={b.key} className="rounded-md border p-2.5 min-w-0" data-testid={`badge-${b.key}`}>
-              <div className="text-xs text-muted-foreground break-words">{b.label}</div>
-              <div className="text-lg font-semibold tabular-nums">
-                {b.value == null ? <span className="text-sm text-muted-foreground">No data</span> : <>
-                  {fmtNum(b.value)}{b.unit && <span className="text-xs font-normal text-muted-foreground ml-0.5">{b.unit}</span>}
-                  {b.total != null && <span className="text-xs font-normal text-muted-foreground"> / {fmtNum(b.total)}</span>}
-                </>}
-              </div>
-              <div className="text-[11px] text-muted-foreground break-words">{b.source}</div>
-              {b.detail && <div className="text-[11px] text-muted-foreground/80 break-words mt-0.5">{b.detail}</div>}
-            </div>
-          ))}
+          {badges.map(b => <BadgeTile key={b.key} b={b} />)}
         </div>
       )}
     </section>

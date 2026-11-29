@@ -256,6 +256,7 @@ const MODULE_ROUTES: Array<[prefix: string, module: string]> = [
   ["/match-report-coach-emails", "data-entry"], // routes additionally enforce admin-only
   ["/match-report-email", "data-entry"],
   ["/athletic-tests", "testing"],
+  ["/veo/season-football", "season-report"],
   ["/veo", "veo"], // Veo Insights reads; sync writes ride /entry/veo-sync
   ["/match-prep", "match-prep"],
   ["/journal", "reflections"], // reflection journal routes
@@ -363,7 +364,8 @@ export function requireSession(req: Request, res: Response, next: NextFunction):
       };
       const body = (req.body ?? {}) as Record<string, unknown>;
       const restricted = [...user.leagues.values()].some(g => g.seasonModules != null);
-      const serverFilteredRead = req.method === "GET" && req.path === "/athletic-tests";
+      const serverFilteredRead = req.method === "GET"
+        && ["/athletic-tests", "/veo/report-stats"].includes(req.path);
       // These handlers authorise the persisted league row's season themselves.
       const guardedEntryRow = /^\/entry\/(?:goal|player-stat)\/\d+$/.test(req.path);
       for (const source of [req.query as Record<string, unknown>, body]) {

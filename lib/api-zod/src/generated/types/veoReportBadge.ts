@@ -5,6 +5,8 @@
  * Belconnen United FC Performance Hub API
  * OpenAPI spec version: 0.1.0
  */
+import type { FootballBreakdown } from './footballBreakdown';
+import type { FootballOpponentEvidence } from './footballOpponentEvidence';
 
 export interface VeoReportBadge {
   key: string;
@@ -17,4 +19,6 @@ export interface VeoReportBadge {
   unit: string | null;
   source: string;
   detail: string;
+  opponent?: FootballOpponentEvidence;
+  breakdown?: FootballBreakdown;
 }
