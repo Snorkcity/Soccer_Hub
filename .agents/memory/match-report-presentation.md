@@ -26,3 +26,9 @@ A hue swap is not enough: the coach found the first neutral theme “just black 
 **Why:** the requested improvement is visual separation and focus, not merely replacing Belconnen blue with charcoal.
 
 **How to apply:** make the page canvas, outer panels, inner metric tiles, headings and selected controls visibly distinct. Check real populated reports rather than judging the login screen alone.
+
+The coach approved the revised separated-surface look: “im enjoying this look - well done.”
+
+**Why:** distinct panel and metric layers resolved the earlier concern that the neutral theme looked uniformly black.
+
+**How to apply:** retain this contrast hierarchy as the baseline when considering further report references; do not flatten surfaces back into one dark shade.
