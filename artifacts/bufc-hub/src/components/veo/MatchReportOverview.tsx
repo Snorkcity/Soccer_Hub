@@ -11,8 +11,8 @@ const fmtNum = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
 function BadgeBody({ b }: { b: VeoReportBadge }) {
   return (
     <>
-      <div className="text-xs text-muted-foreground break-words">{b.label}</div>
-      <div className="text-lg font-semibold tabular-nums">
+      <div className="text-xs font-medium text-muted-foreground break-words">{b.label}</div>
+      <div className="report-value text-2xl font-bold mt-0.5">
         {b.value == null ? <span className="text-sm text-muted-foreground">No data</span> : <>
           {fmtNum(b.value)}{b.unit && <span className="text-xs font-normal text-muted-foreground ml-0.5">{b.unit}</span>}
           {b.total != null && <span className="text-xs font-normal text-muted-foreground"> / {fmtNum(b.total)}</span>}
@@ -36,7 +36,7 @@ function BadgeTile({ b }: { b: VeoReportBadge }) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const bd = b.breakdown;
   if (!bd) {
-    return <div className="rounded-md border p-2.5 min-w-0" data-testid={`badge-${b.key}`}><BadgeBody b={b} /></div>;
+    return <div className="report-tile rounded-md border p-3 min-w-0" data-testid={`badge-${b.key}`}><BadgeBody b={b} /></div>;
   }
   const players = [...bd.players].sort((x, y) => y.value - x.value || x.name.localeCompare(y.name));
   const assigned = players.reduce((s, p) => s + p.value, 0);
@@ -44,12 +44,12 @@ function BadgeTile({ b }: { b: VeoReportBadge }) {
     <>
       <button ref={triggerRef} type="button" onClick={() => setOpen(true)} data-testid={`badge-${b.key}`}
         aria-haspopup="dialog" aria-label={`${b.label}: show player breakdown`}
-        className="rounded-md border p-2.5 min-w-0 text-left hover-elevate active-elevate-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        className="report-tile rounded-md border p-3 min-w-0 text-left hover-elevate active-elevate-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
         <BadgeBody b={b} />
         <div className="mt-1 flex items-center gap-0.5 text-[11px] text-primary">Player breakdown<ChevronRight className="h-3 w-3" /></div>
       </button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-md max-h-[85dvh] overflow-y-auto" data-testid={`dialog-breakdown-${b.key}`}
+        <DialogContent className="report-scope max-w-md max-h-[85dvh] overflow-y-auto" data-testid={`dialog-breakdown-${b.key}`}
           onCloseAutoFocus={event => { event.preventDefault(); triggerRef.current?.focus(); }}>
           <DialogHeader>
             <DialogTitle>{b.label} — by player</DialogTitle>
@@ -85,7 +85,7 @@ function BadgeGroup({ title, badges, explain }: { title: string; badges: VeoRepo
   return (
     <section>
       <div className="flex items-start justify-between gap-2">
-        <p className="text-xs font-medium mb-1.5">{title}</p>
+        <p className="report-section-title mb-2">{title}</p>
         <ChartExplainer title={title} explanation={{ shows: explain,
           read: "Read each tile together with its printed source and denominator. A real zero is retained; unavailable values are not zero.",
           caution: "Summary totals can differ from raw event records. These actions are not automatically successful, and no comparison with earlier matches is implied." }} className="-mt-2" />
@@ -109,7 +109,7 @@ function ConversionRing({ c }: { c: VeoReportConversion }) {
   const R = 26, C = 2 * Math.PI * R;
   const reason = a == null || g == null ? "Not recorded" : invalid ? "Inconsistent counts" : a === 0 ? "No attempts" : "";
   return (
-    <div className="flex items-center gap-3 rounded-md border p-2.5 min-w-0" data-testid={`conversion-${c.key}`}>
+    <div className="report-tile flex items-center gap-3 rounded-md border p-3 min-w-0" data-testid={`conversion-${c.key}`}>
       <svg viewBox="0 0 64 64" className="h-14 w-14 shrink-0" role="img"
         aria-label={pct != null ? `${c.label}: ${pct.toFixed(1)}%, ${g} goals from ${a} attempts` : `${c.label}: unavailable, ${reason}`}>
         <circle cx="32" cy="32" r={R} fill="none" stroke="hsl(var(--muted))" strokeWidth="6" />
@@ -117,7 +117,7 @@ function ConversionRing({ c }: { c: VeoReportConversion }) {
           <circle cx="32" cy="32" r={R} fill="none" stroke="hsl(var(--chart-1))" strokeWidth="6" strokeLinecap="round"
             strokeDasharray={`${(pct / 100) * C} ${C}`} transform="rotate(-90 32 32)" />
         )}
-        <text x="32" y="36" textAnchor="middle" fontSize="12" fontWeight="600" fill="hsl(var(--foreground))">
+        <text x="32" y="37" textAnchor="middle" fontSize="14" fontWeight="700" fill="hsl(var(--foreground))">
           {pct != null ? `${pct.toFixed(0)}%` : "n/a"}
         </text>
       </svg>
@@ -157,7 +157,7 @@ function PassZonePitch({ zones, located }: { zones: number[]; located: number | 
           const r = Math.floor(i / 3), c = i % 3;
           return (
             <g key={i}>
-              <rect x={c * cw} y={r * rh} width={cw} height={rh} fill="hsl(var(--chart-1))" fillOpacity={0.06 + 0.5 * (z / max)} />
+              <rect x={c * cw} y={r * rh} width={cw} height={rh} fill="hsl(var(--team-us, var(--chart-1)))" fillOpacity={0.06 + 0.5 * (z / max)} />
               <text x={c * cw + cw / 2} y={r * rh + rh / 2} textAnchor="middle" fontSize="15" fontWeight="600" fill="hsl(var(--foreground))">{pcts[i].toFixed(1)}%</text>
               <text x={c * cw + cw / 2} y={r * rh + rh / 2 + 16} textAnchor="middle" fontSize="10" fill="hsl(var(--muted-foreground))">{z} pass{z === 1 ? "" : "es"}</text>
               <title>{`${ROWS[r]} · ${COLS[c]} third: ${z} of ${located} (${pcts[i].toFixed(1)}%)`}</title>
@@ -205,7 +205,7 @@ export function MatchReportOverview({ data, teamName = "Your team" }: { data: Ve
 
       <section>
         <div className="flex items-start justify-between gap-2">
-          <p className="text-xs font-medium mb-1.5">Conversion — goals from attempts</p>
+          <p className="report-section-title mb-2">Conversion — goals from attempts</p>
           <ChartExplainer title="Conversion" explanation={{
             shows: "Veo scoring-shot outcomes divided by Veo attempts, with separate overall, inside-box and outside-box percentages. Goals are already part of attempts and are never added again.",
             read: "Read each percentage alongside goals/attempts. Box categories use only attempts with coordinates and a known period direction; the boundary assumes a nominal 105 × 68 m pitch.",
@@ -220,7 +220,7 @@ export function MatchReportOverview({ data, teamName = "Your team" }: { data: Ve
 
       <section>
         <div className="flex items-start justify-between gap-2">
-          <p className="text-xs font-medium mb-1.5">Where our completed passes started</p>
+          <p className="report-section-title mb-2">Where our completed passes started</p>
           <ChartExplainer title="Pass origin zones" explanation={{
             shows: "Origins of completed Veo pass events in a three-by-three pitch grid. All periods are aligned to attack left to right.",
             read: "Each number is that zone's share of located completed passes; counts and the located/completed coverage are printed. Percentages may sum slightly above or below 100% after rounding.",

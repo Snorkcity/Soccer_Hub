@@ -282,11 +282,11 @@ function MatchDetail({ game, club, isFocus, supportsMinutes, teamId, seasonId, a
     [allGames],
   );
   return (
-    <section className="space-y-5 min-w-0" data-testid="section-match-detail">
+    <section className="report-scope space-y-5 min-w-0 rounded-xl bg-[hsl(var(--background))] p-3 sm:p-4" data-testid="section-match-detail">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs text-muted-foreground">{club} · {fmtDate(game.matchDate)} · {TYPE_LABEL[game.matchType as MatchType]}</p>
-          <h2 className="text-xl font-semibold truncate">{game.homeAway === "A" ? "at " : "v "}{game.opponent}{played ? ` · ${game.result} ${game.scored}–${game.conceded}` : ""}</h2>
+          <h2 className="text-xl sm:text-2xl font-bold tracking-tight break-words">{game.homeAway === "A" ? "at " : "v "}{game.opponent}{played ? ` · ${game.result} ${game.scored}–${game.conceded}` : ""}</h2>
         </div>
         <Button variant="outline" size="sm" onClick={onClose} data-testid="button-close-match">Back to matches</Button>
       </div>

@@ -42,19 +42,19 @@ export function MatchReportIdentity({ report }: { report: MatchReportResponse })
   const nonLadder = h.matchType && h.matchType !== "competitive";
 
   const side = (t: typeof own, label: string, align: "left" | "right") => (
-    <div className={`min-w-0 flex-1 ${align === "right" ? "text-right" : ""}`}>
+    <div className={`min-w-0 row-start-2 sm:row-start-1 ${align === "right" ? "col-start-2 sm:col-start-3 text-right" : "col-start-1"}`}>
       <div className="text-[11px] uppercase tracking-wider text-muted-foreground">{label}</div>
-      <div className={`font-semibold break-words leading-tight ${t.ours ? "text-primary" : ""}`} data-testid={t.ours ? "text-own-team" : "text-opponent-team"}>{t.name}</div>
+      <div className={`text-lg sm:text-xl font-bold break-words leading-tight ${t.ours ? "text-[hsl(var(--team-us,var(--primary)))]" : "text-[hsl(var(--team-them,var(--foreground)))]"}`} data-testid={t.ours ? "text-own-team" : "text-opponent-team"}>{t.name}</div>
     </div>
   );
 
   const scorers = (t: typeof own, align: "left" | "right") => {
     const goals = t.ours ? ourGoals : theirGoals;
     const missing = t.ours ? recordedFor : recordedAgainst;
-    const tone = t.ours ? "text-primary" : "text-[hsl(var(--chart-5))]";
+    const tone = t.ours ? "text-[hsl(var(--team-us,var(--primary)))]" : "text-[hsl(var(--team-them,var(--chart-5)))]";
     const border = align === "right"
-      ? t.ours ? "border-r-4 border-r-[hsl(var(--chart-1))]" : "border-r-4 border-r-[hsl(var(--chart-5))]"
-      : t.ours ? "border-l-4 border-l-[hsl(var(--chart-1))]" : "border-l-4 border-l-[hsl(var(--chart-5))]";
+      ? t.ours ? "border-r-4 border-r-[hsl(var(--team-us,var(--chart-1)))]" : "border-r-4 border-r-[hsl(var(--team-them,var(--chart-5)))]"
+      : t.ours ? "border-l-4 border-l-[hsl(var(--team-us,var(--chart-1)))]" : "border-l-4 border-l-[hsl(var(--team-them,var(--chart-5)))]";
     return (
       <div className={`min-w-0 rounded-md border p-3 ${border} ${align === "right" ? "text-right" : ""}`} data-testid={`scorers-${align}`}>
         <div className="text-xs font-medium mb-1.5">Scorers · {t.name}</div>
@@ -73,7 +73,7 @@ export function MatchReportIdentity({ report }: { report: MatchReportResponse })
             <span>{h.matchDate ?? "Date unknown"}</span>
             <span>·</span>
             <span className="break-words">{h.venue ?? "Venue unknown"}</span>
-            {nonLadder && <Badge variant="outline" className="text-primary border-primary/40">{hubMatchTypeLabel(h.matchType)} · not on ladder</Badge>}
+            {nonLadder && <Badge variant="outline" className="text-amber-400 border-amber-500/40">{hubMatchTypeLabel(h.matchType)} · not on ladder</Badge>}
           </div>
           <ChartExplainer title="Match identity" className="-mt-2 -mr-2"
             explanation={{
@@ -83,9 +83,9 @@ export function MatchReportIdentity({ report }: { report: MatchReportResponse })
             }} />
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 sm:gap-5 py-1">
           {side(left, known ? "Home" : left.ours ? "Us" : "Opponent", "left")}
-          <div className="shrink-0 font-mono text-2xl font-bold tabular-nums" data-testid="text-scoreline"
+          <div className="report-value col-span-2 row-start-1 sm:col-span-1 sm:col-start-2 text-center font-mono text-3xl sm:text-4xl font-bold" data-testid="text-scoreline"
             aria-label={`Score ${left.name} ${left.score ?? "unknown"}, ${right.name} ${right.score ?? "unknown"}`}>
             {left.score ?? "–"}<span className="text-muted-foreground mx-1.5">:</span>{right.score ?? "–"}
           </div>

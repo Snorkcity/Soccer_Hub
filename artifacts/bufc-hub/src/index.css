@@ -207,3 +207,45 @@
   .border.hover-elevate-2:not(.no-hover-interaction-elevate)::after,
   .border.active-elevate-2:not(.no-active-interaction-elevate)::after { inset: -1px; }
 }
+
+/* ── Match report analyst palette ───────────────────────────────────────
+   Opt-in only: applied to report roots and their portalled dialogs/tooltips
+   via .report-scope. Neutral graphite surfaces; colour reserved for
+   team identity (us = sky, them = coral), status (green/amber/red) and
+   interaction (focus/links = mint). Does not touch the global theme. */
+.report-scope {
+  --background: 160 6% 9%;
+  --card: 160 5% 11.5%;
+  --card-foreground: 150 10% 96%;
+  --card-border: 160 4% 21%;
+  --popover: 160 5% 13%;
+  --popover-foreground: 150 10% 96%;
+  --popover-border: 160 4% 24%;
+  --border: 160 4% 21%;
+  --input: 160 4% 25%;
+  --foreground: 150 10% 96%;
+  --muted: 160 4% 17%;
+  --muted-foreground: 150 5% 70%;
+  --secondary: 160 4% 17%;
+  --primary: 158 52% 58%;
+  --primary-foreground: 160 6% 9%;
+  --accent: 158 52% 58%;
+  --accent-foreground: 160 6% 9%;
+  --ring: 158 60% 62%;
+  --chart-1: 197 71% 73%;
+  --chart-5: 6 72% 64%;
+  --team-us: 197 71% 73%;
+  --team-them: 6 72% 64%;
+  --button-outline: rgba(255, 255, 255, 0.12);
+  color: hsl(var(--foreground));
+}
+.report-scope .report-value { font-variant-numeric: tabular-nums; letter-spacing: -0.02em; line-height: 1.05; }
+.report-scope .report-section-title { font-size: 1rem; font-weight: 700; letter-spacing: -0.01em; }
+.report-scope :focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+.report-scope .report-tile { background: hsl(160 5% 13.5%); }
+.report-surface { background: hsl(var(--background)); border-radius: 0.75rem; padding: 0.75rem; min-width: 0; }
+.report-scope .report-surface { padding: 0; }
+/* Existing status utilities retain their meaning, with readable dark-surface contrast. */
+.report-scope :is(.text-green-500, .text-green-600, .text-green-700) { color: #6dd6a1; }
+.report-scope :is(.text-amber-500, .text-amber-600, .text-amber-700) { color: #f4c36b; }
+.report-scope :is(.text-red-500, .text-red-600, .text-red-700) { color: #f89595; }

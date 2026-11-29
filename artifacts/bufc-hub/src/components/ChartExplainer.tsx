@@ -10,17 +10,19 @@ export function ChartExplainer({ title, content, description, explanation, class
 }) {
   const [open, setOpen] = React.useState(false);
   const id = React.useId();
+  // Opt-in: popovers opened from inside a .report-scope root keep that palette across the portal.
+  const [scoped, setScoped] = React.useState(false);
   const help = explanation ?? getChartExplanation(title) ?? fallbackChartExplanation(title, description);
   return <Popover open={open} onOpenChange={setOpen}>
     <PopoverTrigger asChild>
       <button type="button" aria-label={`About ${title}`} title={`About ${title}`}
         className={cn("inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring print:hidden", className)}
-        onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()} data-chart-explainer={title}>
+        onClick={e => { e.stopPropagation(); setScoped(!!e.currentTarget.closest(".report-scope")); }} onKeyDown={e => { e.stopPropagation(); setScoped(!!e.currentTarget.closest(".report-scope")); }} data-chart-explainer={title}>
         <Info aria-hidden="true" className="h-4 w-4" />
       </button>
     </PopoverTrigger>
     <PopoverContent role="dialog" aria-labelledby={id} align="end" collisionPadding={16}
-      className="w-[min(24rem,calc(100vw-2rem))] max-h-[70svh] overflow-y-auto overscroll-contain text-sm font-normal leading-relaxed"
+      className={cn(scoped && "report-scope", "w-[min(24rem,calc(100vw-2rem))] max-h-[70svh] overflow-y-auto overscroll-contain text-sm font-normal leading-relaxed")}
       style={{ maxHeight: "min(70svh, var(--radix-popover-content-available-height, 70svh))" }}
       onClick={e => e.stopPropagation()}>
       <div className="mb-3 flex items-start justify-between gap-3">

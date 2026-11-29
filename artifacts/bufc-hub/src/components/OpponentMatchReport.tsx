@@ -67,11 +67,11 @@ export default function OpponentMatchReport({ teamId, seasonId, club, matches, s
   };
 
   return (
-    <div className="space-y-4">
+    <div className="report-scope report-surface space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         {!hideMatchPicker && <Select value={matchId ?? undefined} onValueChange={setPickedId}>
-          <SelectTrigger className="w-80"><SelectValue placeholder="Pick a match" /></SelectTrigger>
-          <SelectContent>
+          <SelectTrigger className="w-80 max-w-full"><SelectValue placeholder="Pick a match" /></SelectTrigger>
+          <SelectContent className="report-scope">
             {sorted.map(m => (
               <SelectItem key={m.matchId} value={m.matchId}>
                 {m.matchId.split("-")[0]} v {m.opponent} · {m.result} {m.scored}–{m.conceded}{m.matchDate ? ` · ${m.matchDate}` : ""}
@@ -136,7 +136,7 @@ function ReportBody({ report, club }: { report: MatchReportResponse; club: strin
                       {f.result}
                     </div>
                   </TooltipTrigger>
-                  <TooltipContent side="bottom" className="text-xs">
+                  <TooltipContent side="bottom" className="report-scope text-xs">
                     {f.opponent} · {f.score}{f.isThisMatch ? " (this match)" : ""}
                   </TooltipContent>
                 </Tooltip>

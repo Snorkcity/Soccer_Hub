@@ -24,9 +24,9 @@ import {
   formatVeoTimelineTick,
 } from "@workspace/api-zod";
 
-const C_US = "hsl(var(--chart-1))";
-const C_THEM = "hsl(var(--chart-5))";
-const AXIS = { stroke: "hsl(var(--muted-foreground))", fontSize: 10 };
+const C_US = "hsl(var(--team-us, var(--chart-1)))";
+const C_THEM = "hsl(var(--team-them, var(--chart-5)))";
+const AXIS = { stroke: "hsl(var(--muted-foreground))", fontSize: 11 };
 const TOOLTIP_BOX: React.CSSProperties = {
   backgroundColor: "hsl(var(--card))", border: "1px solid hsl(var(--border))",
   color: "hsl(var(--foreground))", fontSize: 12, borderRadius: 8, padding: "8px 12px",
@@ -122,8 +122,8 @@ export function VeoReportPanel({ leagueId, matchRowId, opponent, preloaded }: Pr
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-base flex items-center gap-2">
-          <Video className="h-4 w-4 text-violet-500" />What the video says (Veo)
+        <CardTitle className="report-section-title flex items-center gap-2">
+          <Video className="h-4 w-4 text-muted-foreground" />What the video says (Veo)
         </CardTitle>
         <CardDescription className="text-xs">
           From the linked Veo recording — key findings first, then the match on one timeline, then the detail. Shots include goals.
@@ -159,9 +159,9 @@ export function VeoReportPanel({ leagueId, matchRowId, opponent, preloaded }: Pr
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <div className="flex items-baseline justify-between text-sm">
-              <span className="font-semibold" style={{ color: C_US }}>{shots.us}</span>
+              <span className="report-value text-xl font-bold" style={{ color: C_US }}>{shots.us}</span>
               <span className="text-xs text-muted-foreground">Shots · us v {opponent}</span>
-              <span className="font-semibold" style={{ color: C_THEM }}>{shots.them}</span>
+              <span className="report-value text-xl font-bold" style={{ color: C_THEM }}>{shots.them}</span>
             </div>
             <div className="mt-1.5 h-2 w-full rounded-full overflow-hidden bg-muted flex">
               <div style={{ width: `${usPct}%`, backgroundColor: C_US }} />
@@ -187,12 +187,12 @@ export function VeoReportPanel({ leagueId, matchRowId, opponent, preloaded }: Pr
           <div className="grid grid-cols-2 gap-3">
             <div className="rounded-md border p-3">
               <div className="text-xs text-muted-foreground">Passes front third</div>
-              <div className="text-xl font-semibold">{data.passesFrontThird.us}</div>
+              <div className="report-value text-2xl font-bold">{data.passesFrontThird.us}</div>
               <div className="text-[11px] text-muted-foreground mt-0.5">successful · Veo</div>
             </div>
             <div className="rounded-md border p-3">
               <div className="text-xs text-muted-foreground">Passes front third against</div>
-              <div className="text-xl font-semibold">{data.passesFrontThird.them}</div>
+              <div className="report-value text-2xl font-bold">{data.passesFrontThird.them}</div>
               <div className="text-[11px] text-muted-foreground mt-0.5">successful · Veo</div>
             </div>
           </div>
@@ -240,7 +240,7 @@ export function VeoReportPanel({ leagueId, matchRowId, opponent, preloaded }: Pr
                   formatter={(v: number, n) => [`${v > 0 ? "us +" : v < 0 ? `${opponent} +` : ""}${Math.abs(v).toFixed(0)}`, n]}
                   labelFormatter={(m) => `around ${m}'`} />
                 <ReferenceLine y={0} stroke="hsl(var(--muted-foreground))" />
-                {breaks.map(b => <ReferenceLine key={b.label} x={b.minute} stroke="hsl(var(--muted-foreground))" strokeDasharray="4 4" label={{ value: b.label, fontSize: 9 }} />)}
+                {breaks.map(b => <ReferenceLine key={b.label} x={b.minute} stroke="hsl(var(--muted-foreground))" strokeDasharray="4 4" label={{ value: b.label, fontSize: 11, fill: "hsl(var(--muted-foreground))" }} />)}
                 <Line type="monotone" dataKey="tiltDiff" name={data.attackingPressure ? "Pressure share" : "Legacy threat tilt"} stroke={C_US} strokeWidth={2} dot={false} connectNulls={false} />
                 {tilt.some((t) => t.passDiff != null) && (
                   <Line type="stepAfter" dataKey="passDiff" name="Territory" stroke={C_THEM} strokeWidth={1.5} strokeDasharray="5 4" dot={false} connectNulls />

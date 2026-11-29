@@ -219,7 +219,7 @@ export default function MatchReportTab({ teamId, seasonId, selectedMatchRowId, h
   };
 
   return (
-    <div className="space-y-4">
+    <div className="report-scope report-surface space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         {viewingSaved ? (
           <>
@@ -233,8 +233,8 @@ export default function MatchReportTab({ teamId, seasonId, selectedMatchRowId, h
         ) : (
           <>
             {!hideMatchPicker && <Select value={selectedId != null ? String(selectedId) : undefined} onValueChange={v => setMatchRowId(Number(v))}>
-              <SelectTrigger className="w-72"><SelectValue placeholder="Pick a match" /></SelectTrigger>
-              <SelectContent>
+              <SelectTrigger className="w-72 max-w-full"><SelectValue placeholder="Pick a match" /></SelectTrigger>
+              <SelectContent className="report-scope">
                 {sorted.map(m => (
                   <SelectItem key={m.id} value={String(m.id)}>{roundOf(m.matchId, m.opponent, m.matchDate)}{nonCompetitiveLabel(m)}</SelectItem>
                 ))}
@@ -299,7 +299,7 @@ export default function MatchReportTab({ teamId, seasonId, selectedMatchRowId, h
                           {f.result}
                         </div>
                       </TooltipTrigger>
-                      <TooltipContent side="bottom" className="text-xs">
+                      <TooltipContent side="bottom" className="report-scope text-xs">
                         {f.opponent} · {f.score}{f.isThisMatch ? " (this match)" : ""}
                       </TooltipContent>
                     </Tooltip>
@@ -321,10 +321,10 @@ export default function MatchReportTab({ teamId, seasonId, selectedMatchRowId, h
                 const good = t.rank != null && t.outOf != null && t.rank <= Math.ceil(t.outOf / 3);
                 const poor = t.rank != null && t.outOf != null && t.rank > t.outOf - Math.ceil(t.outOf / 3);
                 return (
-                  <Card key={t.id}>
+                  <Card key={t.id} className="report-tile">
                     <CardContent className="pt-4 pb-3">
-                      <div className="text-xs text-muted-foreground">{t.label}</div>
-                      <div className="text-2xl font-semibold">{t.value?.toFixed(t.decimals)}{t.unit}</div>
+                      <div className="text-xs font-medium text-muted-foreground">{t.label}</div>
+                      <div className="report-value text-3xl font-bold mt-0.5">{t.value?.toFixed(t.decimals)}{t.unit}</div>
                       {statisticSourceLabel(t.source) && (
                         <div className="text-[11px] text-muted-foreground mt-0.5">
                           {statisticSourceLabel(t.source)}
@@ -398,7 +398,7 @@ export default function MatchReportTab({ teamId, seasonId, selectedMatchRowId, h
                       return (
                         <Tooltip key={label}>
                           <TooltipTrigger asChild>{stat}</TooltipTrigger>
-                          <TooltipContent side="bottom" className="text-xs">
+                          <TooltipContent side="bottom" className="report-scope text-xs">
                             <div className="space-y-0.5">
                               {rows.map(p => (
                                 <div key={p.name} className="flex justify-between gap-4">
