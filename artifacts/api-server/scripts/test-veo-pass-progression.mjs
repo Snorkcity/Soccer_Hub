@@ -91,4 +91,30 @@ for (const c of [third.own, native.own, entry.own]) {
   assert.ok(c.completedForward <= c.forward);
   assert.ok(c.finalThirdEntries + c.withinFinalThird <= c.completedLocated);
 }
-console.log("PASS: passing direction ±22° boundaries, halves/teams, third entries vs retention, failed passes, distances, coverage, identity separation, deduplication and unavailable feeds.");
+// Progressive passes use forward advance, not the player's role or the provider's total distance.
+const zonal = (start, gain, overrides = {}) => pass({
+  x: start, z: 0.5, attributes: { receiver_x: start - gain / 105, receiver_z: 0.5, distance: 99 },
+  ...overrides,
+});
+for (const [start, threshold] of [[0.9, 20], [0.6, 15], [0.3, 10]]) {
+  assert.equal(run([zonal(start, threshold)]).own.progressiveCompleted, 0, "Strictly over threshold, not equal");
+  const p = run([zonal(start, threshold + 0.1)]);
+  assert.equal(p.own.progressiveCompleted, 1);
+  assert.ok(Math.abs(p.own.progressiveGainMetres - threshold - 0.1) < 1e-8);
+  assert.equal(p.players[0].counts.progressiveCompleted, 1, "Player and team agree");
+  assert.equal(run([zonal(start, threshold + 1, { outcome: 0 })]).own.progressiveCompleted, 0);
+}
+assert.equal(run([zonal(2 / 3, 15.1)]).own.progressiveCompleted, 1, "Middle-third boundary");
+assert.equal(run([zonal(1 / 3, 10.1)]).own.progressiveCompleted, 1, "Attacking-third boundary");
+assert.equal(run([zonal(0.9, 5)]).own.progressiveCompleted, 0, "Long supplied distance does not prove gain");
+assert.equal(run([zonal(0.5, -20)]).own.progressiveCompleted, 0, "Backward not progressive");
+assert.equal(run([zonal(0.9, 25)], []).own.progressiveCompleted, 0, "Missing attacking direction");
+assert.equal(run([pass({ attributes: {} })]).own.progressiveCompleted, 0, "Missing receiver location");
+assert.equal(run([zonal(0.9, 21, { z: 0, attributes: { receiver_x: 0.7, receiver_z: 1 } })]).own.progressiveCompleted, 0, "Near-square diagonal obeys sideways tolerance");
+const reverse = run([zonal(0.1, -25, { periodId: 2 })]);
+assert.equal(reverse.own.progressiveCompleted, 1, "Second period flips attack direction");
+const oppProgress = run([zonal(0.1, -25, { team: "Opponent" })]);
+assert.equal(oppProgress.opponent.progressiveCompleted, 1);
+assert.equal(oppProgress.own.progressiveCompleted, 0);
+assert.equal(run([zonal(0.9, 25, { id: "dup" }), zonal(0.9, 25, { id: "dup" })]).own.progressiveCompleted, 1);
+console.log("PASS: pass direction/coverage and progressive starting-zone strict thresholds, forward gain, direction flips, missing data, player reconciliation, deduplication.");

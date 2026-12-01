@@ -5241,6 +5241,8 @@ components:
         sideways: { type: integer }
         backward: { type: integer }
         completedForward: { type: integer }
+        progressiveCompleted: { type: integer, minimum: 0, description: Completed forward passes gaining more than 20/15/10 metres along the pitch from defensive/middle/attacking starting thirds. Optional for older saved reports. }
+        progressiveGainMetres: { type: number, minimum: 0, description: Sum of forward gains for progressive completed passes, estimated on nominal 105 m pitch. }
         finalThirdEntries: { type: integer, description: Completed passes starting outside and received inside the attacking third }
         withinFinalThird: { type: integer, description: Completed passes starting and ending inside the attacking third }
         averageLengthMetres: { type: [number, "null"] }
@@ -5275,6 +5277,8 @@ components:
       type: object
       required: [available, sidewaysToleranceDegrees, pitchLengthMetres, pitchWidthMetres, own, opponent, unassigned, players, finalThirdPasses, warning]
       properties:
+        ownTeamName: { type: string, description: Club name for the own side; not an indication of home status }
+        ownHomeAway: { type: [string, "null"], enum: [Home, Away, null], description: Home or away only when verified from the linked competition fixture }
         available: { type: boolean }
         sidewaysToleranceDegrees: { type: number }
         pitchLengthMetres: { type: number }

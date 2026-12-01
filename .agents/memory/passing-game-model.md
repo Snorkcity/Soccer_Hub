@@ -15,8 +15,20 @@ Use a separate passing-direction panel, with sideways defined as within 22 degre
 
 **How to apply:** retain that agreed tolerance and the distinction between final-third entry and retention when adding other views. Make individual pass lengths inspectable while disclosing their source and location coverage.
 
-Season-long passing analysis belongs beside its Veo source, using the existing Season → Team | Players pattern; Season Report is a summary rather than the primary research home.
+Season Report → Team | Player is the primary home for deep season analysis, including individual passing trends; Veo retains specialist passing research.
 
-**Why:** the coach asked to follow individuals across a season like GPS and explicitly valued the app's consistent Team | Player pattern, leaving the placement decision to us.
+**Why:** the coach clarified that a player's charted season belongs alongside the team season report, with Veo and GPS kept simpler and specialist.
 
 **How to apply:** keep season research and individual match histories together. Missing pass feeds or uncertain identities must not create zero-performance games or combine players merely because their names or shirt numbers match.
+
+Progressive passing uses the pass starting zone, not the player's nominal position.
+
+**Why:** the coach explicitly chose starting zone after suggesting different forward-distance thresholds to distinguish meaningful progression from easy passing volume.
+
+**How to apply:** count completed forward passes gaining strictly more than 20 m from the defensive third, 15 m from the middle third, or 10 m from the attacking third. Measure forward pitch-axis gain, not total diagonal distance; retain the agreed sideways tolerance and label nominal-pitch estimates. Keep final-third entries distinct, and never claim a proven line break or chance created.
+
+Use paired comparison rows for the match passing summary, with verified home on the left and away on the right.
+
+**Why:** the coach found the BBC layout easier to compare than two duplicated badge grids and asked to retain useful context.
+
+**How to apply:** keep team-specific attempts, completion rates, average lengths and coordinate coverage beside the paired values; do not guess home status from “own” team or attacking direction.

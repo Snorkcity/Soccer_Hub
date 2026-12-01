@@ -641,10 +641,10 @@ export default function VeoInsights() {
 
             {view === "match" && (
               <Select value={String(currentId ?? "")} onValueChange={(v) => setSelectedId(Number(v))}>
-                <SelectTrigger className="ml-auto w-full bg-background sm:max-w-md"><SelectValue placeholder="Pick a match" /></SelectTrigger>
+                <SelectTrigger data-testid="select-veo-match" className="ml-auto w-full bg-background sm:max-w-md"><SelectValue placeholder="Pick a match" /></SelectTrigger>
                 <SelectContent>
                   {synced.map((m) => (
-                    <SelectItem key={m.id} value={String(m.id)}>
+                    <SelectItem key={m.id} value={String(m.id)} data-testid={`option-veo-match-${m.id}`}>
                       <span className="flex items-center gap-1.5">
                         {m.matchCode ? `${m.matchCode} · ` : m.recordingType === "friendly" || m.recordingType === "training_game" ? `${RECORDING_TYPE_LABELS[m.recordingType]} · ` : "Unlinked Veo recording · "}{opponentOf(m)}{fmtDate(m.startsAt) ? ` · ${fmtDate(m.startsAt)}` : ""}
                         {m.pendingAnalytics && (

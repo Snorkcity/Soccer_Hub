@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { db, leaguesTable, veoAnalytics2Table } from "@workspace/db";
+import { db, leaguesTable, veoAnalytics2Table, veoMatchesTable, matchesTable, seasonsTable, leagueMatchesTable } from "@workspace/db";
 import type { Analytics2Bundle } from "./veo";
 import { parseAnalytics2Bundle, seasonKey } from "./veoAnalytics2Parser";
 import { enrichAnalytics2PlayerIdentities, loadAnalytics2MatchIdentityContext } from "./veoAnalytics2Identity";
@@ -11,6 +11,24 @@ type Source = {
   teamId: string | null;
   fetchedAt: Date | null;
 };
+
+/** Presentation order comes from the exact linked fixture, never title text or pitch direction. */
+export async function loadPassFixtureContext(leagueId: number, veoMatchId: string, focusClub: string) {
+  const fixtures = await db.select({
+    home: leagueMatchesTable.homeTeam, away: leagueMatchesTable.awayTeam,
+  }).from(veoMatchesTable)
+    .innerJoin(matchesTable, eq(matchesTable.id, veoMatchesTable.matchId))
+    .innerJoin(seasonsTable, and(eq(seasonsTable.id, matchesTable.seasonId), eq(seasonsTable.leagueId, leagueId)))
+    .innerJoin(leagueMatchesTable, and(eq(leagueMatchesTable.seasonId, matchesTable.seasonId),
+      eq(leagueMatchesTable.matchId, matchesTable.matchId)))
+    .where(and(eq(veoMatchesTable.leagueId, leagueId), eq(veoMatchesTable.veoMatchId, veoMatchId)))
+    .limit(2);
+  const orientations = fixtures.map(f => f.home === focusClub && f.away !== focusClub ? "Home" as const
+    : f.away === focusClub && f.home !== focusClub ? "Away" as const : null);
+  const ownHomeAway = orientations.length > 0 && orientations.every(v => v != null && v === orientations[0])
+    ? orientations[0] : null;
+  return { ownTeamName: focusClub, ownHomeAway };
+}
 
 /** Uses the same durable identity rule as the existing Veo player season. */
 export async function buildVeoPassProgressionEvidence(
@@ -69,5 +87,8 @@ export async function loadVeoPassProgression(leagueId: number, veoMatchId: strin
         name: p.identity.hubPlayerName ?? p.identity.veoPlayerName ?? `Jersey #${p.identity.jerseyNumber}` });
     }
   }
-  return computeVeoPassProgression(source ? { status: source.status, matchEvents: source.raw?.matchEvents } : null, periods, names);
+  return {
+    ...computeVeoPassProgression(source ? { status: source.status, matchEvents: source.raw?.matchEvents } : null, periods, names),
+    ...await loadPassFixtureContext(leagueId, veoMatchId, league?.focusClub ?? "Your team"),
+  };
 }

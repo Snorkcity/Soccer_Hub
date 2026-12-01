@@ -7,9 +7,17 @@
  */
 import type { VeoFinalThirdPass } from './veoFinalThirdPass';
 import type { VeoPassProgressionCounts } from './veoPassProgressionCounts';
+import type { VeoPassProgressionOwnHomeAway } from './veoPassProgressionOwnHomeAway';
 import type { VeoPassProgressionPlayer } from './veoPassProgressionPlayer';
 
 export interface VeoPassProgression {
+  /** Club name for the own side; not an indication of home status */
+  ownTeamName?: string;
+  /**
+     * Home or away only when verified from the linked competition fixture
+     * @nullable
+     */
+  ownHomeAway?: VeoPassProgressionOwnHomeAway;
   available: boolean;
   sidewaysToleranceDegrees: number;
   pitchLengthMetres: number;

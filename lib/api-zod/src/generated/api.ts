@@ -6051,6 +6051,32 @@ export const GetVeoSeasonPassProgressionQueryParams = zod.object({
   "recordingType": zod.enum(['competitive', 'friendly', 'training_game', 'unclassified']).optional()
 })
 
+export const getVeoSeasonPassProgressionResponseOwnProgressiveCompletedMin = 0;
+
+export const getVeoSeasonPassProgressionResponseOwnProgressiveGainMetresMin = 0;
+
+export const getVeoSeasonPassProgressionResponseOpponentProgressiveCompletedMin = 0;
+
+export const getVeoSeasonPassProgressionResponseOpponentProgressiveGainMetresMin = 0;
+
+export const getVeoSeasonPassProgressionResponseUnassignedProgressiveCompletedMin = 0;
+
+export const getVeoSeasonPassProgressionResponseUnassignedProgressiveGainMetresMin = 0;
+
+export const getVeoSeasonPassProgressionResponseMatchesItemCountsProgressiveCompletedMin = 0;
+
+export const getVeoSeasonPassProgressionResponseMatchesItemCountsProgressiveGainMetresMin = 0;
+
+export const getVeoSeasonPassProgressionResponsePlayersItemCountsProgressiveCompletedMin = 0;
+
+export const getVeoSeasonPassProgressionResponsePlayersItemCountsProgressiveGainMetresMin = 0;
+
+export const getVeoSeasonPassProgressionResponsePlayersItemMatchesItemCountsProgressiveCompletedMin = 0;
+
+export const getVeoSeasonPassProgressionResponsePlayersItemMatchesItemCountsProgressiveGainMetresMin = 0;
+
+
+
 export const GetVeoSeasonPassProgressionResponse = zod.object({
   "leagueId": zod.number(),
   "year": zod.string(),
@@ -6066,6 +6092,8 @@ export const GetVeoSeasonPassProgressionResponse = zod.object({
   "sideways": zod.number(),
   "backward": zod.number(),
   "completedForward": zod.number(),
+  "progressiveCompleted": zod.number().min(getVeoSeasonPassProgressionResponseOwnProgressiveCompletedMin).optional().describe('Completed forward passes gaining more than 20\/15\/10 metres along the pitch from defensive\/middle\/attacking starting thirds. Optional for older saved reports.'),
+  "progressiveGainMetres": zod.number().min(getVeoSeasonPassProgressionResponseOwnProgressiveGainMetresMin).optional().describe('Sum of forward gains for progressive completed passes'),
   "finalThirdEntries": zod.number().describe('Completed passes starting outside and received inside the attacking third'),
   "withinFinalThird": zod.number().describe('Completed passes starting and ending inside the attacking third'),
   "averageLengthMetres": zod.number().nullable(),
@@ -6082,6 +6110,8 @@ export const GetVeoSeasonPassProgressionResponse = zod.object({
   "sideways": zod.number(),
   "backward": zod.number(),
   "completedForward": zod.number(),
+  "progressiveCompleted": zod.number().min(getVeoSeasonPassProgressionResponseOpponentProgressiveCompletedMin).optional().describe('Completed forward passes gaining more than 20\/15\/10 metres along the pitch from defensive\/middle\/attacking starting thirds. Optional for older saved reports.'),
+  "progressiveGainMetres": zod.number().min(getVeoSeasonPassProgressionResponseOpponentProgressiveGainMetresMin).optional().describe('Sum of forward gains for progressive completed passes'),
   "finalThirdEntries": zod.number().describe('Completed passes starting outside and received inside the attacking third'),
   "withinFinalThird": zod.number().describe('Completed passes starting and ending inside the attacking third'),
   "averageLengthMetres": zod.number().nullable(),
@@ -6098,6 +6128,8 @@ export const GetVeoSeasonPassProgressionResponse = zod.object({
   "sideways": zod.number(),
   "backward": zod.number(),
   "completedForward": zod.number(),
+  "progressiveCompleted": zod.number().min(getVeoSeasonPassProgressionResponseUnassignedProgressiveCompletedMin).optional().describe('Completed forward passes gaining more than 20\/15\/10 metres along the pitch from defensive\/middle\/attacking starting thirds. Optional for older saved reports.'),
+  "progressiveGainMetres": zod.number().min(getVeoSeasonPassProgressionResponseUnassignedProgressiveGainMetresMin).optional().describe('Sum of forward gains for progressive completed passes'),
   "finalThirdEntries": zod.number().describe('Completed passes starting outside and received inside the attacking third'),
   "withinFinalThird": zod.number().describe('Completed passes starting and ending inside the attacking third'),
   "averageLengthMetres": zod.number().nullable(),
@@ -6121,6 +6153,8 @@ export const GetVeoSeasonPassProgressionResponse = zod.object({
   "sideways": zod.number(),
   "backward": zod.number(),
   "completedForward": zod.number(),
+  "progressiveCompleted": zod.number().min(getVeoSeasonPassProgressionResponseMatchesItemCountsProgressiveCompletedMin).optional().describe('Completed forward passes gaining more than 20\/15\/10 metres along the pitch from defensive\/middle\/attacking starting thirds. Optional for older saved reports.'),
+  "progressiveGainMetres": zod.number().min(getVeoSeasonPassProgressionResponseMatchesItemCountsProgressiveGainMetresMin).optional().describe('Sum of forward gains for progressive completed passes'),
   "finalThirdEntries": zod.number().describe('Completed passes starting outside and received inside the attacking third'),
   "withinFinalThird": zod.number().describe('Completed passes starting and ending inside the attacking third'),
   "averageLengthMetres": zod.number().nullable(),
@@ -6143,6 +6177,8 @@ export const GetVeoSeasonPassProgressionResponse = zod.object({
   "sideways": zod.number(),
   "backward": zod.number(),
   "completedForward": zod.number(),
+  "progressiveCompleted": zod.number().min(getVeoSeasonPassProgressionResponsePlayersItemCountsProgressiveCompletedMin).optional().describe('Completed forward passes gaining more than 20\/15\/10 metres along the pitch from defensive\/middle\/attacking starting thirds. Optional for older saved reports.'),
+  "progressiveGainMetres": zod.number().min(getVeoSeasonPassProgressionResponsePlayersItemCountsProgressiveGainMetresMin).optional().describe('Sum of forward gains for progressive completed passes'),
   "finalThirdEntries": zod.number().describe('Completed passes starting outside and received inside the attacking third'),
   "withinFinalThird": zod.number().describe('Completed passes starting and ending inside the attacking third'),
   "averageLengthMetres": zod.number().nullable(),
@@ -6166,6 +6202,8 @@ export const GetVeoSeasonPassProgressionResponse = zod.object({
   "sideways": zod.number(),
   "backward": zod.number(),
   "completedForward": zod.number(),
+  "progressiveCompleted": zod.number().min(getVeoSeasonPassProgressionResponsePlayersItemMatchesItemCountsProgressiveCompletedMin).optional().describe('Completed forward passes gaining more than 20\/15\/10 metres along the pitch from defensive\/middle\/attacking starting thirds. Optional for older saved reports.'),
+  "progressiveGainMetres": zod.number().min(getVeoSeasonPassProgressionResponsePlayersItemMatchesItemCountsProgressiveGainMetresMin).optional().describe('Sum of forward gains for progressive completed passes'),
   "finalThirdEntries": zod.number().describe('Completed passes starting outside and received inside the attacking third'),
   "withinFinalThird": zod.number().describe('Completed passes starting and ending inside the attacking third'),
   "averageLengthMetres": zod.number().nullable(),
@@ -6495,6 +6533,22 @@ export const GetVeoMatchQueryParams = zod.object({
   "leagueId": zod.coerce.number()
 })
 
+export const getVeoMatchResponsePassProgressionOwnProgressiveCompletedMin = 0;
+
+export const getVeoMatchResponsePassProgressionOwnProgressiveGainMetresMin = 0;
+
+export const getVeoMatchResponsePassProgressionOpponentProgressiveCompletedMin = 0;
+
+export const getVeoMatchResponsePassProgressionOpponentProgressiveGainMetresMin = 0;
+
+export const getVeoMatchResponsePassProgressionUnassignedProgressiveCompletedMin = 0;
+
+export const getVeoMatchResponsePassProgressionUnassignedProgressiveGainMetresMin = 0;
+
+export const getVeoMatchResponsePassProgressionPlayersItemCountsProgressiveCompletedMin = 0;
+
+export const getVeoMatchResponsePassProgressionPlayersItemCountsProgressiveGainMetresMin = 0;
+
 export const getVeoMatchResponseScoreGoalsForMin = 0;
 
 export const getVeoMatchResponseScoreGoalsAgainstMin = 0;
@@ -6559,6 +6613,8 @@ export const GetVeoMatchResponse = zod.object({
 }))
 }).optional(),
   "passProgression": zod.object({
+  "ownTeamName": zod.string().optional().describe('Club name for the own side; not an indication of home status'),
+  "ownHomeAway": zod.union([zod.literal('Home'),zod.literal('Away'),zod.literal(null)]).nullish().describe('Home or away only when verified from the linked competition fixture'),
   "available": zod.boolean(),
   "sidewaysToleranceDegrees": zod.number(),
   "pitchLengthMetres": zod.number(),
@@ -6572,6 +6628,8 @@ export const GetVeoMatchResponse = zod.object({
   "sideways": zod.number(),
   "backward": zod.number(),
   "completedForward": zod.number(),
+  "progressiveCompleted": zod.number().min(getVeoMatchResponsePassProgressionOwnProgressiveCompletedMin).optional().describe('Completed forward passes gaining more than 20\/15\/10 metres along the pitch from defensive\/middle\/attacking starting thirds. Optional for older saved reports.'),
+  "progressiveGainMetres": zod.number().min(getVeoMatchResponsePassProgressionOwnProgressiveGainMetresMin).optional().describe('Sum of forward gains for progressive completed passes'),
   "finalThirdEntries": zod.number().describe('Completed passes starting outside and received inside the attacking third'),
   "withinFinalThird": zod.number().describe('Completed passes starting and ending inside the attacking third'),
   "averageLengthMetres": zod.number().nullable(),
@@ -6588,6 +6646,8 @@ export const GetVeoMatchResponse = zod.object({
   "sideways": zod.number(),
   "backward": zod.number(),
   "completedForward": zod.number(),
+  "progressiveCompleted": zod.number().min(getVeoMatchResponsePassProgressionOpponentProgressiveCompletedMin).optional().describe('Completed forward passes gaining more than 20\/15\/10 metres along the pitch from defensive\/middle\/attacking starting thirds. Optional for older saved reports.'),
+  "progressiveGainMetres": zod.number().min(getVeoMatchResponsePassProgressionOpponentProgressiveGainMetresMin).optional().describe('Sum of forward gains for progressive completed passes'),
   "finalThirdEntries": zod.number().describe('Completed passes starting outside and received inside the attacking third'),
   "withinFinalThird": zod.number().describe('Completed passes starting and ending inside the attacking third'),
   "averageLengthMetres": zod.number().nullable(),
@@ -6604,6 +6664,8 @@ export const GetVeoMatchResponse = zod.object({
   "sideways": zod.number(),
   "backward": zod.number(),
   "completedForward": zod.number(),
+  "progressiveCompleted": zod.number().min(getVeoMatchResponsePassProgressionUnassignedProgressiveCompletedMin).optional().describe('Completed forward passes gaining more than 20\/15\/10 metres along the pitch from defensive\/middle\/attacking starting thirds. Optional for older saved reports.'),
+  "progressiveGainMetres": zod.number().min(getVeoMatchResponsePassProgressionUnassignedProgressiveGainMetresMin).optional().describe('Sum of forward gains for progressive completed passes'),
   "finalThirdEntries": zod.number().describe('Completed passes starting outside and received inside the attacking third'),
   "withinFinalThird": zod.number().describe('Completed passes starting and ending inside the attacking third'),
   "averageLengthMetres": zod.number().nullable(),
@@ -6625,6 +6687,8 @@ export const GetVeoMatchResponse = zod.object({
   "sideways": zod.number(),
   "backward": zod.number(),
   "completedForward": zod.number(),
+  "progressiveCompleted": zod.number().min(getVeoMatchResponsePassProgressionPlayersItemCountsProgressiveCompletedMin).optional().describe('Completed forward passes gaining more than 20\/15\/10 metres along the pitch from defensive\/middle\/attacking starting thirds. Optional for older saved reports.'),
+  "progressiveGainMetres": zod.number().min(getVeoMatchResponsePassProgressionPlayersItemCountsProgressiveGainMetresMin).optional().describe('Sum of forward gains for progressive completed passes'),
   "finalThirdEntries": zod.number().describe('Completed passes starting outside and received inside the attacking third'),
   "withinFinalThird": zod.number().describe('Completed passes starting and ending inside the attacking third'),
   "averageLengthMetres": zod.number().nullable(),
@@ -7100,6 +7164,24 @@ export const GetVeoReportStatsQueryParams = zod.object({
   "matchRowId": zod.coerce.number()
 })
 
+export const getVeoReportStatsResponsePassProgressionOwnProgressiveCompletedMin = 0;
+
+export const getVeoReportStatsResponsePassProgressionOwnProgressiveGainMetresMin = 0;
+
+export const getVeoReportStatsResponsePassProgressionOpponentProgressiveCompletedMin = 0;
+
+export const getVeoReportStatsResponsePassProgressionOpponentProgressiveGainMetresMin = 0;
+
+export const getVeoReportStatsResponsePassProgressionUnassignedProgressiveCompletedMin = 0;
+
+export const getVeoReportStatsResponsePassProgressionUnassignedProgressiveGainMetresMin = 0;
+
+export const getVeoReportStatsResponsePassProgressionPlayersItemCountsProgressiveCompletedMin = 0;
+
+export const getVeoReportStatsResponsePassProgressionPlayersItemCountsProgressiveGainMetresMin = 0;
+
+
+
 export const GetVeoReportStatsResponse = zod.object({
   "linked": zod.boolean(),
   "veoId": zod.number().nullish(),
@@ -7152,6 +7234,8 @@ export const GetVeoReportStatsResponse = zod.object({
 }))
 }).optional(),
   "passProgression": zod.object({
+  "ownTeamName": zod.string().optional().describe('Club name for the own side; not an indication of home status'),
+  "ownHomeAway": zod.union([zod.literal('Home'),zod.literal('Away'),zod.literal(null)]).nullish().describe('Home or away only when verified from the linked competition fixture'),
   "available": zod.boolean(),
   "sidewaysToleranceDegrees": zod.number(),
   "pitchLengthMetres": zod.number(),
@@ -7165,6 +7249,8 @@ export const GetVeoReportStatsResponse = zod.object({
   "sideways": zod.number(),
   "backward": zod.number(),
   "completedForward": zod.number(),
+  "progressiveCompleted": zod.number().min(getVeoReportStatsResponsePassProgressionOwnProgressiveCompletedMin).optional().describe('Completed forward passes gaining more than 20\/15\/10 metres along the pitch from defensive\/middle\/attacking starting thirds. Optional for older saved reports.'),
+  "progressiveGainMetres": zod.number().min(getVeoReportStatsResponsePassProgressionOwnProgressiveGainMetresMin).optional().describe('Sum of forward gains for progressive completed passes'),
   "finalThirdEntries": zod.number().describe('Completed passes starting outside and received inside the attacking third'),
   "withinFinalThird": zod.number().describe('Completed passes starting and ending inside the attacking third'),
   "averageLengthMetres": zod.number().nullable(),
@@ -7181,6 +7267,8 @@ export const GetVeoReportStatsResponse = zod.object({
   "sideways": zod.number(),
   "backward": zod.number(),
   "completedForward": zod.number(),
+  "progressiveCompleted": zod.number().min(getVeoReportStatsResponsePassProgressionOpponentProgressiveCompletedMin).optional().describe('Completed forward passes gaining more than 20\/15\/10 metres along the pitch from defensive\/middle\/attacking starting thirds. Optional for older saved reports.'),
+  "progressiveGainMetres": zod.number().min(getVeoReportStatsResponsePassProgressionOpponentProgressiveGainMetresMin).optional().describe('Sum of forward gains for progressive completed passes'),
   "finalThirdEntries": zod.number().describe('Completed passes starting outside and received inside the attacking third'),
   "withinFinalThird": zod.number().describe('Completed passes starting and ending inside the attacking third'),
   "averageLengthMetres": zod.number().nullable(),
@@ -7197,6 +7285,8 @@ export const GetVeoReportStatsResponse = zod.object({
   "sideways": zod.number(),
   "backward": zod.number(),
   "completedForward": zod.number(),
+  "progressiveCompleted": zod.number().min(getVeoReportStatsResponsePassProgressionUnassignedProgressiveCompletedMin).optional().describe('Completed forward passes gaining more than 20\/15\/10 metres along the pitch from defensive\/middle\/attacking starting thirds. Optional for older saved reports.'),
+  "progressiveGainMetres": zod.number().min(getVeoReportStatsResponsePassProgressionUnassignedProgressiveGainMetresMin).optional().describe('Sum of forward gains for progressive completed passes'),
   "finalThirdEntries": zod.number().describe('Completed passes starting outside and received inside the attacking third'),
   "withinFinalThird": zod.number().describe('Completed passes starting and ending inside the attacking third'),
   "averageLengthMetres": zod.number().nullable(),
@@ -7218,6 +7308,8 @@ export const GetVeoReportStatsResponse = zod.object({
   "sideways": zod.number(),
   "backward": zod.number(),
   "completedForward": zod.number(),
+  "progressiveCompleted": zod.number().min(getVeoReportStatsResponsePassProgressionPlayersItemCountsProgressiveCompletedMin).optional().describe('Completed forward passes gaining more than 20\/15\/10 metres along the pitch from defensive\/middle\/attacking starting thirds. Optional for older saved reports.'),
+  "progressiveGainMetres": zod.number().min(getVeoReportStatsResponsePassProgressionPlayersItemCountsProgressiveGainMetresMin).optional().describe('Sum of forward gains for progressive completed passes'),
   "finalThirdEntries": zod.number().describe('Completed passes starting outside and received inside the attacking third'),
   "withinFinalThird": zod.number().describe('Completed passes starting and ending inside the attacking third'),
   "averageLengthMetres": zod.number().nullable(),

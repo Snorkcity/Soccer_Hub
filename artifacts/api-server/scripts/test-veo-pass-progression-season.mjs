@@ -18,6 +18,15 @@ const b = { ...empty(), attempted: 12, located: 6, completed: 8, completedLocate
   forward: 4, sideways: 1, backward: 1, completedForward: 3, finalThirdEntries: 3, withinFinalThird: 2,
   averageLengthMetres: 30, averageEntryLengthMetres: 40, estimatedDistanceCount: 6 };
 const c = sum([a, b]);
+const progressed = sum([{ ...a, progressiveCompleted: 2, progressiveGainMetres: 50 },
+  { ...b, progressiveCompleted: 1, progressiveGainMetres: 20 }]);
+assert.equal(progressed.progressiveCompleted, 3);
+assert.equal(progressed.progressiveGainMetres, 70);
+const legacy = { ...a };
+delete legacy.progressiveCompleted;
+delete legacy.progressiveGainMetres;
+assert.equal(sum([legacy]).progressiveCompleted, undefined, "Legacy absence is not zero");
+assert.equal(sum([legacy, a]).progressiveCompleted, undefined, "Mixed legacy coverage is not a complete total");
 assert.equal(c.attempted, 16);
 assert.equal(c.averageLengthMetres, 25, "Distances weighted by located events, not match averages");
 assert.equal(c.averageEntryLengthMetres, 35);

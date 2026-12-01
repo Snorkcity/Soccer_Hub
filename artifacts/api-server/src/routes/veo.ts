@@ -11,7 +11,7 @@ import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { createHash } from "node:crypto";
 import { syncVeoTrainingPlayers } from "../lib/veoTrainingPlayers";
 import { buildVeoAttackingPressure } from "../lib/veoAttackingPressure";
-import { loadVeoPassProgression, buildVeoPassProgressionEvidence } from "../lib/veoPassProgressionData";
+import { loadVeoPassProgression, buildVeoPassProgressionEvidence, loadPassFixtureContext } from "../lib/veoPassProgressionData";
 import { aggregatePassProgressionSeason } from "../lib/veoPassProgressionSeason";
 import { buildVeoReportOverview, reportEventsWithoutScoringShotDuplicates } from "../lib/veoReportOverview";
 import { loadFootballFacts } from "../lib/footballReportFacts";
@@ -2336,7 +2336,8 @@ router.get("/veo/report-stats", async (req, res) => {
   const intel = computeMatchIntel(reportEvents, effectivePeriods, row.passDetails, row.opponent ?? "the opposition", timing, attackingPressure);
   const evidence = await buildVeoPassProgressionEvidence(leagueId, row.pressureUuid, effectivePeriods, row.opponent,
     league?.focusClub ?? "Belconnen", pressureSource as Parameters<typeof buildVeoPassProgressionEvidence>[5]);
-  const passProgression = evidence.progression;
+  const passProgression = { ...evidence.progression,
+    ...await loadPassFixtureContext(leagueId, row.pressureUuid, league?.focusClub ?? "Your team") };
   const facts = await loadFootballFacts(matchRowId, league?.focusClub ?? "Belconnen", evidence.players, row.pressureUuid);
   const overview = buildVeoReportOverview({
     source: pressureSource as Parameters<typeof buildVeoReportOverview>[0]["source"],

@@ -71,13 +71,14 @@ export function attachFootballBadgeEvidence(badges: VeoReportBadge[], input: {
           players: [], unassigned: badge.value, eventTotal: null };
       }
     }
-    if (["completed", "forward", "forwardAttempts", "attempted", "finalThirdEntries", "withinFinalThird", "sideways", "backward",
+    if (["completed", "forward", "forwardAttempts", "attempted", "progressiveCompleted", "finalThirdEntries", "withinFinalThird", "sideways", "backward",
       "averageLengthMetres", "averageEntryLengthMetres"].includes(badge.key)) {
       const key = ({ forward: "completedForward", forwardAttempts: "forward" } as Record<string, string>)[badge.key] ?? badge.key;
       const field = key as keyof typeof progression.own;
       const classified = !["completed", "attempted"].includes(badge.key);
       const contributions = progression.players.filter(p => p.side === "own" && p.jersey != null
-        && p.counts[field] != null && (!classified || p.counts.located > 0)).map(p => {
+        && p.counts[field] != null && (!classified || p.counts.located > 0)
+        && (badge.key !== "progressiveCompleted" || p.counts.completedLocated > 0)).map(p => {
         const identity = input.identities?.get(p.key);
         return { key: identity?.key ?? `own:match:${input.veoMatchId}:${p.key}`, name: identity?.name ?? p.name,
           linkedIdentity: identity?.linkedIdentity ?? false, value: p.counts[field] ?? 0 };
@@ -87,7 +88,9 @@ export function attachFootballBadgeEvidence(badges: VeoReportBadge[], input: {
         players: contributions.sort((a, b) => b.value - a.value || a.name.localeCompare(b.name)),
         eventTotal: badge.value, unassigned: badge.value != null && sum <= badge.value ? badge.value - sum : null };
       badge.opponent = { name: input.opponent,
-        value: progression.available && (!classified || progression.opponent.located > 0) ? progression.opponent[field] : null,
+        value: progression.available && (!classified || progression.opponent.located > 0)
+          && (badge.key !== "progressiveCompleted" || progression.opponent.completedLocated > 0)
+          ? progression.opponent[field] ?? null : null,
         source: "Veo pass events", detail: `${progression.opponent.located}/${progression.opponent.attempted} opponent attempts located.` };
     }
   }

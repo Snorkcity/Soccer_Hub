@@ -24,6 +24,13 @@ assert.equal(t.points[1].values.completed, null, "Non-finite values are not char
 assert.equal(t.points[3].opponent, "Opponent unknown");
 assert.equal(t.groups.find(g => g.key === "defending").metrics.find(m => m.key === "tackles").observedMatches, 2);
 assert.equal(t.groups.find(g => g.key === "duels").hasData, false);
+const progress = buildFootballSeasonTrends({ ...player, matches: [
+  { key: "p1", date: "2026-08-01", opponent: "A", metrics: [metric("progressiveCompleted", 0)] },
+  { key: "p2", date: "2026-08-08", opponent: "B", metrics: [] },
+  { key: "p3", date: "2026-08-15", opponent: "C", metrics: [metric("progressiveCompleted", 5)] },
+] });
+assert.deepEqual(progress.points.map(p => p.values.progressiveCompleted), [0, null, 5]);
+assert.equal(progress.groups.find(g => g.key === "forward").metrics.find(m => m.key === "progressiveCompleted").observedMatches, 2);
 assert.equal(t.groups.find(g => g.key === "distance").unit, "metres");
 assert.deepEqual(t.groups.find(g => g.key === "passing").metrics.find(m => m.key === "completed").sources, ["Synthetic source"]);
 assert.equal(JSON.stringify(player), before, "Never mutate saved API evidence");

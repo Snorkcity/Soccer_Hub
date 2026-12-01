@@ -3,9 +3,11 @@ import { ArrowDown, ArrowUp, ArrowUpDown, AlertTriangle, ChevronDown } from "luc
 import type { VeoFinalThirdPass, VeoPassProgression, VeoPassProgressionCounts, VeoPassProgressionPlayer } from "@workspace/api-client-react";
 import { ChartExplainer } from "@/components/ChartExplainer";
 import { cn } from "@/lib/utils";
+import { ComparisonHeading, PairRow, type PairSide } from "./PassComparison";
+import { PROGRESSIVE_CAUTION, PROGRESSIVE_SHOWS, PROGRESSIVE_THRESHOLDS, progressiveAvgGain, progressiveValue, resolveOrientation, type HomeAway } from "./passComparison";
 
 type Side = "own" | "opponent" | "unassigned";
-type SortKey = "name" | "finalThirdEntries" | "completedForward" | "forward" | "withinFinalThird" | "sideways" | "backward" | "unknown" | "completed" | "attempted" | "averageLengthMetres" | "averageEntryLengthMetres";
+type SortKey = "name" | "finalThirdEntries" | "completedForward" | "forward" | "withinFinalThird" | "sideways" | "backward" | "unknown" | "completed" | "attempted" | "averageLengthMetres" | "averageEntryLengthMetres" | "progressiveCompleted" | "progressiveAvgGain";
 type Sort = { key: SortKey; dir: "asc" | "desc" } | null;
 
 const unknownCount = (c: VeoPassProgressionCounts) => Math.max(0, c.attempted - c.forward - c.sideways - c.backward);
@@ -27,6 +29,8 @@ function val(p: VeoPassProgressionPlayer, k: SortKey): number | string | null {
   const c = p.counts;
   if (k === "name") return p.name;
   if (k === "unknown") return unknownCount(c);
+  if (k === "progressiveCompleted") return progressiveValue(c);
+  if (k === "progressiveAvgGain") return progressiveAvgGain(c);
   if (k === "averageLengthMetres" || k === "averageEntryLengthMetres") return c[k];
   if (DIRECTION_KEYS.includes(k)) return hasLocated(c) ? (c[k as keyof VeoPassProgressionCounts] as number) : null;
   if (COMPLETED_KEYS.includes(k)) return hasCompletedLocated(c) ? (c[k as keyof VeoPassProgressionCounts] as number) : null;
@@ -47,41 +51,54 @@ function defaultCompare(a: VeoPassProgressionPlayer, b: VeoPassProgressionPlayer
 }
 
 const explanation = {
-  shows: "Pass direction and attacking-third penetration from Veo pass events with locations. Each located pass is classed forward, sideways or backward using the attacking direction for its period. Sideways means within ±22° of directly square across the pitch. Final-third entries are completed passes that start outside the attacking third and are received inside it; within-final-third passes start and end inside it. The two never overlap.",
+  shows: "Pass direction and attacking-third penetration from Veo pass events with locations. Each located pass is classed forward, sideways or backward using the attacking direction for its period. Sideways means within ±22° of directly square across the pitch. Final-third entries are completed passes that start outside the attacking third and are received inside it; within-final-third passes start and end inside it. The two never overlap. " + PROGRESSIVE_SHOWS,
   read: "Lead with final-third entries and completed forward passes, not raw volume. Compare forward attempted with completed forward to see how often forward intent arrived. Coverage shows how many attempts and completions had usable coordinates; percentages and averages use only those. Angles always come from Veo coordinates scaled to a nominal 105 x 68 m pitch. Pass lengths use the distance Veo supplies on the event when present; otherwise they are estimated from the same nominal-pitch coordinates. Each team shows how many lengths came from Veo versus estimates. Open the final-third pass list to see each entry with its own length and source.",
-  caution: "Direction is not quality: a forward pass is not proven to break a line, and there is no xG or weighted score here. Receiver coordinates are often missing for failed passes, so many incomplete passes cannot be classed. Direction is unknown when locations or period direction are missing. Denominators are observed events only and may differ from Veo's own summary totals. Estimated lengths depend on the nominal pitch, not the real ground size. Completed-pass counts show a dash when no completed pass was located. Unassigned events are kept apart, never folded into either team.",
+  caution: "Direction is not quality: a forward pass is not proven to break a line, and there is no xG or weighted score here. Receiver coordinates are often missing for failed passes, so many incomplete passes cannot be classed. Direction is unknown when locations or period direction are missing. Denominators are observed events only and may differ from Veo's own summary totals. Estimated lengths depend on the nominal pitch, not the real ground size. Completed-pass counts show a dash when no completed pass was located. Unassigned events are kept apart, never folded into either team. " + PROGRESSIVE_CAUTION,
 };
 
-function Stat({ label, value, sub, strong, testid }: { label: string; value: string | number; sub?: string; strong?: boolean; testid: string }) {
-  return (
-    <div className={cn("rounded-md border px-3 py-2", strong ? "border-primary/50 bg-primary/10" : "bg-muted/40")} data-testid={testid}>
-      <div className="text-[11px] uppercase tracking-wider text-muted-foreground">{label}</div>
-      <div className={cn("font-mono tabular-nums", strong ? "text-2xl font-bold text-primary" : "text-lg font-semibold")}>{value}</div>
-      {sub && <div className="text-[11px] text-muted-foreground">{sub}</div>}
+function Comparison({ data, ownName, oppName, homeAway, compact }: { data: VeoPassProgression; ownName: string; oppName: string; homeAway: HomeAway; compact?: boolean }) {
+  const { ownLeft, verified } = resolveOrientation(homeAway);
+  const ownColor = "hsl(var(--team-us, var(--chart-1)))", oppColor = "hsl(var(--team-them, 6 72% 64%))";
+  const L = ownLeft ? { c: data.own, name: ownName, color: ownColor, id: "own" } : { c: data.opponent, name: oppName, color: oppColor, id: "opponent" };
+  const R = ownLeft ? { c: data.opponent, name: oppName, color: oppColor, id: "opponent" } : { c: data.own, name: ownName, color: ownColor, id: "own" };
+  const lTag = verified ? "Home" : ownLeft ? "Club" : "";
+  const rTag = verified ? "Away" : "Opponent";
+  const cmp = (c: VeoPassProgressionCounts, n: number): PairSide => hasCompletedLocated(c) ? { value: n, display: n } : { value: null, display: "—" };
+  const dir = (c: VeoPassProgressionCounts, n: number): PairSide => hasLocated(c) ? { value: n, display: n } : { value: null, display: "—" };
+  const row = (id: string, label: string, f: (c: VeoPassProgressionCounts) => PairSide, opts: { bar?: boolean; strong?: boolean } = {}) =>
+    <PairRow id={id} label={label} left={f(L.c)} right={f(R.c)} leftColor={L.color} rightColor={R.color} bar={opts.bar ?? true} strong={opts.strong} />;
+  const head = (s: { c: VeoPassProgressionCounts; name: string; color: string; id: string }, tag: string, align: "left" | "right") => (
+    <div className={cn("min-w-0", align === "right" && "text-right")} data-testid={`summary-pass-progression-${s.id}`}>
+      <div className={cn("flex items-start gap-1.5", align === "right" && "justify-end")}>
+        {align === "left" && <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: s.color }} />}
+        <h4 className="break-words font-semibold leading-tight [overflow-wrap:anywhere]" data-testid={`text-compare-team-${align}`}>{s.name}</h4>
+        {align === "right" && <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: s.color }} />}
+      </div>
+      {tag && <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground" data-testid={`text-compare-side-${align}`}>{tag}</div>}
+      <div className="font-mono text-[11px] text-muted-foreground break-words" data-testid={`text-coverage-${s.id}`}>located {s.c.located}/{s.c.attempted} att · {s.c.completedLocated}/{s.c.completed} cmp</div>
     </div>
   );
-}
-
-function TeamSummary({ c, label, id, compact }: { c: VeoPassProgressionCounts; label: string; id: string; compact?: boolean }) {
-  const located = hasLocated(c);
-  const cmpLocated = hasCompletedLocated(c);
-  const dash = (n: number) => (cmpLocated ? n : "—");
   return (
-    <div className="space-y-2" data-testid={`summary-pass-progression-${id}`}>
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h4 className="font-semibold">{label}</h4>
-        <span className="font-mono text-xs text-muted-foreground" data-testid={`text-coverage-${id}`}>
-          located {c.located}/{c.attempted} attempted · {c.completedLocated}/{c.completed} completed
-        </span>
-      </div>
-      <div className={cn("grid gap-2", compact ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-3")}>
-        <Stat strong label="Final-third entries" value={dash(c.finalThirdEntries)} sub={c.averageEntryLengthMetres != null ? `avg entry ${fmtLen(c.averageEntryLengthMetres)}` : "completed, outside to inside"} testid={`stat-entries-${id}`} />
-        <Stat strong label="Completed forward" value={dash(c.completedForward)} sub={cmpLocated && located && c.forward > 0 ? `of ${c.forward} located forward attempts · ${pct(c.completedForward, c.forward)}` : located && c.forward > 0 ? `${c.forward} located forward attempts, no completions located` : "no forward attempts classed"} testid={`stat-completed-forward-${id}`} />
-        <Stat label="Within final third" value={dash(c.withinFinalThird)} sub="completed, both ends inside" testid={`stat-within-${id}`} />
-        <Stat label="Forward / Side / Back" value={located ? `${c.forward} / ${c.sideways} / ${c.backward}` : "—"} sub={`unknown direction ${unknownCount(c)}`} testid={`stat-directions-${id}`} />
-        {!compact && <Stat label="Completed / attempted" value={`${c.completed}/${c.attempted}`} sub={pct(c.completed, c.attempted)} testid={`stat-completion-${id}`} />}
-        {!compact && <Stat label="Avg pass m" value={fmtLen(c.averageLengthMetres)} sub={distanceSourceText(c)} testid={`stat-length-${id}`} />}
-      </div>
+    <div className="rounded-md border bg-background/40 p-3" data-testid="compare-pass-progression">
+      <div className="grid grid-cols-2 gap-3 border-b pb-2">{head(L, lTag, "left")}{head(R, rTag, "right")}</div>
+      {!verified && <p className="pt-2 text-center text-[11px] text-muted-foreground" data-testid="text-compare-orientation-unknown">Home/away not recorded: club shown left, opponent right.</p>}
+      <ComparisonHeading testid="heading-compare-penetration">Penetration</ComparisonHeading>
+      {row("entries", "Final-third entries", (c) => ({ ...cmp(c, c.finalThirdEntries), context: c.averageEntryLengthMetres != null ? `avg entry ${fmtLen(c.averageEntryLengthMetres)}` : undefined }), { strong: true })}
+      {row("completed-forward", "Completed forward", (c) => ({ ...cmp(c, c.completedForward), context: !hasCompletedLocated(c) ? "no completions located" : hasLocated(c) && c.forward > 0 ? `of ${c.forward} att · ${pct(c.completedForward, c.forward)}` : "no forward attempts classed" }), { strong: true })}
+      {row("progressive", "Progressive completed", (c) => { const v = progressiveValue(c), g = progressiveAvgGain(c); return { value: v, display: v ?? "—", context: v == null ? "not available" : g != null ? `avg gain ${fmtLen(g)}` : "avg gain —" }; }, { strong: true })}
+      {row("within", "Within final third", (c) => cmp(c, c.withinFinalThird))}
+      <ComparisonHeading testid="heading-compare-direction">Direction (attempted, located)</ComparisonHeading>
+      {row("forward", "Forward", (c) => dir(c, c.forward))}
+      {row("sideways", "Sideways", (c) => dir(c, c.sideways))}
+      {row("backward", "Backward", (c) => dir(c, c.backward))}
+      {row("unknown", "Unknown direction", (c) => ({ value: unknownCount(c), display: unknownCount(c) }), { bar: false })}
+      {!compact && <>
+        <ComparisonHeading testid="heading-compare-volume">Volume and accuracy</ComparisonHeading>
+        {row("completion", "Completed passes", (c) => ({ value: c.completed, display: c.completed, context: `of ${c.attempted} attempted` }), { bar: false })}
+        {row("accuracy", "Pass accuracy", (c) => ({ value: null, display: pct(c.completed, c.attempted) }), { bar: false })}
+        {row("length", "Avg pass length", (c) => ({ value: null, display: fmtLen(c.averageLengthMetres), context: distanceSourceText(c) }), { bar: false })}
+      </>}
+      <p className="pt-2 text-center text-[11px] text-muted-foreground">Bars show share of comparable counts only; more is not automatically better. A dash means no located evidence. An empty bar means missing comparison data or both counts are zero. Progressive = forward gain by starting third (over 20 / 15 / 10 m), not proof of a line break. Nominal 105 x 68 m pitch.</p>
     </div>
   );
 }
@@ -90,6 +107,8 @@ const COLS: { key: SortKey; label: string; title: string }[] = [
   { key: "finalThirdEntries", label: "F3 entries", title: "Completed passes from outside, received inside the final third" },
   { key: "completedForward", label: "Cmp fwd", title: "Completed forward passes" },
   { key: "forward", label: "Fwd att", title: "Forward passes attempted (located)" },
+  { key: "progressiveCompleted", label: "Prog", title: `Progressive completed: forward and gaining ${PROGRESSIVE_THRESHOLDS} (by starting third)` },
+  { key: "progressiveAvgGain", label: "Prog gain m", title: "Average forward pitch-axis gain per progressive pass (m)" },
   { key: "withinFinalThird", label: "Within F3", title: "Completed passes with both ends inside the final third" },
   { key: "sideways", label: "Side", title: "Sideways attempted, within ±22° of square" },
   { key: "backward", label: "Back", title: "Backward attempted" },
@@ -166,7 +185,9 @@ function FinalThirdDetails({ passes, scopeLabel }: { passes: VeoFinalThirdPass[]
   );
 }
 
-export function PassProgressionPanel({ data, ownTeamName, opponent, compact }: { data: VeoPassProgression | null | undefined; ownTeamName: string; opponent?: string | null; compact?: boolean }) {
+export function PassProgressionPanel({ data, ownTeamName: ownProp, opponent, compact, homeAway }: { data: VeoPassProgression | null | undefined; ownTeamName: string; opponent?: string | null; compact?: boolean; homeAway?: HomeAway }) {
+  const ownTeamName = data?.ownTeamName || ownProp;
+  const ha: HomeAway = homeAway !== undefined ? homeAway : data?.ownHomeAway;
   const [side, setSide] = useState<Side>("own");
   const [sort, setSort] = useState<Sort>(null);
   const oppName = opponent || "Opponent";
@@ -229,10 +250,7 @@ export function PassProgressionPanel({ data, ownTeamName, opponent, compact }: {
           <span>{data.warning}</span>
         </div>
       )}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <TeamSummary c={data.own} label={ownTeamName} id="own" compact={compact} />
-        <TeamSummary c={data.opponent} label={oppName} id="opponent" compact={compact} />
-      </div>
+      <Comparison data={data} ownName={ownTeamName} oppName={oppName} homeAway={ha} compact={compact} />
       {un.attempted > 0 && (
         <p className="rounded-md border border-dashed px-3 py-2 text-xs text-muted-foreground" data-testid="text-unassigned-contribution">
           Unassigned team, kept separate: {un.attempted} attempted, {un.completed} completed
@@ -280,7 +298,7 @@ export function PassProgressionPanel({ data, ownTeamName, opponent, compact }: {
                       </td>
                       {COLS.map((c) => {
                         const v = val(p, c.key);
-                        const txt = v == null ? "—" : c.key.startsWith("average") ? fmtLen(v as number) : String(v);
+                        const txt = v == null ? "—" : (c.key.startsWith("average") || c.key === "progressiveAvgGain") ? fmtLen(v as number) : String(v);
                         const hi = (c.key === "finalThirdEntries" || c.key === "completedForward") && typeof v === "number" && v > 0;
                         return <td key={c.key} className={cn("px-2.5 py-1.5 text-right font-mono text-[13px] tabular-nums", hi && "font-bold text-primary", c.key === "finalThirdEntries" && "bg-primary/5")}>{txt}</td>;
                       })}

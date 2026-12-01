@@ -121,6 +121,9 @@ function TrendChart({ group, points, index, totalMatches, undated }: {
     caution: `${observed <= 1 ? 'A single point is a snapshot, not a trend. ' : observed < 4 ? 'Very few observations: treat any apparent direction as tentative. ' : ''}${isMetres ? 'Averages are per match passes, not distance covered. ' : 'These are raw counts, not adjusted for minutes played, role or opponent; no per-90 is implied. '}Values are observed camera/Hub records (${sources.join(', ') || 'source unknown'}) and can miss or mislabel events. Missing values are not zero, and charting a match does not confirm an appearance.`,
   };
 
+  if (group.key === "forward") explanation.shows += " Progressive passes are completed forward passes gaining more than 20/15/10 m from defensive/middle/attacking starting thirds, on a nominal 105 m pitch. This is not total pass length, a role classification, or proof of a line break.";
+  if (group.key === "duels") explanation.caution += " Veo records duel involvements here, not a verified won/lost result.";
+
   return (
     <article id={`sr-player-${group.key}`} className="scroll-mt-20 rounded-lg border bg-card p-3 sm:p-4 min-w-0" data-testid={`chart-trend-${group.key}`}>
       <div className="flex items-start justify-between gap-2">

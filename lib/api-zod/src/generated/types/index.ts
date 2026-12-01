@@ -557,6 +557,7 @@ export * from './veoPassLenStats';
 export * from './veoPassProgression';
 export * from './veoPassProgressionCounts';
 export * from './veoPassProgressionHistory';
+export * from './veoPassProgressionOwnHomeAway';
 export * from './veoPassProgressionPlayer';
 export * from './veoPassProgressionPlayerSide';
 export * from './veoPassStringBucket';

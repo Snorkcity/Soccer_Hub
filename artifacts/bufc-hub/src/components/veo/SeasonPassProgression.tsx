@@ -11,6 +11,7 @@ import {
 import { ChartExplainer } from "@/components/ChartExplainer";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { PROGRESSIVE_CAUTION, PROGRESSIVE_SHOWS, PROGRESSIVE_THRESHOLDS, progressiveAvgGain, progressiveValue } from "./passComparison";
 
 type Props = { leagueId: number; year?: string; recordingType?: VeoRecordingType; mode: "team" | "player"; onOpenMatch?: (id: number) => void };
 type Val = number | string | null;
@@ -30,6 +31,8 @@ function countCols<T>(counts: (r: T) => VeoPassProgressionCounts | null): Col<T>
   return [
     { key: "finalThirdEntries", label: "F3 entries", title: "Completed passes from outside, received inside the final third", get: g((c) => cmp(c, c.finalThirdEntries)), hi: true },
     { key: "completedForward", label: "Cmp fwd", title: "Completed forward passes", get: g((c) => cmp(c, c.completedForward)), hi: true },
+    { key: "progressive", label: "Prog", title: `Progressive completed: forward and gaining ${PROGRESSIVE_THRESHOLDS} (by starting third)`, get: g((c) => progressiveValue(c)), hi: true },
+    { key: "progGain", label: "Prog gain m", title: "Average forward pitch-axis gain per progressive pass (m)", get: g((c) => progressiveAvgGain(c)), fmt: fmtLen },
     { key: "forward", label: "Fwd att", title: "Forward passes attempted (located)", get: g((c) => dir(c, c.forward)) },
     { key: "withinFinalThird", label: "Within F3", title: "Completed passes with both ends inside the final third", get: g((c) => cmp(c, c.withinFinalThird)) },
     { key: "sideways", label: "Side", title: "Sideways attempted, within ±22° of square", get: g((c) => dir(c, c.sideways)) },
@@ -143,6 +146,7 @@ function Summary({ c, id, label }: { c: VeoPassProgressionCounts; id: string; la
       <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
         <Stat strong label="Final-third entries" value={d(c.finalThirdEntries)} sub={c.averageEntryLengthMetres != null ? `avg entry ${c.averageEntryLengthMetres.toFixed(1)} m` : "completed, outside to inside"} testid={`season-entries-${id}`} />
         <Stat strong label="Completed forward" value={d(c.completedForward)} sub={loc && cl && c.forward > 0 ? `of ${c.forward} forward att · ${pct(c.completedForward, c.forward)}` : "no completed forward located"} testid={`season-cmpfwd-${id}`} />
+        <Stat strong label="Progressive completed" value={progressiveValue(c) ?? "—"} sub={progressiveValue(c) == null ? "not available" : progressiveAvgGain(c) != null ? `avg gain ${progressiveAvgGain(c)!.toFixed(1)} m · >20/15/10 m by third` : "avg gain — · >20/15/10 m by third"} testid={`season-progressive-${id}`} />
         <Stat label="Within final third" value={d(c.withinFinalThird)} sub="completed, both ends inside" testid={`season-within-${id}`} />
         <Stat label="Fwd / Side / Back" value={loc ? `${c.forward} / ${c.sideways} / ${c.backward}` : "—"} sub={`unknown ${unknownCount(c)}`} testid={`season-dirs-${id}`} />
         <Stat label="Completed / attempted" value={`${c.completed}/${c.attempted}`} sub={pct(c.completed, c.attempted)} testid={`season-completion-${id}`} />
@@ -153,9 +157,9 @@ function Summary({ c, id, label }: { c: VeoPassProgressionCounts; id: string; la
 }
 
 const explanation = {
-  shows: "Season history of pass direction and attacking-third penetration from located Veo pass events. Forward, sideways or backward uses the attacking direction for each period; sideways means within ±22° of directly square. Final-third entries are completed passes starting outside the attacking third and received inside it; within-final-third passes start and end inside it. The two never overlap. Season totals sum observed events across recordings with the feed.",
+  shows: "Season history of pass direction and attacking-third penetration from located Veo pass events. Forward, sideways or backward uses the attacking direction for each period; sideways means within ±22° of directly square. Final-third entries are completed passes starting outside the attacking third and received inside it; within-final-third passes start and end inside it. The two never overlap. " + PROGRESSIVE_SHOWS + " Season totals sum observed events across recordings with the feed.",
   read: "Lead with final-third entries and completed forward passes, not raw volume. Season averages are weighted by passes, not an average of match averages. Coverage shows how many attempts and completions had usable coordinates. Players are own team only. A registered Hub player or a stable Veo player identity accumulates across matches; a name or shirt alone stays scoped to a single recording, because names and shirt numbers are not safe to join across games. Player histories include only recordings with pass events attributed to that identity; missing games do not mean the player did not play.",
-  caution: "Direction is not quality: a forward pass is not proven to break a line and there is no score or per-90 here, because minutes are not part of this feed. A dash means not available or not located, never zero. Recordings without the pass feed show dashes. Failed passes often lack receiver coordinates, so direction can be unknown. Lengths come from Veo where supplied, otherwise estimated on a nominal 105 x 68 m pitch. Unassigned events are kept apart from both teams.",
+  caution: "Direction is not quality: a forward pass is not proven to break a line and there is no score or per-90 here, because minutes are not part of this feed. A dash means not available or not located, never zero. Recordings without the pass feed show dashes. Failed passes often lack receiver coordinates, so direction can be unknown. Lengths come from Veo where supplied, otherwise estimated on a nominal 105 x 68 m pitch. Unassigned events are kept apart from both teams. " + PROGRESSIVE_CAUTION,
 };
 
 const histCounts = (m: VeoPassProgressionHistory) => (m.available ? m.counts : null);

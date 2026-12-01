@@ -7,13 +7,19 @@ export function sumPassProgressionCounts(rows: VeoPassProgressionCounts[]): VeoP
   let length = 0, lengthCount = 0, entryLength = 0, entryCount = 0;
   for (const row of rows) {
     for (const key of Object.keys(out) as Array<keyof VeoPassProgressionCounts>) {
-      if (key !== "averageLengthMetres" && key !== "averageEntryLengthMetres") out[key] += row[key];
+      if (key !== "averageLengthMetres" && key !== "averageEntryLengthMetres")
+        out[key] = (out[key] ?? 0) + (row[key] ?? 0);
     }
     if (row.averageLengthMetres != null) { length += row.averageLengthMetres * row.located; lengthCount += row.located; }
     if (row.averageEntryLengthMetres != null) { entryLength += row.averageEntryLengthMetres * row.finalThirdEntries; entryCount += row.finalThirdEntries; }
   }
   out.averageLengthMetres = lengthCount ? length / lengthCount : null;
   out.averageEntryLengthMetres = entryCount ? entryLength / entryCount : null;
+  // Older stored evidence without the model must not silently become a zero.
+  if (rows.some(r => r.progressiveCompleted == null || r.progressiveGainMetres == null)) {
+    delete out.progressiveCompleted;
+    delete out.progressiveGainMetres;
+  }
   return out;
 }
 

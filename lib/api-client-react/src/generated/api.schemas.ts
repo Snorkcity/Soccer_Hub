@@ -693,6 +693,18 @@ export type VeoMatchDetailRoster = { [key: string]: unknown } | null;
 
 export type VeoMatchDetailPassDetails = { [key: string]: unknown } | null;
 
+/**
+ * Home or away only when verified from the linked competition fixture
+ * @nullable
+ */
+export type VeoPassProgressionOwnHomeAway = typeof VeoPassProgressionOwnHomeAway[keyof typeof VeoPassProgressionOwnHomeAway] | null;
+
+
+export const VeoPassProgressionOwnHomeAway = {
+  Home: 'Home',
+  Away: 'Away',
+} as const;
+
 export interface VeoPassProgressionCounts {
   attempted: number;
   completed: number;
@@ -702,6 +714,16 @@ export interface VeoPassProgressionCounts {
   sideways: number;
   backward: number;
   completedForward: number;
+  /**
+     * Completed forward passes gaining more than 20/15/10 metres along the pitch from defensive/middle/attacking starting thirds. Optional for older saved reports.
+     * @minimum 0
+     */
+  progressiveCompleted?: number;
+  /**
+     * Sum of forward gains for progressive completed passes
+     * @minimum 0
+     */
+  progressiveGainMetres?: number;
   /** Completed passes starting outside and received inside the attacking third */
   finalThirdEntries: number;
   /** Completed passes starting and ending inside the attacking third */
@@ -766,6 +788,13 @@ export interface VeoFinalThirdPass {
 }
 
 export interface VeoPassProgression {
+  /** Club name for the own side; not an indication of home status */
+  ownTeamName?: string;
+  /**
+     * Home or away only when verified from the linked competition fixture
+     * @nullable
+     */
+  ownHomeAway?: VeoPassProgressionOwnHomeAway;
   available: boolean;
   sidewaysToleranceDegrees: number;
   pitchLengthMetres: number;

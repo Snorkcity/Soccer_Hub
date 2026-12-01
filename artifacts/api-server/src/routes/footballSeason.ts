@@ -87,6 +87,7 @@ router.get("/veo/season-football", async (req, res): Promise<void> => {
     const extra: VeoReportBadge[] = [
       ["attempted", "Pass attempts", p.own.attempted],
       ["forwardAttempts", "Forward pass attempts", p.own.forward],
+      ["progressiveCompleted", "Progressive passes", p.own.completedLocated > 0 ? p.own.progressiveCompleted : null],
       ["finalThirdEntries", "Final-third entries", p.own.finalThirdEntries],
       ["withinFinalThird", "Completed passes within final third", p.own.withinFinalThird],
       ["sideways", "Sideways pass attempts", p.own.sideways],

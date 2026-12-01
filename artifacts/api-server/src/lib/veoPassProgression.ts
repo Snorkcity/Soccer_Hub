@@ -20,6 +20,7 @@ export const passJersey = (value: unknown): string | null => {
 export const emptyPassProgressionCounts = (): VeoPassProgressionCounts => ({
   attempted: 0, completed: 0, located: 0, completedLocated: 0,
   forward: 0, sideways: 0, backward: 0, completedForward: 0,
+  progressiveCompleted: 0, progressiveGainMetres: 0,
   finalThirdEntries: 0, withinFinalThird: 0, averageLengthMetres: null, averageEntryLengthMetres: null,
   providerDistanceCount: 0, estimatedDistanceCount: 0,
 });
@@ -47,7 +48,7 @@ export function computeVeoPassProgression(
     available, sidewaysToleranceDegrees: TOLERANCE, pitchLengthMetres: LENGTH, pitchWidthMetres: WIDTH,
     own: emptyPassProgressionCounts(), opponent: emptyPassProgressionCounts(), unassigned: emptyPassProgressionCounts(), players: [], finalThirdPasses: [],
     warning: available
-      ? "Veo event observations, not official passing totals. Missing endpoints or period directions stay unclassified. Distances use Veo's supplied length where available; other lengths and all angles use a nominal 105 × 68 m pitch. Receiver locations on unsuccessful passes do not prove the intended target. Direction and third entries do not prove a defensive line was broken."
+      ? "Veo event observations, not official passing totals. Missing endpoints or period directions stay unclassified. Distances use Veo's supplied length where available; other lengths, forward gains and all angles use a nominal 105 × 68 m pitch. Progressive = completed forward pass gaining more than 20/15/10 m from the defensive/middle/attacking starting third. Receiver locations on unsuccessful passes do not prove the intended target. Progression and third entries do not prove a defensive line was broken."
       : "No complete Analytics 2 pass-event feed is available for this recording. Summary-only and classic feeds cannot supply this analysis; nothing is inferred from the next event.",
   };
   if (!available) return result;
@@ -97,6 +98,11 @@ export function computeVeoPassProgression(
     const length = hasProviderLength ? providerLength : geometryLength;
     const sideways = located && Math.abs(dx!) <= Math.abs(dz!) * Math.tan(TOLERANCE * Math.PI / 180) + 1e-9;
     const direction = !located ? null : sideways ? "sideways" : dx! > 0 ? "forward" : "backward";
+    // A long diagonal's travelled distance is not its gain towards the attacking end.
+    // Third boundaries match entry/within-third definitions; the player's role is irrelevant.
+    const progressionThreshold = x != null ? (x <= 1 / 3 ? 10 : x <= 2 / 3 ? 15 : 20) : null;
+    const progressive = complete && direction === "forward" && progressionThreshold != null
+      && dx! > progressionThreshold + 1e-9;
     const entry = located && complete && x! > 1 / 3 && endX! <= 1 / 3;
     const within = located && complete && x! <= 1 / 3 && endX! <= 1 / 3;
     if ((entry || within) && side !== "unassigned") {
@@ -118,6 +124,10 @@ export function computeVeoPassProgression(
         counts[direction]++;
         if (complete) counts.completedLocated++;
         if (complete && direction === "forward") counts.completedForward++;
+        if (progressive) {
+          counts.progressiveCompleted = (counts.progressiveCompleted ?? 0) + 1;
+          counts.progressiveGainMetres = (counts.progressiveGainMetres ?? 0) + dx!;
+        }
         if (hasProviderLength) counts.providerDistanceCount++;
         else counts.estimatedDistanceCount++;
         sum.length += length!;

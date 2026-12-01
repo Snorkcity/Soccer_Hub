@@ -33,6 +33,7 @@ const GROUPS = [
   ] },
   { key: "forward", title: "Forward passing", unit: "actions", metrics: [
     ["forwardAttempts", "Attempted forward passes"], ["forward", "Completed forward passes"],
+    ["progressiveCompleted", "Progressive passes"],
   ] },
   { key: "penetration", title: "Final-third passing", unit: "actions", metrics: [
     ["finalThirdEntries", "Completed entries into final third"], ["withinFinalThird", "Completed passes within final third"],
@@ -40,7 +41,7 @@ const GROUPS = [
   { key: "defending", title: "Tackles, recoveries and interceptions", unit: "actions", metrics: [
     ["tackles", "Tackles"], ["looseRecoveries", "Loose-ball recoveries"], ["interceptions", "Interceptions"],
   ] },
-  { key: "duels", title: "Duels", unit: "actions", metrics: [["duels", "Duels"]] },
+  { key: "duels", title: "Duel involvements", unit: "actions", metrics: [["duels", "Duel involvements"]] },
   { key: "direction", title: "Sideways and backward passing", unit: "actions", metrics: [
     ["sideways", "Sideways passes"], ["backward", "Backward passes"],
   ] },

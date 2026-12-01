@@ -123,7 +123,7 @@ export function buildVeoReportOverview(input: {
         `${shotsLocated}/${shots.length} attempts located; scoring shots included. Nominal 105 × 68 m pitch.`, rich ? shots.length : null),
       summaryBadge("dribbles", "Dribbles"),
     ],
-    defending: [summaryBadge("duels", "Duels"), summaryBadge("tackles", "Tackles"),
+    defending: [summaryBadge("duels", "Duel involvements"), summaryBadge("tackles", "Tackles"),
       summaryBadge("looseRecoveries", "Loose-ball recoveries"), summaryBadge("interceptions", "Interceptions")],
     distribution: [
       badge("completed", "Successful passes", progression.available ? pc.completed : null, "Veo pass events",
