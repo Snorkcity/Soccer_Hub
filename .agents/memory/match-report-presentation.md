@@ -7,7 +7,7 @@ Tighten the existing report rather than replace it or copy all of Veo's report.
 
 **Why:** the coach liked the overlap but explicitly values the Hub's additional insightful charts.
 
-**How to apply:** prioritise a clear match header (teams, scorers, date, home/away), four attacking badges (goals, assists, inside-box attempts, dribbles), four defending badges (duels, tackles, loose-ball recoveries, interceptions), three conversion percentages (overall/inside/outside box), three distribution badges, and percentage-labelled passing zones. Preserve the distinction between possession heatmaps and completed-pass locations.
+**How to apply:** prioritise a clear match header (teams, scorers, date, home/away), four attacking measures (goals, assists, inside-box attempts, dribbles), four defending measures (duel involvements, tackles, loose-ball recoveries, interceptions), three conversion percentages (overall/inside/outside box), and percentage-labelled passing zones. Distribution has four measures, with progressive passes last. Preserve the distinction between possession heatmaps and completed-pass locations.
 
 Build opponent badge context, click-to-open player breakdowns and season evidence first, then improve the report's colouring and focus. Avoid top-two player names crowding the badges.
 
@@ -32,3 +32,9 @@ The coach approved the revised separated-surface look: “im enjoying this look 
 **Why:** distinct panel and metric layers resolved the earlier concern that the neutral theme looked uniformly black.
 
 **How to apply:** retain this contrast hierarchy as the baseline when considering further report references; do not flatten surfaces back into one dark shade.
+
+The coach wants paired home/away comparisons for overview metrics as well as a badge option, retaining player breakdowns.
+
+**Why:** the BBC-style paired values are easier to compare than separate tall badges.
+
+**How to apply:** never draw a competitive share from summary-vs-raw counts. Keep source/coverage caveats accessible and missing values distinct from zero. Progressive passes belong last in Distribution in both layouts.

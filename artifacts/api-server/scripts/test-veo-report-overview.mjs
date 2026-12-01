@@ -36,6 +36,12 @@ assert.deepEqual(o.conversion.map(c => [c.goals, c.attempts]), [[4, 12], [3, 6],
 assert.equal(o.attacking.find(b => b.key === "insideBox").value, 6);
 assert.equal(o.distribution.find(b => b.key === "completed").value, 3);
 assert.equal(o.distribution.find(b => b.key === "completed").total, 4);
+const progressive = o.distribution.at(-1);
+assert.equal(progressive.key, "progressiveCompleted", "Progressive passes occupy final distribution slot");
+assert.equal(progressive.value, 2);
+assert.equal(progressive.breakdown.players.reduce((sum, p) => sum + p.value, 0), 2);
+assert.equal(progressive.breakdown.eventTotal, 2);
+assert.equal(progressive.opponent.source, progressive.source, "Both progressive counts use located pass events");
 assert.equal(o.locatedPasses, 3);
 assert.equal(o.passZones.reduce((a, b) => a + b, 0), 3);
 const mirror = structuredClone(raw);
@@ -64,4 +70,5 @@ assert.equal(dedup(classic, { status: "partial", raw }).length, 16);
 const empty = buildOverview({ source: undefined, periods: [], focusClub: "Test", progression: progression(null, []), officialGoals: null, possession: null });
 assert.equal(empty.available, false);
 assert.equal(empty.defending[0].value, null);
+assert.equal(empty.distribution.at(-1).value, null, "Missing passing evidence is not zero");
 console.log("PASS report overview: 4/12, 3/6, 1/6 conversion; separate official goals; summary badges; origin zones and mirroring; missing evidence; exact scoring-shot dedup.");

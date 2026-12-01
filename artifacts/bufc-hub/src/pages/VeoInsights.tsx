@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef } from "react";
+import { PressureScaleControl, usePressureScale } from "@/components/veo/PressureScaleControl";
 import { PRESSURE_SHARE_FLOOR } from "@workspace/api-zod";
 import { nonCompetitiveLabel } from "@/lib/hubMatchType";
 import { MatchesLink } from "@/components/MatchesLink";
@@ -2422,6 +2423,7 @@ function MatchView({ match, events, passing, passingLoading, analyticsEnabled, t
 
   // Minute peaks with trailing 3-minute, period-aware smoothing.
   const momentum = pressure?.rows ?? [];
+  const pressureScale = usePressureScale(momentum);
 
   // Field-tilt timeline sampled every 5 minutes through this grade's match.
   // our share of the weighted threat events (shots, goals, corners, frees…)
@@ -2937,11 +2939,12 @@ function MatchView({ match, events, passing, passingLoading, analyticsEnabled, t
             <CardDescription>Strongest threat per team per minute, smoothed over up to 3 minutes within each period. Up = our advantage; down = {opp}'s. Not scoring probability.</CardDescription>
           </CardHeader>
           <CardContent>
+            <PressureScaleControl {...pressureScale} />
             <ResponsiveContainer width="100%" height={280}>
               <BarChart data={momentum} stackOffset="sign" margin={{ left: -10, right: 10 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                 <XAxis dataKey="min" type="number" domain={[0, matchMinutes]} ticks={timelineTicks} {...AXIS} tickFormatter={(m) => `${m}'`} />
-                <YAxis {...AXIS} domain={[-100, 100]} ticks={[-100, -50, 0, 50, 100]} />
+                <YAxis {...AXIS} domain={[-pressureScale.extent, pressureScale.extent]} ticks={pressureScale.ticks} />
                 <Tooltip cursor={{ fill: "hsl(var(--muted)/0.3)" }} content={({ active, payload }) => {
                   const r = payload?.[0]?.payload;
                   if (!active || !r) return null;

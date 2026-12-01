@@ -32,3 +32,9 @@ Use paired comparison rows for the match passing summary, with verified home on 
 **Why:** the coach found the BBC layout easier to compare than two duplicated badge grids and asked to retain useful context.
 
 **How to apply:** keep team-specific attempts, completion rates, average lengths and coordinate coverage beside the paired values; do not guess home status from “own” team or attacking direction.
+
+Game-performance benchmarks by defender, midfielder and forward are a separate coaching decision from pass-classification thresholds.
+
+**Why:** the coach said they should determine benchmarks for each line to identify who met game thresholds; no numerical performance targets were supplied.
+
+**How to apply:** do not repurpose the 20/15/10 m starting-zone definition as player targets or invent pass-count benchmarks. Agree targets before displaying met/missed judgements.

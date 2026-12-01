@@ -134,6 +134,9 @@ export function buildVeoReportOverview(input: {
         pc.located ? pc.forward : null),
       badge("possession", "Possession", input.possession?.value ?? null, input.possession?.source ?? "Unavailable",
         "Share of time on the ball, not attacking danger.", null, "%"),
+      badge("progressiveCompleted", "Progressive passes",
+        pc.completedLocated > 0 ? pc.progressiveCompleted ?? null : null, "Veo located pass events",
+        `Completed forward passes gaining >20 m from the defensive third, >15 m from the middle third or >10 m from the attacking third. Starting zone, not player position; nominal 105 m pitch. ${pc.completedLocated}/${pc.completed} completions located. Not proof of a line break.`),
     ],
     conversion: [
       { key: "overall", label: "Overall conversion", attempts: rich ? shots.length : null, goals: scoringKnown ? scoringShots : null },

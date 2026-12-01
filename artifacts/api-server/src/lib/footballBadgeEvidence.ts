@@ -91,7 +91,8 @@ export function attachFootballBadgeEvidence(badges: VeoReportBadge[], input: {
         value: progression.available && (!classified || progression.opponent.located > 0)
           && (badge.key !== "progressiveCompleted" || progression.opponent.completedLocated > 0)
           ? progression.opponent[field] ?? null : null,
-        source: "Veo pass events", detail: `${progression.opponent.located}/${progression.opponent.attempted} opponent attempts located.` };
+        source: classified ? "Veo located pass events" : "Veo pass events",
+        detail: `${progression.opponent.located}/${progression.opponent.attempted} opponent attempts and ${progression.opponent.completedLocated}/${progression.opponent.completed} completions located.` };
     }
   }
   return badges;

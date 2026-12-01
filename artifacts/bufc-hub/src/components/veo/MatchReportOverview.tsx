@@ -1,10 +1,12 @@
 // Veo overview for the Football Match Report: source-labelled badges,
 // conversion meters and a 9-zone pass-origin pitch. Prop-only, no fetching.
 import type { VeoReportBadge, VeoReportConversion, VeoReportOverview } from "@workspace/api-client-react";
-import { AlertTriangle, ChevronRight } from "lucide-react";
+import { AlertTriangle, ChevronDown, ChevronRight } from "lucide-react";
+import { PairRow, ComparisonHeading } from "./PassComparison";
+import { resolveOrientation, type HomeAway } from "./passComparison";
 import { ChartExplainer } from "@/components/ChartExplainer";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 
 const fmtNum = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
 
@@ -31,23 +33,11 @@ function BadgeBody({ b }: { b: VeoReportBadge }) {
   );
 }
 
-function BadgeTile({ b }: { b: VeoReportBadge }) {
-  const [open, setOpen] = useState(false);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const bd = b.breakdown;
-  if (!bd) {
-    return <div className="report-tile rounded-md border p-3 min-w-0" data-testid={`badge-${b.key}`}><BadgeBody b={b} /></div>;
-  }
+function BreakdownDialog({ b, open, setOpen, triggerRef }: { b: VeoReportBadge; open: boolean; setOpen: (o: boolean) => void; triggerRef: React.RefObject<HTMLButtonElement | null> }) {
+  const bd = b.breakdown!;
   const players = [...bd.players].sort((x, y) => y.value - x.value || x.name.localeCompare(y.name));
   const assigned = players.reduce((s, p) => s + p.value, 0);
   return (
-    <>
-      <button ref={triggerRef} type="button" onClick={() => setOpen(true)} data-testid={`badge-${b.key}`}
-        aria-haspopup="dialog" aria-label={`${b.label}: show player breakdown`}
-        className="report-tile rounded-md border p-3 min-w-0 text-left hover-elevate active-elevate-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-        <BadgeBody b={b} />
-        <div className="mt-1 flex items-center gap-0.5 text-[11px] text-primary">Player breakdown<ChevronRight className="h-3 w-3" /></div>
-      </button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="report-scope max-w-md max-h-[85dvh] overflow-y-auto" data-testid={`dialog-breakdown-${b.key}`}
           onCloseAutoFocus={event => { event.preventDefault(); triggerRef.current?.focus(); }}>
@@ -77,6 +67,25 @@ function BadgeTile({ b }: { b: VeoReportBadge }) {
           </div>
         </DialogContent>
       </Dialog>
+  );
+}
+
+function BadgeTile({ b }: { b: VeoReportBadge }) {
+  const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const bd = b.breakdown;
+  if (!bd) {
+    return <div className="report-tile rounded-md border p-3 min-w-0" data-testid={`badge-${b.key}`}><BadgeBody b={b} /></div>;
+  }
+  return (
+    <>
+      <button ref={triggerRef} type="button" onClick={() => setOpen(true)} data-testid={`badge-${b.key}`}
+        aria-haspopup="dialog" aria-label={`${b.label}: show player breakdown`}
+        className="report-tile rounded-md border p-3 min-w-0 text-left hover-elevate active-elevate-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <BadgeBody b={b} />
+        <div className="mt-1 flex items-center gap-0.5 text-[11px] text-primary">Player breakdown<ChevronRight className="h-3 w-3" /></div>
+      </button>
+      <BreakdownDialog b={b} open={open} setOpen={setOpen} triggerRef={triggerRef} />
     </>
   );
 }
@@ -186,7 +195,98 @@ function PassZonePitch({ zones, located }: { zones: number[]; located: number | 
   );
 }
 
-export function MatchReportOverview({ data, teamName = "Your team" }: { data: VeoReportOverview; teamName?: string }) {
+/** Progressive passes always sit in the last distribution slot. */
+function orderDistribution(list: VeoReportBadge[]): VeoReportBadge[] {
+  const prog = list.filter(b => /progress/i.test(b.key) || /progress/i.test(b.label));
+  return [...list.filter(b => !prog.includes(b)), ...prog];
+}
+
+/** Like-for-like only when both sides name exactly the same source. */
+function sameSource(b: VeoReportBadge): boolean {
+  return b.value != null && b.opponent?.value != null && b.source !== "Unavailable"
+    && b.opponent.source.trim().toLowerCase() === b.source.trim().toLowerCase();
+}
+
+function valueText(v: number | null, b?: VeoReportBadge) {
+  if (v == null) return <span className="text-sm font-normal text-muted-foreground">No data</span>;
+  return <>{fmtNum(v)}{b?.unit && <span className="ml-0.5 text-xs font-normal text-muted-foreground">{b.unit}</span>}{b?.total != null && <span className="text-xs font-normal text-muted-foreground"> / {fmtNum(b.total)}</span>}</>;
+}
+
+function CompareRow({ b, ownLeft, ownName, oppName }: { b: VeoReportBadge; ownLeft: boolean; ownName: string; oppName: string }) {
+  const [open, setOpen] = useState(false);
+  const [details, setDetails] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const detailId = useId();
+  const like = sameSource(b);
+  const own = { value: b.value, display: valueText(b.value, b), context: like ? undefined : <span>{ownName} · {b.source}</span> };
+  const opp = b.opponent
+    ? { value: b.opponent.value, display: valueText(b.opponent.value, { ...b, total: null }), context: like ? undefined : <span>{b.opponent.name || oppName} · {b.opponent.source}</span> }
+    : { value: null, display: <span className="text-sm font-normal text-muted-foreground">Not recorded</span>, context: <span>No {oppName} figure in this feed</span> };
+  const left = ownLeft ? own : opp, right = ownLeft ? opp : own;
+  const col = (us: boolean) => `hsl(var(${us ? "--team-us" : "--team-them"}))`;
+  return (
+    <div data-testid={`compare-${b.key}`}>
+      <PairRow id={b.key} label={b.label} left={left} right={right} bar={like}
+        leftColor={col(ownLeft)} rightColor={col(!ownLeft)} />
+      <div className="-mt-1 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 pb-2 text-[11px]">
+        {like ? <span className="text-muted-foreground">Same source: {b.source}</span>
+          : b.opponent ? <span className="text-amber-500">Separate coverage, not like-for-like</span> : null}
+        <button type="button" onClick={() => setDetails(d => !d)} aria-expanded={details} aria-controls={detailId}
+          className="inline-flex items-center gap-0.5 text-muted-foreground underline-offset-2 hover:underline" data-testid={`button-evidence-${b.key}`}>
+          Evidence<ChevronDown className={`h-3 w-3 transition-transform ${details ? "rotate-180" : ""}`} />
+        </button>
+        {b.breakdown && (
+          <button ref={triggerRef} type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={`${b.label}: show ${ownName} player breakdown`}
+            className="inline-flex items-center gap-0.5 text-primary underline-offset-2 hover:underline" data-testid={`button-breakdown-${b.key}`}>
+            {ownName} players<ChevronRight className="h-3 w-3" />
+          </button>
+        )}
+      </div>
+      {details && (
+        <div id={detailId} className="mb-2 space-y-1 rounded-md bg-muted/40 px-3 py-2 text-[11px] text-muted-foreground" data-testid={`text-evidence-${b.key}`}>
+          <p><span className="font-medium text-foreground/80">{ownName}:</span> {b.source}{b.detail ? ` · ${b.detail}` : ""}</p>
+          {b.opponent
+            ? <p><span className="font-medium text-foreground/80">{b.opponent.name || oppName}:</span> {b.opponent.source}{b.opponent.detail ? ` · ${b.opponent.detail}` : ""}</p>
+            : <p>No opponent figure is available for this metric; nothing is inferred.</p>}
+          {b.opponent && !like && <p>The two counts come from different sources or coverage (for example a summary total against raw events, or Hub against Veo). Read each on its own; no share is drawn.</p>}
+          <p>A real zero is retained; unavailable values are not zero. Actions are not automatically successful.</p>
+        </div>
+      )}
+      {b.breakdown && <BreakdownDialog b={b} open={open} setOpen={setOpen} triggerRef={triggerRef} />}
+    </div>
+  );
+}
+
+function ComparisonView({ data, homeAway, ownName, oppName }: { data: VeoReportOverview; homeAway: HomeAway; ownName: string; oppName: string }) {
+  const { ownLeft, verified } = resolveOrientation(homeAway);
+  const leftName = ownLeft ? ownName : oppName, rightName = ownLeft ? oppName : ownName;
+  const leftTag = verified ? "Home" : "Club";
+  const rightTag = verified ? "Away" : "Opponent";
+  const groups: [string, VeoReportBadge[]][] = [["Attacking", data.attacking], ["Defending", data.defending], ["Distribution", orderDistribution(data.distribution)]];
+  return (
+    <div className="report-tile rounded-md border px-3 pb-1 sm:px-4" data-testid="overview-comparison">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-x-3 border-b py-2">
+        <div className="min-w-0"><div className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground" data-testid="text-left-tag">{leftTag}</div>
+          <div className="break-words text-sm font-semibold" style={{ color: `hsl(var(${ownLeft ? "--team-us" : "--team-them"}))` }}>{leftName}</div></div>
+        <div className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">v</div>
+        <div className="min-w-0 text-right"><div className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground" data-testid="text-right-tag">{rightTag}</div>
+          <div className="break-words text-sm font-semibold" style={{ color: `hsl(var(${ownLeft ? "--team-them" : "--team-us"}))` }}>{rightName}</div></div>
+      </div>
+      {!verified && <p className="pt-2 text-center text-[11px] text-muted-foreground" data-testid="text-orientation-unverified">Home/away not recorded for this snapshot; {ownName} shown left as Club.</p>}
+      {groups.map(([title, list]) => (
+        <div key={title}>
+          <ComparisonHeading testid={`heading-compare-${title.toLowerCase()}`}>{title}</ComparisonHeading>
+          {list.length === 0 ? <p className="py-2 text-center text-xs text-muted-foreground">No {title.toLowerCase()} data for this match.</p>
+            : list.map(b => <CompareRow key={b.key} b={b} ownLeft={ownLeft} ownName={ownName} oppName={oppName} />)}
+        </div>
+      ))}
+      <p className="border-t py-2 text-[11px] text-muted-foreground">Share bars appear only when both sides use the same source. Opponent player detail is not available.</p>
+    </div>
+  );
+}
+
+export function MatchReportOverview({ data, teamName = "Your team", homeAway = null, opponentName = "Opponent" }: { data: VeoReportOverview; teamName?: string; homeAway?: "Home" | "Away" | null; opponentName?: string }) {
+  const [view, setView] = useState<"comparison" | "badges">("comparison");
   if (!data.available) {
     return <p className="text-xs text-muted-foreground rounded-md border border-dashed p-3">Veo overview unavailable for this recording.{data.warning ? ` ${data.warning}` : ""}</p>;
   }
@@ -199,9 +299,29 @@ export function MatchReportOverview({ data, teamName = "Your team" }: { data: Ve
           <p className="text-xs leading-relaxed">{data.warning}</p>
         </div>
       )}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-1">
+          <p className="report-section-title">Match overview</p>
+          <ChartExplainer title="Match overview" explanation={{
+            shows: "Attacking, defending and distribution totals, with verified home team left and away team right.",
+            read: "Use Comparison for paired values or Badges for tiles. Evidence opens each measure's source and coverage; player breakdowns apply to our club only.",
+            caution: "Different sources are not like-for-like and have no share bar. Missing evidence is not zero. Duel involvement is not a duel won, and progressive passes do not prove a line break.",
+          }} />
+        </div>
+        <div role="group" aria-label="Overview layout" className="inline-flex rounded-md border p-0.5">
+          {(["comparison", "badges"] as const).map(v => (
+            <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} data-testid={`toggle-overview-${v}`}
+              className={`rounded px-3 py-1 text-xs font-medium ${view === v ? "bg-primary text-primary-foreground" : "text-muted-foreground hover-elevate"}`}>
+              {v === "comparison" ? "Comparison" : "Badges"}
+            </button>
+          ))}
+        </div>
+      </div>
+      {view === "comparison" ? <ComparisonView data={data} homeAway={homeAway} ownName={teamName} oppName={opponentName} /> : <>
       <BadgeGroup title="Attacking overview" badges={data.attacking} explain={`${teamName}'s attacking output this match. Each tile names its source; Veo event counts depend on camera tagging and can miss or mis-assign actions.`} />
       <BadgeGroup title="Defending overview" badges={data.defending} explain="Recorded defensive actions and contests, not necessarily actions won. Each tile names its source; no season baseline is implied." />
-      <BadgeGroup title="Distribution overview" badges={data.distribution} explain="How we moved the ball. Pass counts come from Veo event tagging; totals show the denominator used." />
+      <BadgeGroup title="Distribution overview" badges={orderDistribution(data.distribution)} explain="How we moved the ball. Pass counts come from Veo event tagging; totals show the denominator used. Progressive passes sit in the last slot." />
+      </>}
 
       <section>
         <div className="flex items-start justify-between gap-2">

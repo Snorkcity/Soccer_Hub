@@ -10,6 +10,7 @@ import { Video, TrendingUp, AlertTriangle, Info } from "lucide-react";
 import { ChartExplainer } from "@/components/ChartExplainer";
 import { PassProgressionPanel } from "@/components/veo/PassProgressionPanel";
 import { MatchReportOverview } from "@/components/veo/MatchReportOverview";
+import { PressureScaleControl, usePressureScale } from "@/components/veo/PressureScaleControl";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine,
   LineChart, Line,
@@ -94,6 +95,7 @@ export function VeoReportPanel({ leagueId, matchRowId, ownTeamName, opponent, pr
     query: { enabled: !preloaded, queryKey: getGetVeoReportStatsQueryKey(params) },
   });
   const data = preloaded ?? fetched;
+  const pressureScale = usePressureScale(data?.momentum ?? []);
 
   // No linked Veo recording (or still loading) → render nothing at all.
   if (!data?.linked || !data.shots) return null;
@@ -131,7 +133,7 @@ export function VeoReportPanel({ leagueId, matchRowId, ownTeamName, opponent, pr
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
-        {data.overview && <MatchReportOverview data={data.overview} />}
+        {data.overview && <MatchReportOverview data={data.overview} teamName={ownTeamName} opponentName={opponent} homeAway={data.passProgression?.ownHomeAway ?? null} />}
         {data.passProgression && (
           <PassProgressionPanel data={data.passProgression} ownTeamName={ownTeamName} opponent={opponent} compact />
         )}
@@ -211,11 +213,13 @@ export function VeoReportPanel({ leagueId, matchRowId, ownTeamName, opponent, pr
         {momentum.length > 0 && (
           <div>
             <div className="flex items-start justify-between gap-2"><p className="text-xs font-medium mb-1">{data.attackingPressure ? "Attacking pressure — relative advantage, up to 3-minute rolling estimate, reset at breaks." : `Legacy attacking momentum — event-weighted, ${BIN_MIN}-min blocks.`}</p><ChartExplainer title={data.attackingPressure ? "Attacking momentum" : "Legacy attacking momentum"} content={data.attackingPressure?.note} className="-mt-2" /></div>
+            {data.attackingPressure && <PressureScaleControl {...pressureScale} />}
             <ResponsiveContainer width="100%" height={140}>
               <BarChart data={momentum} stackOffset="sign" margin={{ left: -22, right: 6, top: 4 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                 <XAxis dataKey="min" type="number" domain={[0, maxMin]} {...AXIS} ticks={ticks.filter((tick) => tick < maxMin)} tickFormatter={(m) => `${m}'`} />
-                <YAxis {...AXIS} domain={data.attackingPressure ? [-100, 100] : ["auto", "auto"]} />
+                <YAxis {...AXIS} domain={data.attackingPressure ? [-pressureScale.extent, pressureScale.extent] : ["auto", "auto"]}
+                  ticks={data.attackingPressure ? pressureScale.ticks : undefined} />
                 <Tooltip contentStyle={TOOLTIP_BOX} cursor={{ fill: "hsl(var(--muted)/0.3)" }}
                   formatter={(v: number, n) => [Math.abs(v).toFixed(1), n]}
                   labelFormatter={(m) => data.attackingPressure ? `${Number(m).toFixed(1)} min · trailing pressure window` : `${m}–${Number(m) + BIN_MIN} min`} />
