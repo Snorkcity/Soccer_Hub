@@ -160,15 +160,17 @@ export async function generateFootballMatchReport(
     const s = pptx.addSlide();
     s.background = { color: BG };
     addHeader(s, "Physical output · Catapult", `${g.playerCount} players tracked · own-team measurements, not whole-squad estimates.`);
-    g.highlights!.slice(0, 6).forEach((metric, i) => {
-      const x = .65 + (i % 3) * 4.07, y = 1.7 + Math.floor(i / 3) * 1.9, w = 3.87;
+    const columns = g.highlights!.length > 6 ? 4 : 3;
+    const step = columns === 4 ? 3.1 : 4.07;
+    g.highlights!.forEach((metric, i) => {
+      const x = .55 + (i % columns) * step, y = 1.7 + Math.floor(i / columns) * 1.9, w = step - .2;
       s.addShape("roundRect", { x, y, w, h: 1.7, fill: { color: TINT }, rectRadius: .08, line: { color: LINE, width: 1 } });
-      s.addText(metric.label.toUpperCase(), { x: x + .18, y: y + .12, w: w - .36, h: .28, fontSize: 11, color: GREY });
+      s.addText(metric.label.toUpperCase(), { x: x + .18, y: y + .12, w: w - .36, h: .3, fontSize: 10, color: GREY });
       s.addText(metric.value == null ? "—" : `${metric.value.toFixed(metric.decimals)} ${metric.unit}`, {
-        x: x + .18, y: y + .45, w: w - .36, h: .5, fontSize: 25, bold: true, color: SKY,
+        x: x + .18, y: y + .45, w: w - .36, h: .5, fontSize: 23, bold: true, color: SKY,
       });
       s.addText(`${metric.measuredPlayers}/${g.playerCount} players measured · ${metric.detail}`, {
-        x: x + .18, y: y + 1, w: w - .36, h: .56, fontSize: 10, color: GREY, valign: "top",
+        x: x + .18, y: y + 1, w: w - .36, h: .6, fontSize: 9, color: GREY, valign: "top",
       });
     });
     addInsightBar(s, "Partial coverage is not a team estimate. Missing measurements are not zero. Physical output depends on role, minutes and match demands; more is not automatically better.");

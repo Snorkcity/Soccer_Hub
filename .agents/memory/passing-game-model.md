@@ -38,3 +38,9 @@ Wait for more games before setting role-specific performance benchmarks or build
 **Why:** the coach wants to see what the good contributors do in each metric first, then compare how players fit a role-dependent game profile, including dribbles, progressive passes and HSM.
 
 **How to apply:** keep technical and physical evidence available, but do not invent radar targets or met/missed judgements now. Future profiles belong in Season Report → Player, combining role-relevant metrics with reliable minutes and coverage. The 20/15/10 m starting-zone pass definition is not a player performance benchmark.
+
+Distance per minute is an important physical measure, especially for midfielders.
+
+**Why:** the coach explicitly highlighted it after reviewing the match-report GPS metrics.
+
+**How to apply:** keep m/min prominent in match summaries and future role profiles, with player minutes and role context; never treat an unweighted mean of player rates as the team's workload rate.

@@ -94,6 +94,7 @@ export function MatchReportGpsSummary({ gps }: { gps: MatchReportGps }) {
         {showInfo && (
           <div className="mt-2 rounded-md border bg-muted/40 p-3 text-xs space-y-1" data-testid="text-gps-explainer">
             <p><b>Distance</b>: total km covered by tracked players.</p>
+            <p><b>Distance per minute</b>: measured metres divided by those players’ playing minutes, weighted by minutes—not an average of player rates. Useful for reading midfield work rate alongside role and game demands. Player rates and midfielders’ position detail remain available below.</p>
             <p><b>HSM</b>: high-speed metres above 18 km/h (Catapult sprint distance).</p>
             <p><b>VHS</b>: very-high-speed metres above 25 km/h (zone 5 km x 1000).</p>
             <p><b>Top speed</b>: the single fastest km/h recorded — a maximum, not a sum.</p>

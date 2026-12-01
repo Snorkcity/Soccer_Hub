@@ -29,6 +29,16 @@ assert.equal(get("hsm").measuredPlayers, 2, "Observed zero counts towards covera
 assert.equal(get("topSpeed").value, 32.4, "Maximum speed, never sum or average");
 assert.equal(get("vhs").value, 35);
 assert.equal(get("accelerations").value, 6);
+assert.equal(get("mPerMin").value, 100, "Missing distance excludes that player's minutes");
+assert.equal(get("mPerMin").measuredPlayers, 1);
+const sub = player({ ...raw, name: "Synthetic substitute", minsPlayed: "20", distanceKm: "3" }, "Midfielder");
+const weighted = highlights([a, sub]).find(m => m.key === "mPerMin");
+assert.equal(weighted.value, 110, "11000 m / 100 player minutes, not mean of 100 and 150");
+assert.equal(weighted.measuredPlayers, 2);
+const noMinutes = player({ ...raw, minsPlayed: "0" }, "Midfielder");
+assert.equal(highlights([noMinutes]).find(m => m.key === "mPerMin").value, null);
+const zeroDistance = player({ ...raw, distanceKm: "0" }, "Midfielder");
+assert.equal(highlights([zeroDistance]).find(m => m.key === "mPerMin").value, 0);
 assert.ok(highlights([]).every(m => m.value === null && m.measuredPlayers === 0));
 const missing = player({ ...raw, distanceKm: "", topSpeedMs: NaN, sprintDistanceM: -5 }, null);
 assert.equal(missing.distanceKm, null);

@@ -35,6 +35,7 @@ export function matchReportGpsPlayer(row: {
 export function matchReportGpsHighlights(players: MatchReportGpsPlayer[]): MatchReportGpsMetric[] {
   const definitions = [
     ["distance", "Team distance", "distanceKm", "km", 1, "sum", "Sum of tracked players' distance."],
+    ["mPerMin", "Distance per minute", "mPerMin", "m/min", 1, "weighted", "Metres ÷ playing minutes, weighted by minutes; only players with distance and positive minutes."],
     ["hsm", "High-speed metres", "sprintDistanceM", "m", 0, "sum", "HSM above 18 km/h, from Catapult sprint distance."],
     ["vhs", "Very-high-speed metres", "veryHighSpeedM", "m", 0, "sum", "Above 25 km/h, from Catapult zone 5 distance."],
     ["topSpeed", "Top speed", "topSpeedKmh", "km/h", 1, "max", "Fastest recorded player speed, not a sum or average."],
@@ -42,10 +43,18 @@ export function matchReportGpsHighlights(players: MatchReportGpsPlayer[]): Match
     ["decelerations", "Decelerations", "decelerations", "efforts", 0, "sum", "Above 3 m/s² in magnitude; both the 3–4 and >4 bands must be recorded."],
   ] as const;
   return definitions.map(([key, label, field, unit, decimals, aggregation, detail]) => {
-    const values = players.map(p => p[field]).filter((v): v is number => v != null && Number.isFinite(v));
+    const measured = aggregation === "weighted"
+      ? players.filter(p => p.distanceKm != null && Number.isFinite(p.distanceKm)
+        && p.mins != null && Number.isFinite(p.mins) && p.mins > 0)
+      : players;
+    const values = measured.map(p => p[field]).filter((v): v is number => v != null && Number.isFinite(v));
+    const weighted = aggregation === "weighted" && measured.length
+      ? measured.reduce((s, p) => s + p.distanceKm! * 1000, 0) / measured.reduce((s, p) => s + p.mins!, 0)
+      : null;
     return {
       key, label, unit, decimals, playerField: field, measuredPlayers: values.length, detail,
-      value: !values.length ? null : aggregation === "max" ? Math.max(...values) : values.reduce((sum, v) => sum + v, 0),
+      value: !values.length ? null : aggregation === "weighted" ? weighted
+        : aggregation === "max" ? Math.max(...values) : values.reduce((sum, v) => sum + v, 0),
     };
   });
 }
