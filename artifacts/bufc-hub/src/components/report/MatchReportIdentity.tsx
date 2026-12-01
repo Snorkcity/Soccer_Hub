@@ -14,7 +14,7 @@ function ScorerList({ goals, tone, testId, align }: { goals: MatchReportGoal[]; 
     <ul className="space-y-1" data-testid={testId}>
       {goals.map((g, i) => (
         <li key={i} className={`flex items-baseline gap-2 text-sm min-w-0 ${align === "right" ? "justify-end" : ""}`}>
-          <span className={`font-mono text-xs shrink-0 ${g.minute == null ? "text-muted-foreground italic" : tone}`}>{fmtMin(g.minute)}</span>
+          <span className={`font-mono text-xs shrink-0 ${align === "right" ? "order-last" : ""} ${g.minute == null ? "text-muted-foreground italic" : tone}`}>{fmtMin(g.minute)}</span>
           <span className={`min-w-0 break-words ${g.scorer ? "" : "italic text-muted-foreground"}`}>
             {g.scorer ?? "Scorer not recorded"}
             {g.assist && <span className="text-xs text-muted-foreground"> · assist {g.assist}</span>}
