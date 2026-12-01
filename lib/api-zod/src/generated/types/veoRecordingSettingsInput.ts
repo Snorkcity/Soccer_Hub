@@ -5,6 +5,7 @@
  * Belconnen United FC Performance Hub API
  * OpenAPI spec version: 0.1.0
  */
+import type { VeoRecordingSettingsInputTeamSide } from './veoRecordingSettingsInputTeamSide';
 import type { VeoRecordingType } from './veoRecordingType';
 
 export interface VeoRecordingSettingsInput {
@@ -25,4 +26,9 @@ export interface VeoRecordingSettingsInput {
      * @nullable
      */
   rosterPlayerId?: number | null;
+  /**
+     * Recording-only team correction; null restores the source attribution.
+     * @nullable
+     */
+  teamSide?: VeoRecordingSettingsInputTeamSide;
 }

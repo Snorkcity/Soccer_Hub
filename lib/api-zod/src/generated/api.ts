@@ -6927,6 +6927,10 @@ export const GetVeoRecordingSettingsResponse = zod.object({
   "rosterPlayerId": zod.number(),
   "playerName": zod.string()
 })),
+  "teamOverrides": zod.array(zod.object({
+  "identityKey": zod.string(),
+  "side": zod.enum(['own', 'opponent'])
+})).optional(),
   "roster": zod.array(zod.object({
   "id": zod.number(),
   "playerName": zod.string(),
@@ -6949,7 +6953,8 @@ export const UpdateVeoRecordingSettingsBody = zod.object({
   "year": zod.string().regex(updateVeoRecordingSettingsBodyYearRegExp).optional(),
   "recordingType": zod.enum(['competitive', 'friendly', 'training_game', 'unclassified']).optional(),
   "identityKey": zod.string().min(1).max(updateVeoRecordingSettingsBodyIdentityKeyMax).optional(),
-  "rosterPlayerId": zod.number().min(1).nullish()
+  "rosterPlayerId": zod.number().min(1).nullish(),
+  "teamSide": zod.union([zod.literal('own'),zod.literal('opponent'),zod.literal(null)]).nullish().describe('Recording-only team correction; null restores the source attribution.')
 })
 
 export const UpdateVeoRecordingSettingsResponse = zod.object({
@@ -6991,8 +6996,8 @@ export const GetVeoPlayerMatchResponse = zod.object({
   "side": zod.enum(['own', 'opponent', 'unassigned']),
   "teamName": zod.string().nullable(),
   "sourceTeamId": zod.string().nullable(),
-  "attributionStatus": zod.enum(['source', 'official_squad', 'unassigned']),
-  "attributionReason": zod.enum(['veo_team_id', 'scoped_team_request', 'veo_event_label', 'unique_official_shirt', 'missing_or_conflicting'])
+  "attributionStatus": zod.enum(['source', 'official_squad', 'unassigned', 'coach_confirmed']),
+  "attributionReason": zod.enum(['veo_team_id', 'scoped_team_request', 'veo_event_label', 'unique_official_shirt', 'missing_or_conflicting', 'coach_correction'])
 }),
   "metrics": zod.object({
   "matches": zod.number().nullish(),
@@ -7088,8 +7093,8 @@ export const GetVeoPlayerSeasonResponse = zod.object({
   "side": zod.enum(['own', 'opponent', 'unassigned']),
   "teamName": zod.string().nullable(),
   "sourceTeamId": zod.string().nullable(),
-  "attributionStatus": zod.enum(['source', 'official_squad', 'unassigned']),
-  "attributionReason": zod.enum(['veo_team_id', 'scoped_team_request', 'veo_event_label', 'unique_official_shirt', 'missing_or_conflicting'])
+  "attributionStatus": zod.enum(['source', 'official_squad', 'unassigned', 'coach_confirmed']),
+  "attributionReason": zod.enum(['veo_team_id', 'scoped_team_request', 'veo_event_label', 'unique_official_shirt', 'missing_or_conflicting', 'coach_correction'])
 }),
   "totals": zod.object({
   "matches": zod.number().nullish(),
@@ -7169,8 +7174,8 @@ export const GetVeoPlayerSeasonResponse = zod.object({
   "side": zod.enum(['own', 'opponent', 'unassigned']),
   "teamName": zod.string().nullable(),
   "sourceTeamId": zod.string().nullable(),
-  "attributionStatus": zod.enum(['source', 'official_squad', 'unassigned']),
-  "attributionReason": zod.enum(['veo_team_id', 'scoped_team_request', 'veo_event_label', 'unique_official_shirt', 'missing_or_conflicting'])
+  "attributionStatus": zod.enum(['source', 'official_squad', 'unassigned', 'coach_confirmed']),
+  "attributionReason": zod.enum(['veo_team_id', 'scoped_team_request', 'veo_event_label', 'unique_official_shirt', 'missing_or_conflicting', 'coach_correction'])
 })
 })),
   "matchCount": zod.number()

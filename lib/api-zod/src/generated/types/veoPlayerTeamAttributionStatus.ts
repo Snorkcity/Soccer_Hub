@@ -13,4 +13,5 @@ export const VeoPlayerTeamAttributionStatus = {
   source: 'source',
   official_squad: 'official_squad',
   unassigned: 'unassigned',
+  coach_confirmed: 'coach_confirmed',
 } as const;

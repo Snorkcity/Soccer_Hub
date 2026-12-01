@@ -1448,6 +1448,7 @@ async function runUserAccountsMigration(): Promise<void> {
   await db.execute(sql`CREATE UNIQUE INDEX IF NOT EXISTS veo_matches_league_match_idx ON veo_matches (league_id, veo_match_id)`);
   await db.execute(sql`ALTER TABLE veo_matches ADD COLUMN IF NOT EXISTS recording_type text`);
   await db.execute(sql`ALTER TABLE veo_matches ADD COLUMN IF NOT EXISTS player_assignments jsonb`);
+  await db.execute(sql`ALTER TABLE veo_matches ADD COLUMN IF NOT EXISTS player_team_overrides jsonb`);
   await db.execute(sql`ALTER TABLE veo_matches ADD COLUMN IF NOT EXISTS processing_status jsonb`);
   // The first development pass captured Veo's object-valued status into a text
   // column. Preserve that data while normalising the field to verbatim JSON.

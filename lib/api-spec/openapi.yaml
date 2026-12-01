@@ -4434,10 +4434,10 @@ components:
         sourceTeamId: { type: ["string", "null"] }
         attributionStatus:
           type: string
-          enum: [source, official_squad, unassigned]
+          enum: [source, official_squad, unassigned, coach_confirmed]
         attributionReason:
           type: string
-          enum: [veo_team_id, scoped_team_request, veo_event_label, unique_official_shirt, missing_or_conflicting]
+          enum: [veo_team_id, scoped_team_request, veo_event_label, unique_official_shirt, missing_or_conflicting, coach_correction]
 
     VeoPlayerTeamCounts:
       type: object
@@ -4514,6 +4514,16 @@ components:
         recordingType: { $ref: "#/components/schemas/VeoRecordingType" }
         identityKey: { type: string, minLength: 1, maxLength: 500 }
         rosterPlayerId: { type: ["integer", "null"], minimum: 1 }
+        teamSide:
+          type: ["string", "null"]
+          enum: [own, opponent, null]
+          description: Recording-only team correction; null restores the source attribution.
+    VeoRecordingTeamOverride:
+      type: object
+      required: [identityKey, side]
+      properties:
+        identityKey: { type: string }
+        side: { type: string, enum: [own, opponent] }
     VeoRecordingAssignment:
       type: object
       required: [identityKey, rosterPlayerId, playerName]
@@ -4540,6 +4550,9 @@ components:
         assignments:
           type: array
           items: { $ref: "#/components/schemas/VeoRecordingAssignment" }
+        teamOverrides:
+          type: array
+          items: { $ref: "#/components/schemas/VeoRecordingTeamOverride" }
         roster:
           type: array
           items: { $ref: "#/components/schemas/VeoRecordingRosterPlayer" }

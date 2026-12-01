@@ -273,3 +273,15 @@ from confirmed zeroes.
 automatic result. Goal suggestions must show their playing period and cumulative match minute,
 excluding breaks and without guessing missing third lengths. Use that same clock for suggestion
 matching; do not rewrite previously saved coach-entered goal times.
+
+### Coach corrections to a player's team
+
+Treat a coach-confirmed team correction as evidence for that recording only. Preserve the
+original Veo payload, allow undo, and keep corrected opponents out of own-player analysis.
+Do not automatically rewrite coach-entered appearances, minutes, goals or assists.
+
+**Why:** the coach found an opponent goalkeeper labelled as Belconnen by Veo. A source team
+label or a shared shirt number is not reliable enough to override a specific coach correction.
+
+**How to apply:** apply corrections consistently wherever player evidence is consumed, without
+reusing the incorrect source team identity to join opponents across recordings.

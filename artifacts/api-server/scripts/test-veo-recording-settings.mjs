@@ -132,6 +132,36 @@ try {
   assert.equal(combinedOwn.matchCount, 2);
   assert.equal(combinedOwn.totals.passes, 24);
   assert.equal(combinedOwn.team.side, "own");
+  // Team corrections are recording-specific, reversible, and retain raw data.
+  await write({ identityKey: own[0].identityKey, teamSide: "opponent" }, 1, 403);
+  await write({ identityKey: own[0].identityKey, teamSide: "opponent" }, 2, 404);
+  await write({ identityKey: "not-a-row", teamSide: "opponent" }, 0, 400);
+  await write({ identityKey: own[0].identityKey, teamSide: "opponent", rosterPlayerId: rosterIds[0] }, 0, 400);
+  await write({ identityKey: own[0].identityKey, teamSide: "opponent" });
+  const moved = (await api(`/veo/player-match?${params}`)).players.find(p => p.identityKey === own[0].identityKey);
+  assert.equal(moved.team.side, "opponent");
+  assert.equal(moved.team.attributionStatus, "coach_confirmed");
+  assert.equal(moved.team.sourceTeamId, null);
+  assert.equal(moved.identity.rosterPlayerId, null);
+  assert.equal(moved.identity.hubPlayerId, null);
+  assert.equal(moved.metrics.passes, 12);
+  await write({ identityKey: own[0].identityKey, rosterPlayerId: rosterIds[1] }, 0, 400);
+  assert.equal((await api(`/veo/player-match?leagueId=${leagueId}&veoId=${ids.recordings[1]}`))
+    .players.find(p => p.identityKey === own[0].identityKey).team.side, "own");
+  const correctedSeason = await api(`/veo/player-season?leagueId=${leagueId}&year=2027`);
+  assert.equal(correctedSeason.players.find(p => p.identity.rosterPlayerId === rosterIds[1]).totals.passes, 12);
+  const correctedSettings = await api(`/veo/recording-settings?${params}`);
+  assert.deepEqual(correctedSettings.teamOverrides, [{ identityKey: own[0].identityKey, side: "opponent" }]);
+  await db.query("UPDATE veo_matches SET events=events,roster='{}'::jsonb WHERE id=$1", [ids.recordings[0]]);
+  assert.deepEqual((await api(`/veo/recording-settings?${params}`)).teamOverrides, correctedSettings.teamOverrides);
+  assert.deepEqual((await db.query("SELECT raw FROM veo_analytics2 WHERE league_id=$1 AND veo_match_id=$2",
+    [leagueId, `${unique}-0`])).rows[0].raw, source);
+  await write({ identityKey: own[0].identityKey, teamSide: null });
+  const restoredPlayer = (await api(`/veo/player-match?${params}`)).players.find(p => p.identityKey === own[0].identityKey);
+  assert.equal(restoredPlayer.team.side, "own");
+  assert.equal(restoredPlayer.identity.rosterPlayerId, rosterIds[1]);
+  assert.deepEqual((await api(`/veo/recording-settings?${params}`)).teamOverrides, []);
+  console.log("PASS: opponent correction, own-season exclusion, stable row identity, cross-recording isolation, raw-source retention, permissions and undo.");
   assert.equal((await api(`/veo/player-season?leagueId=${leagueId}&year=2027&recordingType=training_game`))
     .players.find(p => p.identity.rosterPlayerId === rosterIds[1]).matchCount, 1);
   const seasonEvents = await api(`/veo/season?leagueId=${leagueId}&recordingType=training_game`);
@@ -171,6 +201,11 @@ try {
   const sheet = await api(`/entry/player-stats?seasonId=${seasons[0]}&matchId=R98-SYN-OPP&club=Synthetic%20club`);
   assert.equal(sheet.rows.length, 2); assert.ok(sheet.rows.every(r => r.started === null && r.minsPlayed === null));
   assert.equal((await db.query("SELECT count(*)::int as n FROM player_stats WHERE match_id=$1", [training.belconnenMatchId])).rows[0].n, 2);
+  await write({ identityKey: own[0].identityKey, teamSide: "opponent" });
+  assert.equal((await appearanceRows()).length, 1);
+  assert.equal((await appearanceRows())[0].player_name, "Own Firsts");
+  await write({ identityKey: own[0].identityKey, teamSide: null });
+  assert.equal((await appearanceRows()).length, 2);
   await checkPlayerSources({ db, api, leagueId, otherId, veoId: ids.recordings[0], oldVeoId: ids.recordings[2],
     rosterIds, matchId: training.belconnenMatchId, seasonId: seasons[0], teamId: team.id });
   await checkGoalEntry({ db, api, leagueId, veoId: ids.recordings[0], matchId: training.belconnenMatchId, seasonId: seasons[0], teamId: team.id });
@@ -190,6 +225,10 @@ try {
   const coachRow = (await appearanceRows())[0];
   await api(`/entry/player-stat/${coachRow.id}`, { minsPlayed: 35, started: null, appearance: true });
   assert.equal((await appearanceRows())[0].started, null);
+  await write({ identityKey: own[0].identityKey, teamSide: "opponent" });
+  assert.equal((await appearanceRows())[0].mins_played, 35);
+  await write({ identityKey: own[0].identityKey, teamSide: null });
+  assert.equal((await appearanceRows())[0].mins_played, 35);
   await api(`/entry/player-stat/${coachRow.id}`, { minsPlayed: 35, started: true, appearance: true });
   await write({ identityKey: own[1].identityKey, rosterPlayerId: rosterIds[0] });
   await link(null);

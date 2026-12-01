@@ -44,6 +44,7 @@ router.get("/veo/recording-settings", async (req, res): Promise<void> => {
     recordingType: s.recording.recordingType ?? (s.recording.matchId ? "competitive" : "unclassified"),
     campaignYear: s.year, focusClub: s.club, canEdit: s.canEdit, linked: s.recording.matchId != null,
     roster,
+    teamOverrides: Object.entries(s.recording.playerTeamOverrides ?? {}).map(([identityKey, side]) => ({ identityKey, side })),
     assignments: Object.entries(s.recording.playerAssignments ?? {}).flatMap(([identityKey, a]) => {
       const player = roster.find(p => p.id === a.rosterPlayerId);
       return player && a.club === s.club && a.year === s.year
@@ -55,11 +56,10 @@ router.get("/veo/recording-settings", async (req, res): Promise<void> => {
 router.patch("/veo/recording-settings", async (req, res): Promise<void> => {
   const input = UpdateVeoRecordingSettingsBody.safeParse(req.body);
   if (!input.success) { res.status(400).json({ error: "Invalid recording settings." }); return; }
-  const { leagueId, veoId, recordingType, identityKey, rosterPlayerId } = input.data;
-  if ((recordingType === undefined) === (identityKey === undefined)
-    || (identityKey !== undefined && rosterPlayerId === undefined)
-    || (identityKey === undefined && rosterPlayerId !== undefined)) {
-    res.status(400).json({ error: "Change a recording label or one player assignment at a time." }); return;
+  const { leagueId, veoId, recordingType, identityKey, rosterPlayerId, teamSide } = input.data;
+  const changes = [recordingType !== undefined, rosterPlayerId !== undefined, teamSide !== undefined].filter(Boolean).length;
+  if (changes !== 1 || ((recordingType === undefined) !== (identityKey !== undefined))) {
+    res.status(400).json({ error: "Change a recording label, player name or player team one at a time." }); return;
   }
   const s = await scope(req, res, leagueId, veoId);
   if (!s) return;
@@ -82,12 +82,31 @@ router.patch("/veo/recording-settings", async (req, res): Promise<void> => {
     focusTeamId: a2?.teamId ?? null, fallbackOpponent: s.recording.opponent,
   });
   const parsed = parseAnalytics2Bundle(a2?.raw as Analytics2Bundle | null, a2?.fetchedAt?.toISOString() ?? null, context.parserContext);
-  const sourcePlayer = parsed.players.find(p => p.identityKey === identityKey);
+  const enriched = enrichAnalytics2PlayerIdentities(parsed.players, context);
+  const sourcePlayer = enriched.find(p => p.identityKey === identityKey);
+  if (!sourcePlayer) {
+    res.status(400).json({ error: "Player row not found in this recording." }); return;
+  }
+  if (teamSide !== undefined) {
+    const changed = await db.transaction(async tx => {
+      const [locked] = await tx.select().from(veoMatchesTable)
+        .where(and(eq(veoMatchesTable.id, veoId), eq(veoMatchesTable.leagueId, leagueId), isNull(veoMatchesTable.removedAt))).for("update");
+      if (!locked) return false;
+      const overrides = { ...(locked.playerTeamOverrides ?? {}) };
+      if (teamSide === null) delete overrides[identityKey!];
+      else overrides[identityKey!] = teamSide;
+      await tx.update(veoMatchesTable).set({ playerTeamOverrides: overrides }).where(eq(veoMatchesTable.id, veoId));
+      return true;
+    });
+    if (!changed) { res.status(404).json({ error: "Recording not found." }); return; }
+    await syncVeoTrainingPlayers(leagueId, veoId);
+    res.json({ ok: true }); return;
+  }
   // No remapping opponent/unassigned data, even if a caller forges the UI request.
   if (sourcePlayer?.team.side !== "own" && rosterPlayerId != null) {
     res.status(400).json({ error: "Only identified own-team rows can be assigned. Opponent and unassigned data stay separate." }); return;
   }
-  if (player && enrichAnalytics2PlayerIdentities(parsed.players, context).some(p =>
+  if (player && enriched.some(p =>
     p.team.side === "own" && p.identityKey !== identityKey && p.identity.rosterPlayerId === player.id)) {
     res.status(409).json({ error: "That player already has another row in this recording. Correct or clear the other assignment first." }); return;
   }

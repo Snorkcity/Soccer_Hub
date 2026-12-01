@@ -28,6 +28,7 @@ export const veoMatchesTable = pgTable(
     playerAssignments: jsonb("player_assignments").$type<Record<string, {
       rosterPlayerId: number; playerName: string; club: string; year: string;
     }>>(),
+    playerTeamOverrides: jsonb("player_team_overrides").$type<Record<string, "own" | "opponent">>(),
     title: text("title"),
     opponent: text("opponent"),
     // ISO datetime string of kick-off (Veo recording `start`).

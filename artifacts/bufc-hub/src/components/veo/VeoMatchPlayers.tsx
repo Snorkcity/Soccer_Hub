@@ -16,6 +16,7 @@ import { teamLabel, VeoPlayerTeamBadge } from "./VeoPlayerTeamBadge";
 import { compareVeoPlayerTeamSide } from "@/lib/veoPlayerOrdering";
 import { useVeoRecordingSettings } from "./VeoRecordingTypeControl";
 import { VeoPlayerAssignSelect } from "./VeoPlayerAssignSelect";
+import { VeoPlayerTeamSelect } from "./VeoPlayerTeamSelect";
 import { PlayerStatSourcesPanel } from "./PlayerStatSourcesPanel";
 
 type MetricGroup = "Summary" | "Physical" | "Attacking" | "Possession";
@@ -176,6 +177,7 @@ export function VeoMatchPlayers({ leagueId, veoId, year }: { leagueId: number, v
   const [playerFilter, setPlayerFilter] = useState("all");
   const [eventType, setEventType] = useState("all");
   const [teamFilter, setTeamFilter] = useState<TeamFilter>("own");
+  const [teamNotice, setTeamNotice] = useState<string | null>(null);
   const { data: settings } = useVeoRecordingSettings(leagueId, veoId, year);
   const [selectedPlayer, setSelectedPlayer] = useState<VeoPlayerRecord | null>(null);
   const [sortField, setSortField] = useState<string | null>(null);
@@ -378,6 +380,8 @@ export function VeoMatchPlayers({ leagueId, veoId, year }: { leagueId: number, v
         ))}
       </div>
 
+      {teamNotice && <p role="status" className="rounded-md border border-primary/25 bg-primary/5 p-2.5 text-sm">{teamNotice}</p>}
+
       <div className="flex flex-wrap gap-1.5 text-[11px]">
         {[
           ["Player summary", data?.coverage.hasCrossMatch],
@@ -401,6 +405,7 @@ export function VeoMatchPlayers({ leagueId, veoId, year }: { leagueId: number, v
           <span className="font-medium text-foreground">Naming applies to this recording only.</span>{" "}
           Pick a {settings.campaignYear ?? "campaign"} Firsts/U23 player beside our jersey rows to name or correct them; clear to restore the Veo or official name. Opponent players stay browsable for scouting and never enter our reports.
           {!settings.canEdit && " You have read-only access."}
+          {settings.canEdit && " If Veo put someone on the wrong side, use the Team selector. Corrections apply only to this recording and can be cleared with “Team: Veo / official”."}
         </div>
       )}
 
@@ -443,7 +448,10 @@ export function VeoMatchPlayers({ leagueId, veoId, year }: { leagueId: number, v
                     <td className="py-2 px-3 sticky left-0 z-10 bg-background group-hover:bg-muted/30 transition-colors shadow-[1px_0_0_hsl(var(--border))]">
                       <div className="flex items-center justify-between gap-4">
                         <IdentityBadge identity={row.identity} team={row.team} />
-                        <VeoPlayerAssignSelect leagueId={leagueId} veoId={veoId} year={year} row={row} settings={settings} />
+                        <div className="flex shrink-0 flex-col gap-1">
+                          <VeoPlayerAssignSelect leagueId={leagueId} veoId={veoId} year={year} row={row} settings={settings} />
+                          <VeoPlayerTeamSelect leagueId={leagueId} veoId={veoId} year={year} row={row} settings={settings} onSaved={setTeamNotice} />
+                        </div>
                         <ChevronRight className="h-3.5 w-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
                       </div>
                     </td>

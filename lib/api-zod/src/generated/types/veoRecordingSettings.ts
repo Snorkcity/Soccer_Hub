@@ -7,6 +7,7 @@
  */
 import type { VeoRecordingAssignment } from './veoRecordingAssignment';
 import type { VeoRecordingRosterPlayer } from './veoRecordingRosterPlayer';
+import type { VeoRecordingTeamOverride } from './veoRecordingTeamOverride';
 import type { VeoRecordingType } from './veoRecordingType';
 
 export interface VeoRecordingSettings {
@@ -17,5 +18,6 @@ export interface VeoRecordingSettings {
   focusClub: string;
   linked: boolean;
   assignments: VeoRecordingAssignment[];
+  teamOverrides?: VeoRecordingTeamOverride[];
   roster: VeoRecordingRosterPlayer[];
 }

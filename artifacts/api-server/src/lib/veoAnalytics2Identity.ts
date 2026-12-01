@@ -29,6 +29,7 @@ export interface Analytics2MatchIdentityContext {
   ownPlayerIdsByName: Map<string, Set<number>>;
   rosterPlayers?: Array<{ id: number; playerName: string; squad: string }>;
   playerAssignments?: Record<string, { rosterPlayerId: number; playerName: string; club: string; year: string }>;
+  playerTeamOverrides?: Record<string, "own" | "opponent">;
 }
 
 function normaliseName(name: string): string {
@@ -65,6 +66,7 @@ export async function loadAnalytics2MatchIdentityContext(input: {
     .select({
       matchId: veoMatchesTable.matchId, confirmedSource: veoMatchesTable.confirmedSource,
       playerAssignments: veoMatchesTable.playerAssignments,
+      playerTeamOverrides: veoMatchesTable.playerTeamOverrides,
     })
     .from(veoMatchesTable)
     .where(
@@ -75,6 +77,7 @@ export async function loadAnalytics2MatchIdentityContext(input: {
     )
     .limit(1);
   const hubMatchId = veoRows[0]?.matchId;
+  fallback.playerTeamOverrides = veoRows[0]?.playerTeamOverrides ?? {};
   const applyRoster = async (year: string | null) => {
     fallback.rosterPlayers = await recordingRoster(input.leagueId, year, input.focusClub);
     fallback.playerAssignments = Object.fromEntries(Object.entries(veoRows[0]?.playerAssignments ?? {})
@@ -177,6 +180,7 @@ export async function loadAnalytics2MatchIdentityContext(input: {
     ownPlayerIdsByName,
     rosterPlayers: fallback.rosterPlayers,
     playerAssignments: fallback.playerAssignments,
+    playerTeamOverrides: fallback.playerTeamOverrides,
   };
 }
 
@@ -224,7 +228,22 @@ export function enrichAnalytics2PlayerIdentities(
   players: ParsedPlayer[],
   context: Analytics2MatchIdentityContext,
 ): ParsedPlayer[] {
-  return players.map((player) => {
+  return players.map((sourcePlayer) => {
+    const side = context.playerTeamOverrides?.[sourcePlayer.identityKey];
+    // Keep the raw identityKey stable for undo/re-fetch. Never carry the
+    // source's (incorrect) team ID into cross-match opponent identity joins.
+    const player: ParsedPlayer = side ? {
+      ...sourcePlayer,
+      team: {
+        side,
+        teamName: side === "own" ? context.parserContext.focusTeamName : context.parserContext.opponentTeamName,
+        sourceTeamId: null,
+        attributionStatus: "coach_confirmed",
+        attributionReason: "coach_correction",
+      },
+      identity: { ...unresolvedIdentity(sourcePlayer.identity), rosterPlayerId: null },
+      eventTimeline: sourcePlayer.eventTimeline.map(event => ({ ...event, isOwn: side === "own" })),
+    } : sourcePlayer;
     let identity = resolveIdentityForSide(player, context);
     if (player.team.side === "own") {
       const assignment = context.playerAssignments?.[player.identityKey];

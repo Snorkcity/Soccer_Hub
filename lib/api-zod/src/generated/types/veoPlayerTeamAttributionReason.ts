@@ -15,4 +15,5 @@ export const VeoPlayerTeamAttributionReason = {
   veo_event_label: 'veo_event_label',
   unique_official_shirt: 'unique_official_shirt',
   missing_or_conflicting: 'missing_or_conflicting',
+  coach_correction: 'coach_correction',
 } as const;

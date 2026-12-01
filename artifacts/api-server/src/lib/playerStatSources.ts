@@ -84,7 +84,7 @@ export async function loadPlayerStatSources(leagueId: number, veoId: number) {
     ? parseAnalytics2Bundle(a2.raw as Analytics2Bundle, a2.fetchedAt?.toISOString() ?? null, context.parserContext)
     : null;
   const own = enrichAnalytics2PlayerIdentities(parsed?.players ?? [], context).filter(p =>
-    p.team.side === "own" && p.team.attributionStatus === "source"
+    p.team.side === "own" && (p.team.attributionStatus === "source" || p.team.attributionStatus === "coach_confirmed")
     && p.identity.identityStatus === "resolved" && p.identity.rosterPlayerId != null && p.identity.hubPlayerName);
   const roster = await recordingRoster(leagueId, year, club);
   const [native, leagueRows, goals] = await Promise.all([

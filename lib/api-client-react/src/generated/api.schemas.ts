@@ -304,6 +304,7 @@ export const VeoPlayerTeamAttributionStatus = {
   source: 'source',
   official_squad: 'official_squad',
   unassigned: 'unassigned',
+  coach_confirmed: 'coach_confirmed',
 } as const;
 
 export type VeoPlayerTeamAttributionReason = typeof VeoPlayerTeamAttributionReason[keyof typeof VeoPlayerTeamAttributionReason];
@@ -315,6 +316,7 @@ export const VeoPlayerTeamAttributionReason = {
   veo_event_label: 'veo_event_label',
   unique_official_shirt: 'unique_official_shirt',
   missing_or_conflicting: 'missing_or_conflicting',
+  coach_correction: 'coach_correction',
 } as const;
 
 export interface VeoPlayerTeam {
@@ -411,6 +413,18 @@ export const VeoRecordingType = {
   unclassified: 'unclassified',
 } as const;
 
+/**
+ * Recording-only team correction; null restores the source attribution.
+ * @nullable
+ */
+export type VeoRecordingSettingsInputTeamSide = typeof VeoRecordingSettingsInputTeamSide[keyof typeof VeoRecordingSettingsInputTeamSide] | null;
+
+
+export const VeoRecordingSettingsInputTeamSide = {
+  own: 'own',
+  opponent: 'opponent',
+} as const;
+
 export interface VeoRecordingSettingsInput {
   /** @minimum 1 */
   leagueId: number;
@@ -429,6 +443,24 @@ export interface VeoRecordingSettingsInput {
      * @nullable
      */
   rosterPlayerId?: number | null;
+  /**
+     * Recording-only team correction; null restores the source attribution.
+     * @nullable
+     */
+  teamSide?: VeoRecordingSettingsInputTeamSide;
+}
+
+export type VeoRecordingTeamOverrideSide = typeof VeoRecordingTeamOverrideSide[keyof typeof VeoRecordingTeamOverrideSide];
+
+
+export const VeoRecordingTeamOverrideSide = {
+  own: 'own',
+  opponent: 'opponent',
+} as const;
+
+export interface VeoRecordingTeamOverride {
+  identityKey: string;
+  side: VeoRecordingTeamOverrideSide;
 }
 
 export interface VeoRecordingAssignment {
@@ -451,6 +483,7 @@ export interface VeoRecordingSettings {
   focusClub: string;
   linked: boolean;
   assignments: VeoRecordingAssignment[];
+  teamOverrides?: VeoRecordingTeamOverride[];
   roster: VeoRecordingRosterPlayer[];
 }
 

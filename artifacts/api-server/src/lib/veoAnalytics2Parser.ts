@@ -72,12 +72,13 @@ export interface PlayerIdentityInfo {
 }
 
 export type PlayerTeamSide = "own" | "opponent" | "unassigned";
-export type PlayerTeamAttributionStatus = "source" | "official_squad" | "unassigned";
+export type PlayerTeamAttributionStatus = "source" | "official_squad" | "unassigned" | "coach_confirmed";
 export type PlayerTeamAttributionReason =
   | "veo_team_id"
   | "scoped_team_request"
   | "veo_event_label"
   | "unique_official_shirt"
+  | "coach_correction"
   | "missing_or_conflicting";
 
 export interface PlayerTeamInfo {

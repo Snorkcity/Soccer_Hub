@@ -18,7 +18,9 @@ export function VeoPlayerTeamBadge({
   team: VeoPlayerTeam;
   compact?: boolean;
 }) {
-  const detail = team.attributionStatus === "official_squad"
+  const detail = team.attributionStatus === "coach_confirmed"
+    ? "Coach-corrected team for this recording only; the original Veo source is retained"
+    : team.attributionStatus === "official_squad"
     ? "Assigned by an exact shirt match in this match's official squads"
     : team.attributionStatus === "source"
       ? "Assigned by Veo's team evidence"
