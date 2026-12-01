@@ -585,25 +585,27 @@ export default function VeoInsights() {
         />
       )}
 
+      {activeLeagueId != null && (
+        <MatchLinksCard
+          leagueId={activeLeagueId}
+          canLink={isSuperadmin || hasModule(activeLeagueId, "data-entry")}
+          highlightVeoId={currentSummary?.matchCode ? null : currentId}
+          openRequest={linkFocusRequest + (!listLoading && synced.length === 0 ? 1 : 0)}
+        />
+      )}
+
       {listLoading ? (
         <Card><CardContent className="py-16 text-center text-muted-foreground">Loading Veo matches…</CardContent></Card>
       ) : synced.length === 0 ? (
         <Card><CardContent className="py-16 text-center text-muted-foreground">
           {discoveryReady
-            ? <>No Veo recordings in this campaign yet. Use <span className="font-medium">Fetch new videos</span> above to find and import them.</>
+            ? <>No active Veo recordings in this campaign. To undo an archive, open <span className="font-medium">Match links</span> above and choose <span className="font-medium">Restore</span>. Use <span className="font-medium">Fetch new videos</span> for new recordings.</>
             : isNplm
               ? <>No Veo recordings in this campaign yet. Someone with data-entry access can import them with Fetch new videos.</>
               : <>No Veo matches synced yet for this squad. Hit <span className="font-medium">Sync from Veo</span> to pull them in.</>}
         </CardContent></Card>
       ) : (
         <>
-          <MatchLinksCard
-            leagueId={activeLeagueId!}
-            canLink={isSuperadmin || hasModule(activeLeagueId!, "data-entry")}
-            highlightVeoId={currentSummary?.matchCode ? null : currentId}
-            openRequest={linkFocusRequest}
-          />
-
           <div
             className="flex w-full flex-wrap items-center gap-1 rounded-md bg-muted p-1 text-muted-foreground"
             aria-label="Veo insight view"
@@ -1030,6 +1032,7 @@ function MatchLinksCard({
                     onClick={() =>
                       setRemoved(l.id, !l.removed, `${opponentOf(l)}${fmtDate(l.startsAt) ? ` · ${fmtDate(l.startsAt)}` : ""}`)
                     }
+                    data-testid={`button-veo-${l.removed ? "restore" : "remove"}-${l.id}`}
                   >
                     {l.removed ? <Undo2 className="h-3.5 w-3.5" /> : <Trash2 className="h-3.5 w-3.5" />}
                     {l.removed ? "Restore" : "Remove"}
