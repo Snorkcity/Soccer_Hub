@@ -7,6 +7,14 @@
  */
 
 export interface MatchReportGpsPlayer {
+  /** @nullable */
+  veryHighSpeedM?: number | null;
+  /** @nullable */
+  topSpeedKmh?: number | null;
+  /** @nullable */
+  accelerations?: number | null;
+  /** @nullable */
+  decelerations?: number | null;
   name: string;
   /** @nullable */
   position: string | null;

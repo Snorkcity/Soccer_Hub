@@ -2767,7 +2767,27 @@ export interface MatchReportFormEntry {
   isThisMatch: boolean;
 }
 
+export interface MatchReportGpsMetric {
+  key: string;
+  label: string;
+  /** @nullable */
+  value: number | null;
+  unit: string;
+  decimals: number;
+  playerField: string;
+  measuredPlayers: number;
+  detail: string;
+}
+
 export interface MatchReportGpsPlayer {
+  /** @nullable */
+  veryHighSpeedM?: number | null;
+  /** @nullable */
+  topSpeedKmh?: number | null;
+  /** @nullable */
+  accelerations?: number | null;
+  /** @nullable */
+  decelerations?: number | null;
   name: string;
   /** @nullable */
   position: string | null;
@@ -2785,6 +2805,8 @@ export interface MatchReportGpsPlayer {
  * GPS numbers for this game, when a Catapult upload exists for the round.
  */
 export interface MatchReportGps {
+  /** Key Catapult metrics for tracked players; missing measurements are not zero. */
+  highlights?: MatchReportGpsMetric[];
   /** @nullable */
   totalDistanceKm: number | null;
   /** @nullable */

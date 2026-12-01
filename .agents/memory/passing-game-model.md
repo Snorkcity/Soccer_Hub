@@ -33,8 +33,8 @@ Use paired comparison rows for the match passing summary, with verified home on 
 
 **How to apply:** keep team-specific attempts, completion rates, average lengths and coordinate coverage beside the paired values; do not guess home status from “own” team or attacking direction.
 
-Game-performance benchmarks by defender, midfielder and forward are a separate coaching decision from pass-classification thresholds.
+Wait for more games before setting role-specific performance benchmarks or building a game-profile radar.
 
-**Why:** the coach said they should determine benchmarks for each line to identify who met game thresholds; no numerical performance targets were supplied.
+**Why:** the coach wants to see what the good contributors do in each metric first, then compare how players fit a role-dependent game profile, including dribbles, progressive passes and HSM.
 
-**How to apply:** do not repurpose the 20/15/10 m starting-zone definition as player targets or invent pass-count benchmarks. Agree targets before displaying met/missed judgements.
+**How to apply:** keep technical and physical evidence available, but do not invent radar targets or met/missed judgements now. Future profiles belong in Season Report → Player, combining role-relevant metrics with reliable minutes and coverage. The 20/15/10 m starting-zone pass definition is not a player performance benchmark.

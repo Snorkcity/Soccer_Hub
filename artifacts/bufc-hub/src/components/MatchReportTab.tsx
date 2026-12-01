@@ -35,6 +35,7 @@ import {
 } from "lucide-react";
 import { useLeagueModules } from "@/hooks/useLeagueModules";
 import { useActiveLeague } from "@/contexts/LeagueContext";
+import { MatchReportGpsSummary } from "@/components/MatchReportGpsSummary";
 import { VeoReportPanel } from "@/components/VeoReportPanel";
 import { MatchReportIdentity } from "@/components/report/MatchReportIdentity";
 import { SelectedPlayerStatsTable } from "@/components/veo/SelectedPlayerStatsTable";
@@ -80,10 +81,14 @@ export default function MatchReportTab({ teamId, seasonId, selectedMatchRowId, h
   const [matchRowId, setMatchRowId] = useState<number | null>(null);
   const selectedId = selectedMatchRowId ?? matchRowId ?? sorted[0]?.id ?? null;
   const selectedMatch = sorted.find(m => m.id === selectedId) ?? null;
+  const [viewingSaved, setViewingSaved] = useState<SavedMatchReport | null>(null);
 
   const reportParams = { teamId, seasonId, matchRowId: selectedId ?? 0 };
   const { data: liveReport, isLoading } = useGetMatchReport(reportParams, {
-    query: { enabled: selectedId != null, queryKey: getGetMatchReportQueryKey(reportParams) },
+    query: {
+      enabled: selectedId != null && !viewingSaved, queryKey: getGetMatchReportQueryKey(reportParams),
+      staleTime: 0, refetchOnWindowFocus: true, refetchInterval: viewingSaved ? false : 60000,
+    },
   });
 
   const roundOf = (matchId: string, opponent: string, date?: string | null) =>
@@ -121,7 +126,6 @@ export default function MatchReportTab({ teamId, seasonId, selectedMatchRowId, h
   const invalidateSaved = () =>
     queryClient.invalidateQueries({ queryKey: getListMatchReportsQueryKey(savedParams) });
 
-  const [viewingSaved, setViewingSaved] = useState<SavedMatchReport | null>(null);
   const model = viewingSaved ? (viewingSaved.data as unknown as FootballMatchReportModel) : liveModel;
 
   useEffect(() => {
@@ -389,57 +393,7 @@ export default function MatchReportTab({ teamId, seasonId, selectedMatchRowId, h
           {/* ── GPS + previous meetings ────────────────────────────────────── */}
           {(report.gps || report.previousMeetings.length > 0) && (
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-              {report.gps && (
-                <Card>
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-base flex items-center gap-2"><Activity className="h-4 w-4 text-emerald-500" />Physical output (GPS)</CardTitle>
-                    <CardDescription className="text-xs">From the Catapult upload for this round — {report.gps.playerCount} players tracked.</CardDescription>
-                  </CardHeader>
-                  <CardContent className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                    {([
-                      ["Team distance", report.gps.totalDistanceKm, report.gps.seasonAvgTotalDistanceKm, "km", 1, null, "distanceKm", "km", 1],
-                      ["Defenders", report.gps.defendersMPerMin, report.gps.seasonAvgDefendersMPerMin, "m/min", 0, "Defender", "mPerMin", "m/min", 0],
-                      ["Midfielders", report.gps.midfieldersMPerMin, report.gps.seasonAvgMidfieldersMPerMin, "m/min", 0, "Midfielder", "mPerMin", "m/min", 0],
-                      ["Forwards HSM", report.gps.forwardsHighSpeedM, report.gps.seasonAvgForwardsHighSpeedM, "m", 0, "Forward", "sprintDistanceM", "m", 0],
-                    ] as const).map(([label, v, sAvg, unit, dp, pos, field, fUnit, fDp]) => {
-                      const rows = (report.gps?.players ?? []).filter(p => pos == null || p.position === pos);
-                      const delta = v != null && sAvg != null && sAvg > 0 ? ((v - sAvg) / sAvg) * 100 : null;
-                      const stat = (
-                        <div className={rows.length ? "cursor-default" : undefined}>
-                          <div className="text-xs text-muted-foreground">{label}</div>
-                          <div className="text-xl font-semibold">{v != null ? v.toFixed(dp) : "—"}<span className="text-xs font-normal text-muted-foreground ml-1">{unit}</span></div>
-                          {sAvg != null && (
-                            <div className="text-[11px] text-muted-foreground mt-0.5">
-                              season avg {sAvg.toFixed(dp)}{unit === "km" || unit === "m" ? ` ${unit}` : ` ${unit}`}
-                              {delta != null && Math.abs(delta) >= 3 && (
-                                <span className={delta > 0 ? "text-green-500 ml-1" : "text-amber-500 ml-1"}>
-                                  {delta > 0 ? "+" : ""}{delta.toFixed(0)}%
-                                </span>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      );
-                      if (!rows.length) return <div key={label}>{stat}</div>;
-                      return (
-                        <Tooltip key={label}>
-                          <TooltipTrigger asChild>{stat}</TooltipTrigger>
-                          <TooltipContent side="bottom" className="report-scope text-xs">
-                            <div className="space-y-0.5">
-                              {rows.map(p => (
-                                <div key={p.name} className="flex justify-between gap-4">
-                                  <span>{p.name}{p.mins != null ? ` · ${Math.round(p.mins)} min` : ""}</span>
-                                  <span className="font-mono">{p[field] != null ? `${p[field]!.toFixed(fDp)} ${fUnit}` : "—"}</span>
-                                </div>
-                              ))}
-                            </div>
-                          </TooltipContent>
-                        </Tooltip>
-                      );
-                    })}
-                  </CardContent>
-                </Card>
-              )}
+              {report.gps && <MatchReportGpsSummary gps={report.gps} />}
               {report.previousMeetings.length > 0 && (
                 <Card>
                   <CardHeader className="pb-2">

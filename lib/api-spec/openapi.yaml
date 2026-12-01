@@ -6488,6 +6488,10 @@ components:
       type: object
       description: GPS numbers for this game, when a Catapult upload exists for the round.
       properties:
+        highlights:
+          type: array
+          description: Key Catapult metrics for tracked players; missing measurements are not zero.
+          items: { $ref: "#/components/schemas/MatchReportGpsMetric" }
         totalDistanceKm:  { type: ["number", "null"] }
         defendersMPerMin: { type: ["number", "null"] }
         midfieldersMPerMin: { type: ["number", "null"] }
@@ -6504,9 +6508,26 @@ components:
           items: { $ref: "#/components/schemas/MatchReportGpsPlayer" }
       required: [totalDistanceKm, defendersMPerMin, midfieldersMPerMin, forwardsHighSpeedM, playerCount, seasonAvgTotalDistanceKm, seasonAvgDefendersMPerMin, seasonAvgMidfieldersMPerMin, seasonAvgForwardsHighSpeedM, gamesInAvg, players]
 
+    MatchReportGpsMetric:
+      type: object
+      properties:
+        key: { type: string }
+        label: { type: string }
+        value: { type: ["number", "null"] }
+        unit: { type: string }
+        decimals: { type: integer }
+        playerField: { type: string }
+        measuredPlayers: { type: integer }
+        detail: { type: string }
+      required: [key, label, value, unit, decimals, playerField, measuredPlayers, detail]
+
     MatchReportGpsPlayer:
       type: object
       properties:
+        veryHighSpeedM: { type: ["number", "null"] }
+        topSpeedKmh: { type: ["number", "null"] }
+        accelerations: { type: ["number", "null"] }
+        decelerations: { type: ["number", "null"] }
         name:     { type: string }
         position: { type: ["string", "null"] }
         mins:     { type: ["number", "null"] }

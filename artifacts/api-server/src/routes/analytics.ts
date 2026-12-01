@@ -6,6 +6,8 @@ import { nameKey as sourcePlayerNameKey } from "../lib/playerStatSelection";
 import { eq, and, sql, inArray, desc, ne, isNotNull } from "drizzle-orm";
 import { db, matchesTable, goalsTable, playerStatsTable, gpsSessionsTable, gpsPlayerAliasesTable, gpsPlayerPositionsTable, teamsTable, seasonsTable, leaguesTable, leagueMatchesTable, leagueGoalsTable, leaguePlayerStatsTable } from "@workspace/db";
 import { isCompetitiveMatch } from "../lib/hubMatchType";
+import type { MatchReportGps } from "@workspace/api-zod";
+import { matchReportGpsPlayer, matchReportGpsHighlights } from "../lib/matchReportGpsMetrics";
 import { GetGoalsByOpponentQueryParams, GetGoalsByOpponentResponse } from "@workspace/api-zod"; // eslint-disable-line @typescript-eslint/no-unused-vars
 import {
   GetSeasonSummaryQueryParams,
@@ -4052,26 +4054,7 @@ router.get("/analytics/match-report", async (req, res): Promise<void> => {
   // ── GPS numbers for this round, if a Catapult upload exists ──────────────
   // GPS rows are keyed by round tag + squad suffix (e.g. "R14-1sts") and by
   // season YEAR (text), not seasonId. Only game-total rows (split "game").
-  let gps: {
-    totalDistanceKm: number | null;
-    defendersMPerMin: number | null;
-    midfieldersMPerMin: number | null;
-    forwardsHighSpeedM: number | null;
-    playerCount: number;
-    seasonAvgTotalDistanceKm: number | null;
-    seasonAvgDefendersMPerMin: number | null;
-    seasonAvgMidfieldersMPerMin: number | null;
-    seasonAvgForwardsHighSpeedM: number | null;
-    gamesInAvg: number | null;
-    players: Array<{
-      name: string;
-      position: string | null;
-      mins: number | null;
-      distanceKm: number | null;
-      mPerMin: number | null;
-      sprintDistanceM: number | null;
-    }>;
-  } | null = null;
+  let gps: MatchReportGps | null = null;
   const [seasonRow] = await db.select().from(seasonsTable).where(eq(seasonsTable.id, seasonId));
   if (seasonRow) {
     const gpsRowsQuery = db
@@ -4085,6 +4068,12 @@ router.get("/analytics/match-report", async (req, res): Promise<void> => {
         distanceKm: gpsSessionsTable.distanceKm,
         minsPlayed: gpsSessionsTable.minsPlayed,
         sprintDistanceM: gpsSessionsTable.sprintDistanceM,
+        distanceZone5Km: gpsSessionsTable.distanceZone5Km,
+        topSpeedMs: gpsSessionsTable.topSpeedMs,
+        accelCount34: gpsSessionsTable.accelCount34,
+        accelCountOver4: gpsSessionsTable.accelCountOver4,
+        decelCount34: gpsSessionsTable.decelCount34,
+        decelCountOver4: gpsSessionsTable.decelCountOver4,
       })
       .from(gpsSessionsTable)
       .leftJoin(gpsPlayerAliasesTable, eq(gpsPlayerAliasesTable.alias, gpsSessionsTable.playerName))
@@ -4145,18 +4134,7 @@ router.get("/analytics/match-report", async (req, res): Promise<void> => {
         return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
       };
       const players = gpsRows
-        .map(r => {
-          const mins = num(r.minsPlayed);
-          const distKm = num(r.distanceKm);
-          return {
-            name: r.name,
-            position: posOf.get(r.name) ?? null,
-            mins,
-            distanceKm: distKm,
-            mPerMin: mins && mins > 0 && distKm != null ? (distKm * 1000) / mins : null,
-            sprintDistanceM: num(r.sprintDistanceM),
-          };
-        })
+        .map(r => matchReportGpsPlayer(r, posOf.get(r.name) ?? null))
         .sort((a, b) => (b.mins ?? 0) - (a.mins ?? 0));
       const thisRound = metricsOf(gpsRows);
       gps = {
@@ -4171,6 +4149,7 @@ router.get("/analytics/match-report", async (req, res): Promise<void> => {
         seasonAvgForwardsHighSpeedM: avgOf(m => m.fwd),
         gamesInAvg: otherMetrics.length || null,
         players,
+        highlights: matchReportGpsHighlights(players),
       };
       if (gps.totalDistanceKm != null && gps.totalDistanceKm >= 1) {
         insights.push({ tone: "info", text: `The team covered ${gps.totalDistanceKm.toFixed(1)} km in this one.` });

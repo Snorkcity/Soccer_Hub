@@ -336,6 +336,7 @@ export * from './matchReportGoalDnaGoalSide';
 export * from './matchReportGoalDnaGoalTiming';
 export * from './matchReportGoalDnaSide';
 export * from './matchReportGps';
+export * from './matchReportGpsMetric';
 export * from './matchReportGpsPlayer';
 export * from './matchReportHeader';
 export * from './matchReportHeaderHomeAway';

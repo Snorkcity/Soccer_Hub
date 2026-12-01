@@ -5,12 +5,15 @@
  * Belconnen United FC Performance Hub API
  * OpenAPI spec version: 0.1.0
  */
+import type { MatchReportGpsMetric } from './matchReportGpsMetric';
 import type { MatchReportGpsPlayer } from './matchReportGpsPlayer';
 
 /**
  * GPS numbers for this game, when a Catapult upload exists for the round.
  */
 export interface MatchReportGps {
+  /** Key Catapult metrics for tracked players; missing measurements are not zero. */
+  highlights?: MatchReportGpsMetric[];
   /** @nullable */
   totalDistanceKm: number | null;
   /** @nullable */

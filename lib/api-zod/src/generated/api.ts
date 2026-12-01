@@ -2002,6 +2002,16 @@ export const GetMatchReportResponse = zod.object({
   "ladderPoints": zod.number().nullable(),
   "teamsInLeague": zod.number().nullable(),
   "gps": zod.union([zod.object({
+  "highlights": zod.array(zod.object({
+  "key": zod.string(),
+  "label": zod.string(),
+  "value": zod.number().nullable(),
+  "unit": zod.string(),
+  "decimals": zod.number(),
+  "playerField": zod.string(),
+  "measuredPlayers": zod.number(),
+  "detail": zod.string()
+})).optional().describe('Key Catapult metrics for tracked players; missing measurements are not zero.'),
   "totalDistanceKm": zod.number().nullable(),
   "defendersMPerMin": zod.number().nullable(),
   "midfieldersMPerMin": zod.number().nullable(),
@@ -2013,6 +2023,10 @@ export const GetMatchReportResponse = zod.object({
   "seasonAvgForwardsHighSpeedM": zod.number().nullable(),
   "gamesInAvg": zod.number().nullable().describe('How many other rounds the season averages are built from.'),
   "players": zod.array(zod.object({
+  "veryHighSpeedM": zod.number().nullish(),
+  "topSpeedKmh": zod.number().nullish(),
+  "accelerations": zod.number().nullish(),
+  "decelerations": zod.number().nullish(),
   "name": zod.string(),
   "position": zod.string().nullable(),
   "mins": zod.number().nullable(),
@@ -2234,6 +2248,16 @@ export const GetOpponentMatchReportResponse = zod.object({
   "ladderPoints": zod.number().nullable(),
   "teamsInLeague": zod.number().nullable(),
   "gps": zod.union([zod.object({
+  "highlights": zod.array(zod.object({
+  "key": zod.string(),
+  "label": zod.string(),
+  "value": zod.number().nullable(),
+  "unit": zod.string(),
+  "decimals": zod.number(),
+  "playerField": zod.string(),
+  "measuredPlayers": zod.number(),
+  "detail": zod.string()
+})).optional().describe('Key Catapult metrics for tracked players; missing measurements are not zero.'),
   "totalDistanceKm": zod.number().nullable(),
   "defendersMPerMin": zod.number().nullable(),
   "midfieldersMPerMin": zod.number().nullable(),
@@ -2245,6 +2269,10 @@ export const GetOpponentMatchReportResponse = zod.object({
   "seasonAvgForwardsHighSpeedM": zod.number().nullable(),
   "gamesInAvg": zod.number().nullable().describe('How many other rounds the season averages are built from.'),
   "players": zod.array(zod.object({
+  "veryHighSpeedM": zod.number().nullish(),
+  "topSpeedKmh": zod.number().nullish(),
+  "accelerations": zod.number().nullish(),
+  "decelerations": zod.number().nullish(),
   "name": zod.string(),
   "position": zod.string().nullable(),
   "mins": zod.number().nullable(),
