@@ -123,6 +123,7 @@ function errMsg(e: unknown): string {
 function formatVeoAction(action: {
   eventType?: string | null;
   jersey?: string | null;
+  playerName?: string | null;
   outcome?: string | null;
 } | null): string {
   if (!action) return "unavailable";
@@ -131,7 +132,7 @@ function formatVeoAction(action: {
     .replace(/([a-z])([A-Z])/g, "$1 $2")
     .trim() || "action";
   const result = action.outcome === "1" ? "completed" : action.outcome === "0" ? "unsuccessful" : action.outcome ? `outcome ${action.outcome}` : "";
-  return `${event}${action.jersey ? ` #${action.jersey}` : ""}${result ? ` (${result})` : ""}`;
+  return `${event}${action.jersey ? ` #${action.jersey}` : ""}${action.playerName ? ` (${action.playerName})` : ""}${result ? ` (${result})` : ""}`;
 }
 
 /** "2026-07-14" (date input) → "2026/07/14" (DB format) */
@@ -671,6 +672,9 @@ function GoalForm({ teamId, seasonId, leagueId, focusClub, fixtures }: {
     query: {
       enabled: !!matchId && leagueId > 0,
       queryKey: getGetVeoGoalSequencesQueryKey(veoGoalParams),
+      staleTime: 0,
+      refetchOnWindowFocus: true,
+      refetchInterval: 30_000,
     },
   });
   const veoSuggestions = useMemo(() => {
@@ -856,8 +860,8 @@ function GoalForm({ teamId, seasonId, leagueId, focusClub, fixtures }: {
               <p className="text-xs text-muted-foreground">No unambiguous Veo-detected goal matches this team/minute yet.</p>
             ) : (
               veoSuggestions.map((g) => {
-                const scorerName = nameByNumber(g.scorerJersey ?? "");
-                const assistName = nameByNumber(g.assistSuggestionJersey ?? "");
+                const scorerName = g.scorerName ?? (scorerTeam ? nameByNumber(g.scorerJersey ?? "") : null);
+                const assistName = g.assistSuggestionName ?? (scorerTeam ? nameByNumber(g.assistSuggestionJersey ?? "") : null);
                 const label = `${g.periodLabel ?? "Period unknown"} · ${g.periodMinute == null ? "time unknown" : `${g.periodMinute}′`} · ${g.matchMinute == null ? "match minute unknown" : `match ${g.matchMinute}′`}`;
                 return (
                   <div key={g.goalKey} className="flex flex-wrap items-center gap-2 text-xs">
@@ -888,7 +892,7 @@ function GoalForm({ teamId, seasonId, leagueId, focusClub, fixtures }: {
                 );
               })
             )}
-            <p className="text-[11px] text-muted-foreground">Veo-detected observations are suggestions only, not official assists. Apply never overwrites a filled field or saves automatically.</p>
+            <p className="text-[11px] text-muted-foreground">Names reflect current assignments for this recording and refresh automatically. Veo-detected observations are suggestions only, not official assists. Apply never overwrites a filled field or saves automatically.</p>
           </div>
         )}
 

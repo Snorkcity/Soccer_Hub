@@ -12,6 +12,11 @@ export interface VeoGoalSequenceAction {
   team: VeoGoalSequenceActionTeam;
   /** @nullable */
   jersey: string | null;
+  /**
+     * Current recording-scoped resolved player name; never inferred from another recording
+     * @nullable
+     */
+  playerName?: string | null;
   /** @nullable */
   videoTimeMs: number | null;
   /** @nullable */

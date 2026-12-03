@@ -4856,6 +4856,7 @@ components:
         eventType: { type: string }
         team: { type: string, enum: [Own, Opponent] }
         jersey: { type: [string, "null"] }
+        playerName: { type: [string, "null"], description: Current recording-scoped resolved player name; never inferred from another recording }
         videoTimeMs: { type: [number, "null"] }
         outcome: { type: [string, "null"] }
         x: { type: [number, "null"] }
@@ -4876,6 +4877,7 @@ components:
         periodId: { type: [number, "null"] }
         scoringTeam: { type: [string, "null"], enum: [Own, Opponent, null] }
         scorerJersey: { type: [string, "null"] }
+        scorerName: { type: [string, "null"], description: Current recording-scoped resolved scorer name }
         scoringShot:
           type: object
           required: [found, outcome, x, z, restart, direct]
@@ -4894,6 +4896,7 @@ components:
         finalPassOriginZone: { $ref: "#/components/schemas/VeoSequenceZone" }
         finalPasserJersey: { type: [string, "null"] }
         assistSuggestionJersey: { type: [string, "null"] }
+        assistSuggestionName: { type: [string, "null"], description: Current recording-scoped resolved suggested passer name; not an official assist }
         goalKey: { type: string }
         officialGoal:
           oneOf:

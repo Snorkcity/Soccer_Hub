@@ -6327,6 +6327,7 @@ export const GetVeoGoalSequencesResponse = zod.object({
   "periodId": zod.number().nullable(),
   "scoringTeam": zod.union([zod.literal('Own'),zod.literal('Opponent'),zod.literal(null)]).nullable(),
   "scorerJersey": zod.string().nullable(),
+  "scorerName": zod.string().nullish().describe('Current recording-scoped resolved scorer name'),
   "scoringShot": zod.object({
   "found": zod.boolean(),
   "outcome": zod.string().nullable(),
@@ -6355,6 +6356,7 @@ export const GetVeoGoalSequencesResponse = zod.object({
   "finalPassOriginZone": zod.enum(['attacking', 'middle', 'defensive', 'unknown']),
   "finalPasserJersey": zod.string().nullable(),
   "assistSuggestionJersey": zod.string().nullable(),
+  "assistSuggestionName": zod.string().nullish().describe('Current recording-scoped resolved suggested passer name; not an official assist'),
   "goalKey": zod.string(),
   "officialGoal": zod.union([zod.object({
   "id": zod.number(),
@@ -6373,6 +6375,7 @@ export const GetVeoGoalSequencesResponse = zod.object({
   "eventType": zod.string(),
   "team": zod.enum(['Own', 'Opponent']),
   "jersey": zod.string().nullable(),
+  "playerName": zod.string().nullish().describe('Current recording-scoped resolved player name; never inferred from another recording'),
   "videoTimeMs": zod.number().nullable(),
   "outcome": zod.string().nullable(),
   "x": zod.number().nullable(),
@@ -6382,6 +6385,7 @@ export const GetVeoGoalSequencesResponse = zod.object({
   "eventType": zod.string(),
   "team": zod.enum(['Own', 'Opponent']),
   "jersey": zod.string().nullable(),
+  "playerName": zod.string().nullish().describe('Current recording-scoped resolved player name; never inferred from another recording'),
   "videoTimeMs": zod.number().nullable(),
   "outcome": zod.string().nullable(),
   "x": zod.number().nullable(),
@@ -6408,6 +6412,7 @@ export const GetVeoGoalSequencesResponse = zod.object({
   "periodId": zod.number().nullable(),
   "scoringTeam": zod.union([zod.literal('Own'),zod.literal('Opponent'),zod.literal(null)]).nullable(),
   "scorerJersey": zod.string().nullable(),
+  "scorerName": zod.string().nullish().describe('Current recording-scoped resolved scorer name'),
   "scoringShot": zod.object({
   "found": zod.boolean(),
   "outcome": zod.string().nullable(),
@@ -6436,6 +6441,7 @@ export const GetVeoGoalSequencesResponse = zod.object({
   "finalPassOriginZone": zod.enum(['attacking', 'middle', 'defensive', 'unknown']),
   "finalPasserJersey": zod.string().nullable(),
   "assistSuggestionJersey": zod.string().nullable(),
+  "assistSuggestionName": zod.string().nullish().describe('Current recording-scoped resolved suggested passer name; not an official assist'),
   "goalKey": zod.string(),
   "officialGoal": zod.union([zod.object({
   "id": zod.number(),
@@ -6454,6 +6460,7 @@ export const GetVeoGoalSequencesResponse = zod.object({
   "eventType": zod.string(),
   "team": zod.enum(['Own', 'Opponent']),
   "jersey": zod.string().nullable(),
+  "playerName": zod.string().nullish().describe('Current recording-scoped resolved player name; never inferred from another recording'),
   "videoTimeMs": zod.number().nullable(),
   "outcome": zod.string().nullable(),
   "x": zod.number().nullable(),
@@ -6463,6 +6470,7 @@ export const GetVeoGoalSequencesResponse = zod.object({
   "eventType": zod.string(),
   "team": zod.enum(['Own', 'Opponent']),
   "jersey": zod.string().nullable(),
+  "playerName": zod.string().nullish().describe('Current recording-scoped resolved player name; never inferred from another recording'),
   "videoTimeMs": zod.number().nullable(),
   "outcome": zod.string().nullable(),
   "x": zod.number().nullable(),

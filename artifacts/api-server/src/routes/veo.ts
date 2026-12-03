@@ -42,6 +42,7 @@ import { logger } from "../lib/logger";
 import { getSessionUser, canSeeLeague, canSeeYear } from "../middlewares/entryAuth";
 import { focusClubForLeagueRequest } from "../lib/focusClub";
 import { parseAnalytics2Bundle, aggregateSeason } from "../lib/veoAnalytics2Parser";
+import { nameVeoGoalSequence } from "../lib/veoGoalPlayerNames";
 import {
   analytics2StatusFromBundle,
   analytics2NeedsWork,
@@ -1046,6 +1047,7 @@ router.get("/veo/goal-sequences", async (req, res) => {
       leagueName: leaguesTable.name,
       focusClub: leaguesTable.focusClub,
       analyticsStatus: veoAnalytics2Table.status,
+      analyticsTeamId: veoAnalytics2Table.teamId,
       raw: veoAnalytics2Table.raw,
     })
     .from(veoMatchesTable)
@@ -1082,6 +1084,14 @@ router.get("/veo/goal-sequences", async (req, res) => {
       ? (source as { events: unknown[] }).events.filter((e): e is import("../lib/veo").MesEventRow => Boolean(e && typeof e === "object"))
       : null;
     const result = reconstructVeoGoalSequences(eventRows, row.analyticsStatus as "complete" | "partial" | "unavailable" | "error" | undefined ?? "unavailable");
+    const identityContext = await loadAnalytics2MatchIdentityContext({
+      leagueId, veoMatchId: row.veoMatchId, focusClub: row.focusClub ?? "Belconnen",
+      focusTeamId: row.analyticsTeamId, fallbackOpponent: row.opponent,
+    });
+    const players = enrichAnalytics2PlayerIdentities(
+      parseAnalytics2Bundle(raw as Analytics2Bundle | null, null, identityContext.parserContext).players,
+      identityContext,
+    );
     if (!result.available) unavailableMatches.push({ id: row.id, veoMatchId: row.veoMatchId, matchId: row.hubMatchId ?? null, reason: result.unavailableReason ?? "Unavailable" });
     const hubGoals = hubGoalRows.filter((goal) => goal.matchId === row.hubMatchRowId);
     const timing = matchTimingForLeague(row.leagueName);
@@ -1106,7 +1116,7 @@ router.get("/veo/goal-sequences", async (req, res) => {
       const official = nearest && minute != null && Math.abs(nearest.minute! - minute) <= 2 ? nearest : undefined;
       if (official) usedHubGoals.add(official.id);
       return ({
-      ...goal,
+      ...nameVeoGoalSequence(goal, players),
       ...clock,
       goalKey,
       officialGoal: official ? {

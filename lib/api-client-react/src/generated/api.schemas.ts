@@ -1040,6 +1040,11 @@ export interface VeoGoalSequenceAction {
   team: VeoGoalSequenceActionTeam;
   /** @nullable */
   jersey: string | null;
+  /**
+     * Current recording-scoped resolved player name; never inferred from another recording
+     * @nullable
+     */
+  playerName?: string | null;
   /** @nullable */
   videoTimeMs: number | null;
   /** @nullable */
@@ -1108,6 +1113,11 @@ export interface VeoGoalSequence {
   scoringTeam: VeoGoalSequenceScoringTeam;
   /** @nullable */
   scorerJersey: string | null;
+  /**
+     * Current recording-scoped resolved scorer name
+     * @nullable
+     */
+  scorerName?: string | null;
   scoringShot: VeoGoalSequenceScoringShot;
   passes: VeoGoalSequencePass[];
   /** @minimum 0 */
@@ -1118,6 +1128,11 @@ export interface VeoGoalSequence {
   finalPasserJersey: string | null;
   /** @nullable */
   assistSuggestionJersey: string | null;
+  /**
+     * Current recording-scoped resolved suggested passer name; not an official assist
+     * @nullable
+     */
+  assistSuggestionName?: string | null;
   goalKey: string;
   officialGoal: VeoGoalSequenceOfficialGoal;
   /** @nullable */
