@@ -91,3 +91,17 @@ mtime_ms = 1790988539593
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:094367d6-f10a-4a5b-aad9-40cbfabfa83a/2a5baf47-3cba-4950-8d84-6a69393e0a7b/4cdcbdfb-3618-4a47-878a-b5ed7761d776"
 storage_version_token = "1790988540231194"
 content_type = "text/csv"
+
+[[outputs]]
+id = "LIjzMNUZ57OviFwTDpVxY"
+uri = "file://generated-artifacts/touchline-football-brain.md"
+type = "text"
+title = "touchline-football-brain.md"
+description = "Consolidated Touchline football coaching, tactical analysis, training-load, player-development, and AI-behavioural brain for Session Studio."
+logical_id = "9817a263-bded-4873-b9c5-44956c94c118"
+content_hash = "sha256:ccf627c6119f2a6731edf1d197f9f660f6e3e25dcc73b26efdfc0f6f2e7603e2"
+size = 25610
+mtime_ms = 1797822861252
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:094367d6-f10a-4a5b-aad9-40cbfabfa83a/9817a263-bded-4873-b9c5-44956c94c118/7488022b-c609-4111-931c-422769ee2895"
+storage_version_token = "1797822867852887"
+content_type = "text/markdown"
