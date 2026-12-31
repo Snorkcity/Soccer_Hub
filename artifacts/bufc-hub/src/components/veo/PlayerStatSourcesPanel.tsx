@@ -14,9 +14,10 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { AlertCircle, AlertTriangle, Check, Link2Off, Loader2, Lock, RefreshCw, ShieldCheck } from "lucide-react";
+import { AlertCircle, AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, Check, Link2Off, Loader2, Lock, RefreshCw, ShieldCheck } from "lucide-react";
 import { invalidateVeoQueries } from "./VeoRecordingTypeControl";
 import { SourceBadge, SourceLegend, formatSourceValue } from "./SelectedPlayerStatsTable";
+import { compareSelectedPlayerStats, type PlayerStatsSort, type PlayerStatsSortKey } from "@/lib/selectedPlayerStatsSorting";
 
 const PHYSICAL: PlayerSourceMetricKey[] = ["distanceMetres", "topSpeedKmh", "avgSpeedKmh", "sprints", "hir", "sprintDistanceMetres", "playerLoad"];
 const CHOICES: { v: PlayerSourceChoice; label: string }[] = [
@@ -36,6 +37,7 @@ export function PlayerStatSourcesPanel({ leagueId, veoId, year }: { leagueId: nu
   const mut = useUpdatePlayerStatSources();
   const [status, setStatus] = useState<Status>(null);
   const [pickedId, setPickedId] = useState<number | null>(null);
+  const [sort, setSort] = useState<PlayerStatsSort | null>(null);
 
   const metrics = data?.players[0]?.metrics ?? [];
   const selected = useMemo(
@@ -100,6 +102,21 @@ export function PlayerStatSourcesPanel({ leagueId, veoId, year }: { leagueId: nu
   }
 
   const ro = !data.canEdit;
+  const sortedPlayers = sort ? [...data.players].sort((a, b) => compareSelectedPlayerStats(a, b, sort)) : data.players;
+  const sortHeader = (key: PlayerStatsSortKey, label: string, className: string) => {
+    const dir = sort?.key === key ? sort.direction : null;
+    const Icon = dir === "asc" ? ArrowUp : dir === "desc" ? ArrowDown : ArrowUpDown;
+    // Numbers start highest first; names start A to Z.
+    const next = dir ? (dir === "asc" ? "desc" : "asc") : key === "playerName" ? "asc" : "desc";
+    return (
+      <th key={key} aria-sort={dir ? (dir === "asc" ? "ascending" : "descending") : undefined} className={className}>
+        <button type="button" onClick={() => setSort({ key, direction: next })} data-testid={`sort-sources-${key}`}
+          className="inline-flex min-h-9 items-center gap-1.5 uppercase tracking-wider hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
+          {label}<Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+        </button>
+      </th>
+    );
+  };
   const busy = mut.isPending;
   const choiceFor = (k: PlayerSourceMetricKey) => selected?.metrics.find((m) => m.key === k)?.choice ?? "auto";
   const review = data.players.filter((p) => p.metrics.some((m) => m.needsReview)).length;
@@ -235,13 +252,13 @@ export function PlayerStatSourcesPanel({ leagueId, veoId, year }: { leagueId: nu
             <table className="w-full text-sm" data-testid="table-stat-sources">
               <thead className="bg-muted/50 text-xs uppercase tracking-wider text-muted-foreground">
                 <tr>
-                  <th className="sticky left-0 z-10 bg-muted px-3 py-2 text-left">Player</th>
+                  {sortHeader("playerName", "Player", "sticky left-0 z-10 bg-muted px-3 py-2 text-left")}
                   <th className="px-2 py-2 text-left">GPS name</th>
-                  {metrics.map((m) => <th key={m.key} className="whitespace-nowrap px-2 py-2 text-right">{m.label}</th>)}
+                  {metrics.map((m) => sortHeader(m.key, m.label, "whitespace-nowrap px-2 py-2 text-right"))}
                 </tr>
               </thead>
               <tbody className="divide-y">
-                {data.players.map((p) => (
+                {sortedPlayers.map((p) => (
                   <tr key={p.rosterPlayerId} className="bg-background">
                     <td className="sticky left-0 z-10 whitespace-nowrap bg-background px-3 py-2 shadow-[1px_0_0_hsl(var(--border))]">
                       <span className="font-medium">{p.playerName}</span>
