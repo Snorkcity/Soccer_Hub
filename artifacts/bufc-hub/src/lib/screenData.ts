@@ -3,6 +3,8 @@
  * Assistant. It only ever reads data this signed-in user's browser already
  * fetched, so it cannot widen anyone's access.
  */
+import { canonicalGpsMatchSplit, matchPeriodRows } from "@workspace/api-zod";
+
 type Row = Record<string, unknown>;
 
 const SKIP_QUERY = /\/(assistant|auth|users?|me|account|curriculum)\b|e-?mail|recipient|invite/i;
@@ -25,6 +27,37 @@ function cell(v: unknown): string {
   if (typeof v === "number") return String(Math.round(v * 100) / 100);
   const s = typeof v === "string" ? v : JSON.stringify(v);
   return clean(s).replace(/[\n|]+/g, " ").slice(0, 300);
+}
+
+/**
+ * GPS rows use storage names. Give them the names and units the charts use, and
+ * add a whole-match row where only halves or thirds were recorded.
+ */
+function labelGps(data: unknown): unknown {
+  if (!Array.isArray(data)) return data;
+  const rows = data as (Row & { playerName: string; splitName?: string | null })[];
+  const matches = new Map<string, typeof rows>();
+  for (const row of rows) {
+    const key = `${row.playerName}|${row.round}|${row.year}|${row.tags}`;
+    const list = matches.get(key) ?? [];
+    list.push(row);
+    matches.set(key, list);
+  }
+  const derived = [...matches.values()].flatMap(group => {
+    if (group.some(r => canonicalGpsMatchSplit(r.splitName) === "game")) return [];
+    try {
+      return matchPeriodRows(group).filter(r => r.splitName === "game");
+    } catch {
+      return []; // duplicate or mixed periods: leave the rows as they are
+    }
+  });
+  return [...rows, ...derived].map(({ sprintDistanceM, distanceZone5Km, ...row }) => ({
+    ...row,
+    "High Speed Metres over 18 km/h": sprintDistanceM,
+    "Very High Speed Metres (VHS) over 25 km/h":
+      typeof distanceZone5Km === "number" ? distanceZone5Km * 1000 : null,
+    "Top Speed km/h": typeof row.topSpeedMs === "number" ? row.topSpeedMs * 3.6 : null,
+  }));
 }
 
 /** Flattens any response shape into named tables, one per list. */
@@ -134,7 +167,7 @@ export function screenSnapshot(
     const name = String(key[0] ?? "");
     if (data === undefined || SKIP_QUERY.test(name)) continue;
     const params = isObject(key[1]) ? ` ${JSON.stringify(key[1])}` : "";
-    collect(`${name}${params}`, data, {}, tables, 0);
+    collect(`${name}${params}`, name === "/api/gps-sessions" ? labelGps(data) : data, {}, tables, 0);
   }
   // Small tables first, so what they leave unused flows to the big ones.
   const sized = [...tables].map(([name, rows]) => ({ name, rows, size: JSON.stringify(rows).length }))
