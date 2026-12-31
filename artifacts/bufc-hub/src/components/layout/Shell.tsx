@@ -270,7 +270,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
             // The chat fills the screen and scrolls itself, so its buttons stay put.
             <div className="flex min-h-0 flex-1 flex-col">{children}</div>
           ) : (
-            <div className="mx-auto w-full max-w-7xl">{children}</div>
+            // A view with a very wide table marks itself to use the whole screen.
+            <div className="mx-auto w-full max-w-7xl has-[[data-wide-content]]:max-w-none">{children}</div>
           )}
         </div>
       </main>

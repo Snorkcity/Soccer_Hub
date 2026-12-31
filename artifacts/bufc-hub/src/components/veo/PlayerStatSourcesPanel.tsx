@@ -111,7 +111,7 @@ export function PlayerStatSourcesPanel({ leagueId, veoId, year }: { leagueId: nu
     return (
       <th key={key} aria-sort={dir ? (dir === "asc" ? "ascending" : "descending") : undefined} className={className}>
         <button type="button" onClick={() => setSort({ key, direction: next })} data-testid={`sort-sources-${key}`}
-          className="inline-flex min-h-9 items-center gap-1.5 uppercase tracking-wider hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
+          className="inline-flex min-h-9 items-center gap-1 text-[11px] leading-tight uppercase tracking-wide hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
           {label}<Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
         </button>
       </th>
@@ -122,7 +122,7 @@ export function PlayerStatSourcesPanel({ leagueId, veoId, year }: { leagueId: nu
   const review = data.players.filter((p) => p.metrics.some((m) => m.needsReview)).length;
 
   return (
-    <Card className="min-w-0 overflow-hidden border-primary/25" data-testid="panel-stat-sources">
+    <Card className="min-w-0 overflow-hidden border-primary/25" data-testid="panel-stat-sources" data-wide-content>
       <CardContent className="space-y-4 py-4">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
@@ -254,7 +254,7 @@ export function PlayerStatSourcesPanel({ leagueId, veoId, year }: { leagueId: nu
                 <tr>
                   {sortHeader("playerName", "Player", "sticky left-0 z-10 bg-muted px-3 py-2 text-left")}
                   <th className="px-2 py-2 text-left">GPS name</th>
-                  {metrics.map((m) => sortHeader(m.key, m.label, "whitespace-nowrap px-2 py-2 text-right"))}
+                  {metrics.map((m) => sortHeader(m.key, m.label, "px-2 py-2 text-right align-bottom"))}
                 </tr>
               </thead>
               <tbody className="divide-y">
