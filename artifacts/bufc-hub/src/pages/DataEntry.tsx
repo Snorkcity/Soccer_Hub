@@ -1090,6 +1090,7 @@ function BorrowedBadge({ direction }: { direction: "up" | "down" | "unknown" | n
 import {
   POSITION_CODES as POSITIONS,
   canonicalGpsMatchSplit,
+  matchPeriodRows,
   unitForPosition,
   clubCodesFor,
 } from "@workspace/api-zod";
@@ -2451,7 +2452,7 @@ const SQUAD_OPTIONS = [
   { value: "17s", label: "U17s" },
 ] as const;
 
-const SPLIT_ORDER: Record<string, number> = { game: 0, "1st.half": 1, "2nd.half": 2, "extra-time": 3 };
+const SPLIT_ORDER: Record<string, number> = { game: 0, "1st.half": 1, "2nd.half": 2, "1st.third": 1, "2nd.third": 2, "3rd.third": 3, "extra-time": 4 };
 
 /** One parsed file row plus any match details the file itself provided (coach's weekly sheet). */
 interface GpsEntry {
@@ -2678,9 +2679,26 @@ function GpsUploadForm({ teamId, leagueId, campaignYear, onTrainingDetected }: {
     try { return { rows: trainingGameRows(entries.map(e => e.row)), error: null }; }
     catch (error) { return { rows: [] as GpsRow[], error: error instanceof Error ? error.message : "Invalid training game" }; }
   }, [entries, isTrainingGame]);
+  // Same derivation the server applies, so the preview shows what will be saved.
+  const matchPreview = useMemo(() => {
+    if (isTrainingGame) return { entries: [] as Array<{ row: GpsRow; fileRound: string | null }>, error: null };
+    try {
+      return { error: null, entries: [...groups.values()].flatMap(group =>
+        matchPeriodRows(group.map(g => g.row)).map(row => ({
+          row, fileRound: group.find(g => g.row.playerName === row.playerName)!.fileRound,
+        }))) };
+    } catch (error) {
+      return { entries: entries as Array<{ row: GpsRow; fileRound: string | null }>, error: error instanceof Error ? error.message : "Invalid match periods" };
+    }
+  }, [entries, groups, isTrainingGame]);
   const previewEntries = isTrainingGame
     ? trainingPreview.rows.map(row => ({ row, fileRound: null }))
-    : entries;
+    : matchPreview.entries;
+  // An Oct–Dec match while the next campaign is selected is that campaign's preseason.
+  const matchYear = (dmy: string) => {
+    const [, month, year] = dmy.split("/").map(Number);
+    return month >= 10 && Number(campaignYear) === year + 1 ? campaignYear! : String(year);
+  };
 
   const playerCount = useMemo(() => new Set(entries.map(e => e.row.playerName)).size, [entries]);
   const needsFormDate = !fileMode || entries.some(e => e.fileDateDmy == null);
@@ -2688,7 +2706,7 @@ function GpsUploadForm({ teamId, leagueId, campaignYear, onTrainingDetected }: {
   const readyToSave = entries.length > 0
     && (fileMode || formRound !== "")
     && (!needsFormDate || formDateOk)
-    && (!isTrainingGame || (!!campaignYear && !trainingPreview.error));
+    && (isTrainingGame ? !!campaignYear && !trainingPreview.error : !matchPreview.error);
 
   const setMins = (i: number, v: string) => {
     setEntries(prev => prev.map((e, j) => j === i ? { ...e, row: { ...e.row, minsPlayed: v.trim() === "" ? null : toNum(v) } } : e));
@@ -2713,7 +2731,7 @@ function GpsUploadForm({ teamId, leagueId, campaignYear, onTrainingDetected }: {
             ? `${dmy.split("/").reverse().join("")}-${round}-${opp ?? "match"}`
             : `${y}${m}${d}-${roundCode.trim()}-${squadLabel}-${opp ?? "match"}`);
         const res = await save.mutateAsync({ data: {
-          leagueId, year: isTrainingGame ? campaignYear! : dmy.slice(6), teamId, round, opponent: opp,
+          leagueId, year: isTrainingGame ? campaignYear! : matchYear(dmy), teamId, round, opponent: opp,
           gameType,
           sessionDate: dmy, sessionTitle,
           rows: group.map(g => g.row),
@@ -2760,7 +2778,7 @@ function GpsUploadForm({ teamId, leagueId, campaignYear, onTrainingDetected }: {
             }} disabled={saving || parsing}>
               <SelectTrigger data-testid="select-gps-game-type"><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="match">Match — existing whole-game totals</SelectItem>
+                <SelectItem value="match">Match — totals from halves or thirds</SelectItem>
                 <SelectItem value="training-game">Training game — totals from 1st half</SelectItem>
               </SelectContent>
             </Select>
@@ -2769,6 +2787,10 @@ function GpsUploadForm({ teamId, leagueId, campaignYear, onTrainingDetected }: {
             Campaign: {campaignYear ?? "select a season"}. Each player's trimmed 1st.half supplies their match totals and actual minutes.
             Source all/game rows are ignored, not added. No second half or fixture is required.
             Training games stay outside official-match Gref references. Changing game type clears the preview; read the file again.
+          </p>}
+          {!isTrainingGame && <p className="text-sm text-muted-foreground" data-testid="match-import-help">
+            With halves or thirds in the file, each player's match total is those periods added together (plus extra time)
+            and the all/game row is ignored. The all/game row is only used when there are no periods.
           </p>}
           <Field label="GPS file (weekly sheet or raw Catapult export)">
             <Input
@@ -2877,7 +2899,13 @@ function GpsUploadForm({ teamId, leagueId, campaignYear, onTrainingDetected }: {
             </Button>
           </CardHeader>
           <CardContent>
-            {!readyToSave && (
+            {matchPreview.error && !isTrainingGame && <p className="mb-3 text-sm text-chart-4">{matchPreview.error}</p>}
+            {!isTrainingGame && formDateOk && campaignYear && (
+              <p className="mb-3 text-sm text-muted-foreground">
+                Saves to the {matchYear(matchDate.split("-").reverse().join("/"))} season.
+              </p>
+            )}
+            {!readyToSave && !matchPreview.error && (
               <p className="mb-3 text-sm text-muted-foreground">
                 {fileMode ? "Set the match date above to enable saving." : "Fill in the match date and round above to enable saving."}
               </p>
@@ -2900,16 +2928,18 @@ function GpsUploadForm({ teamId, leagueId, campaignYear, onTrainingDetected }: {
                   </tr>
                 </thead>
                 <tbody>
-                  {previewEntries.map(({ row: r, fileRound }, i) => (
+                  {previewEntries.map(({ row: r, fileRound }, i) => {
+                    const source = entries.findIndex(e => e.row === r); // -1 = total built from periods
+                    return (
                     <tr key={i} className={`border-b last:border-0 ${r.splitName === "game" ? "" : "text-muted-foreground"}`}>
                       {fileMode && <td className="px-2 py-1.5 whitespace-nowrap">{r.splitName === "game" ? fileRound : ""}</td>}
                       <td className="px-2 py-1.5 font-medium whitespace-nowrap">{r.splitName === "game" ? r.playerName : ""}</td>
                       <td className="px-2 py-1.5 whitespace-nowrap">{r.splitName}</td>
                       <td className="px-2 py-1">
                         <Input
-                          value={isTrainingGame && r.minsPlayed != null ? Number(r.minsPlayed.toFixed(2)) : r.minsPlayed ?? ""} type="number" step="1" min="0"
-                          disabled={isTrainingGame}
-                          onChange={e => setMins(i, e.target.value)}
+                          value={(isTrainingGame || source < 0) && r.minsPlayed != null ? Number(r.minsPlayed.toFixed(2)) : r.minsPlayed ?? ""} type="number" step="1" min="0"
+                          disabled={isTrainingGame || source < 0}
+                          onChange={e => setMins(source, e.target.value)}
                           className="h-7 w-16 text-right text-xs ml-auto"
                         />
                       </td>
@@ -2921,7 +2951,8 @@ function GpsUploadForm({ teamId, leagueId, campaignYear, onTrainingDetected }: {
                       <td className="px-2 py-1.5 text-right tabular-nums">{r.accelCount34 == null && r.accelCountOver4 == null ? "—" : (r.accelCount34 ?? 0) + (r.accelCountOver4 ?? 0)}</td>
                       <td className="px-2 py-1.5 text-right tabular-nums">{r.decelCount34 == null && r.decelCountOver4 == null ? "—" : (r.decelCount34 ?? 0) + (r.decelCountOver4 ?? 0)}</td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

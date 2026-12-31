@@ -132,6 +132,9 @@ interface Bundle {
   game?: GpsSession;
   h1?: GpsSession;
   h2?: GpsSession;
+  t1?: GpsSession;
+  t2?: GpsSession;
+  t3?: GpsSession;
   et?: GpsSession;
 }
 
@@ -149,6 +152,9 @@ function buildBundles(rows: GpsSession[], keyOf: (r: GpsSession) => string): Bun
     if (split === "game") b.game = r;
     else if (split === "1st.half") b.h1 = r;
     else if (split === "2nd.half") b.h2 = r;
+    else if (split === "1st.third") b.t1 = r;
+    else if (split === "2nd.third") b.t2 = r;
+    else if (split === "3rd.third") b.t3 = r;
     else if (split === "extra-time") b.et = r;
   }
   return [...map.values()];
@@ -1457,8 +1463,8 @@ type TeamView = "total" | "per10" | "halves";
 
 function TeamViewToggle({ view, setView, additive }: { view: TeamView; setView: (v: TeamView) => void; additive: boolean }) {
   const opts: { v: TeamView; label: string }[] = additive
-    ? [{ v: "total", label: "Total" }, { v: "per10", label: "Per 10 min" }, { v: "halves", label: "Halves" }]
-    : [{ v: "total", label: "Game" }, { v: "halves", label: "Halves" }];
+    ? [{ v: "total", label: "Total" }, { v: "per10", label: "Per 10 min" }, { v: "halves", label: "Periods" }]
+    : [{ v: "total", label: "Game" }, { v: "halves", label: "Periods" }];
   return (
     <div className="flex rounded-md border overflow-hidden shrink-0">
       {opts.map(o => (
@@ -1488,6 +1494,8 @@ function TeamChartCard({ metric: metricIn, bundles }: { metric: GpsMetric; bundl
       return {
         name: b.key, mins, total, per10, display,
         h1: v1, h2: v2, et: vet,
+        t1: b.t1 ? metric.value(b.t1) : null, t2: b.t2 ? metric.value(b.t2) : null, t3: b.t3 ? metric.value(b.t3) : null,
+        n1: b.t1?.minsPlayed ?? null, n2: b.t2?.minsPlayed ?? null, n3: b.t3?.minsPlayed ?? null,
         m1: b.h1?.minsPlayed ?? null, m2: b.h2?.minsPlayed ?? null, met: b.et?.minsPlayed ?? null,
       };
     }).filter(r => r.total != null);
@@ -1511,7 +1519,7 @@ function TeamChartCard({ metric: metricIn, bundles }: { metric: GpsMetric; bundl
           <CardDescription className="text-xs">
             Biggest output on the left. Dashed line = squad average.
             {view === "per10" && " Per-10-min levels the field for players with fewer minutes."}
-            {view === "halves" && (halvesStacked ? " 1st half is at the bottom, 2nd half above it, and extra time is shown on top when recorded." : " 1st vs 2nd half side by side.")}
+            {view === "halves" && (halvesStacked ? " Halves or thirds stack in playing order, with extra time on top when recorded." : " Halves or thirds side by side.")}
           </CardDescription>
         </div>
         <div className="flex items-center gap-2">
@@ -1524,13 +1532,16 @@ function TeamChartCard({ metric: metricIn, bundles }: { metric: GpsMetric; bundl
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 10, right: 10, left: -15, bottom: 35 }} barGap={1}>
             <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
-            <XAxis dataKey="name" {...AXIS} fontSize={tablet ? 14 : AXIS.fontSize} fontWeight={tablet ? 500 : undefined} height={tablet ? 100 : undefined} angle={-45} textAnchor="end" interval={0} />
+            <XAxis dataKey="name" {...AXIS} fontSize={tablet ? 14 : AXIS.fontSize} fontWeight={tablet ? 500 : undefined} height={tablet ? 100 : 30} angle={-45} textAnchor="end" interval={0} />
             <YAxis {...AXIS} fontSize={11} tick={isSpeed && !ms ? <SpeedAxisTick /> : undefined} />
             <Tooltip content={<TeamTooltip metric={metric} view={view} avg={squadAvg} />} cursor={{ fill: "hsl(var(--muted)/0.3)" }} />
             {view !== "halves" && squadAvg != null && <ReferenceLine y={squadAvg} stroke="hsl(var(--muted-foreground))" strokeDasharray="4 4" />}
             <Bar dataKey="display" name={metric.title} fill={C_SINGLE} radius={[3, 3, 0, 0]} hide={view === "halves"} />
             <Bar dataKey="h1" stackId={halvesStacked ? "h" : undefined} name="1st half" fill={C_H1} hide={view !== "halves"} />
             <Bar dataKey="h2" stackId={halvesStacked ? "h" : undefined} name="2nd half" fill={C_H2} radius={[3, 3, 0, 0]} hide={view !== "halves"} />
+            <Bar dataKey="t1" stackId={halvesStacked ? "h" : undefined} name="1st third" fill={C_H1} hide={view !== "halves" || !data.some(d => d.t1 != null)} />
+            <Bar dataKey="t2" stackId={halvesStacked ? "h" : undefined} name="2nd third" fill={C_H2} hide={view !== "halves" || !data.some(d => d.t2 != null)} />
+            <Bar dataKey="t3" stackId={halvesStacked ? "h" : undefined} name="3rd third" fill={C_ET} radius={[3, 3, 0, 0]} hide={view !== "halves" || !data.some(d => d.t3 != null)} />
             <Bar dataKey="et" stackId={halvesStacked ? "h" : undefined} name="Extra time" fill={C_ET} radius={[3, 3, 0, 0]} hide={view !== "halves" || !data.some(d => d.et != null)} />
           </BarChart>
         </ResponsiveContainer>
@@ -1543,6 +1554,7 @@ function TeamChartCard({ metric: metricIn, bundles }: { metric: GpsMetric; bundl
 interface TeamTipPayload {
   name: string; mins: number | null; total: number | null; per10: number | null;
   h1: number | null; h2: number | null; et: number | null; m1: number | null; m2: number | null; met: number | null;
+  t1: number | null; t2: number | null; t3: number | null; n1: number | null; n2: number | null; n3: number | null;
 }
 
 function TeamTooltip({ active, payload, metric, view, avg }: {
@@ -1564,6 +1576,8 @@ function TeamTooltip({ active, payload, metric, view, avg }: {
         {d.per10 != null && metric.additive && <p className="text-muted-foreground">{fmtV(d.per10, metric.decimals, metric.unit)} per 10 min  ·  ≈ {fmtV(d.per10 * 9, metric.decimals, metric.unit)} per 90</p>}
         {d.h1 != null && <p><span style={{ color: C_H1 }}>●</span> 1st half: {fmtV(d.h1, metric.decimals, metric.unit)}{d.m1 ? ` (${Math.round(d.m1)} min)` : ""}</p>}
         {d.h2 != null && <p><span style={{ color: C_H2 }}>●</span> 2nd half: {fmtV(d.h2, metric.decimals, metric.unit)}{d.m2 ? ` (${Math.round(d.m2)} min)` : ""}</p>}
+        {([["1st third", d.t1, d.n1, C_H1], ["2nd third", d.t2, d.n2, C_H2], ["3rd third", d.t3, d.n3, C_ET]] as const).map(([label, v, m, colour]) =>
+          v != null && <p key={label}><span style={{ color: colour }}>●</span> {label}: {fmtV(v, metric.decimals, metric.unit)}{m ? ` (${Math.round(m)} min)` : ""}</p>)}
         {d.et != null && <p><span style={{ color: C_ET }}>●</span> Extra time: {fmtV(d.et, metric.decimals, metric.unit)}{d.met ? ` (${Math.round(d.met)} min)` : ""}</p>}
         {fade != null && metric.additive && (
           <p className="text-muted-foreground">2nd half {fade >= 0 ? "up" : "down"} {Math.abs(fade).toFixed(0)}% on the 1st</p>

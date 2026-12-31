@@ -10,6 +10,7 @@ export * from "./nplb";
 export * from "./gps";
 export * from "./gpsTrainingGame";
 export * from "./gpsPeriods";
+export * from "./gpsMatchRows";
 export * from "./competitionMatches";
 export * from "./competitionSources";
 export * from "./gpsPositions";

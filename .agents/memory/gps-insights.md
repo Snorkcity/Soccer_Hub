@@ -24,16 +24,16 @@ description: GPS page (Player GPS + Team Overview tabs), metric definitions from
 - `player_id` is null in gps_sessions; everything keys off `player_name` (first names). GET /gps-sessions supports `playerName` and `split` query params for this.
 
 ## Split rows
-### Agreed future direction: period-derived match totals
+### Match totals are built from periods
 
-The coach wants future match totals calculated from the trimmed first and second halves, rather than requiring a separate Catapult whole-game cut. For all future training games, the coach will use one trimmed `1st half`, combining any playing periods and removing breaks and each player's time off the pitch as needed. The overall match values should equal that single period, with individual actual minutes preserved and no invented second half. Keep occasional GPS-only training games in the existing Matches area, not a new tab.
+When an uploaded match has halves or thirds, the stored whole-game row is derived from those periods (plus extra time) and the source all/game row is discarded; all/game is only used when there are no periods. Thirds are normal for friendlies. Training games use a single trimmed `1st half`.
 
-**Why:** this should simplify the coach's manual trimming workflow. The coach confirmed that future training games will always use `1st half`, trimmed as needed, and will supply an export before any changes are scoped.
+**Why:** the coach trims only the periods in Catapult (cutting time off the pitch) and does not want to also trim the whole-game cut. Previously stored matches were deliberately left unchanged.
 
-**How to apply:** use first-half-derived totals only for explicitly identified training-game imports; source all/game rows must not override them. This is not permission to recalculate historical records or change ordinary match imports. The broader first-half + second-half match overhaul remains a future change. For that future work, sum additive metrics and actual minutes, take maxima for peaks, and recompute rates from combined output and time.
+**How to apply:** derive at import, so readers can keep treating the stored whole-game row as authoritative. An Oct–Dec match uploaded with the following campaign selected belongs to that campaign.
 
 - Each game has rows per split: `game` (whole match), `1st.half`, `2nd.half`, and for knockout matches a combined `Extra-time`. Filter `tags === 'game'`.
-- Chart/report convention: whole-game values are authoritative. Regulation halves and ET remain visible as period detail; period sums/max are fallback totals only when the game value is absent. Never let a split stack visually replace a present game value.
+- Chart/report convention: stored whole-game values are authoritative. Regulation halves and ET remain visible as period detail; period sums/max are fallback totals only when the game value is absent. Never let a split stack visually replace a present game value.
 - Dates are `DD/MM/YYYY` text; parse manually, treat unparseable as unknown and sort last.
 
 **Why:** these conventions came out of matching the coach's old app exactly (he asked for like-for-like charts) plus an architect-review fix for the lone-half false-zero bug.

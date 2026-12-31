@@ -1,12 +1,16 @@
 /** Canonical Catapult match split names accepted by the GPS import. */
-export type GpsSplit = "game" | "1st.half" | "2nd.half" | "extra-time";
+export type GpsSplit = "game" | "1st.half" | "2nd.half" | "1st.third" | "2nd.third" | "3rd.third" | "extra-time";
 
 /** Returns null for an unsupported or blank label. */
 export function canonicalGpsSplit(value: string | null | undefined): GpsSplit | null {
-  const split = value?.trim().toLowerCase();
+  // Catapult writes "1st third" in some exports and "1st.half" in others.
+  const split = value?.trim().toLowerCase().replace(/^(1st|2nd|3rd)[\s._-]+(half|third)$/, "$1.$2");
   if (split === "all" || split === "game") return "game";
   if (split === "1st.half") return "1st.half";
   if (split === "2nd.half") return "2nd.half";
+  if (split === "1st.third") return "1st.third";
+  if (split === "2nd.third") return "2nd.third";
+  if (split === "3rd.third") return "3rd.third";
   if (split === "extra-time") return "extra-time";
   return null;
 }

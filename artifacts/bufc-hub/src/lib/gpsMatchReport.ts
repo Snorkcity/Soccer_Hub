@@ -90,12 +90,18 @@ export interface TrendPoint {
   players: number; kmTotal: number | null; dpmAvg: number | null; hsmPerMinAvg: number | null;
   groups: TrendGroupLine[]; // per coaching line (GK/Def/Mid/For), for the hover
 }
+export interface ThirdLine {
+  id: string; label: string; unit: string; decimals: number;
+  t1: number | null; t2: number | null; t3: number | null;
+}
 export interface GpsMatchReportModel {
   version: 1;
   squad: string; round: string; opponent: string | null; dateLabel: string | null;
   year: string; teamLabel: string; generatedOn: string;
   team: TeamStatLine[];
   halves: HalfLine[];
+  /** Three-period matches (usually friendlies); absent in older saved reports. */
+  thirds?: ThirdLine[];
   players: PlayerLine[];
   standouts: InsightLine[];
   watch: InsightLine[];
@@ -106,6 +112,7 @@ export interface GpsMatchReportModel {
 interface Bundle {
   round: string; date: number | null; opponent: string | null; dateLabel: string | null;
   game?: GpsSession; h1?: GpsSession; h2?: GpsSession; et?: GpsSession;
+  t1?: GpsSession; t2?: GpsSession; t3?: GpsSession;
 }
 
 function parseDate(d: string | null | undefined): number | null {
@@ -185,6 +192,9 @@ export function buildGpsMatchReport(input: BuildInput): GpsMatchReportModel | nu
     if (split === "game") b.game = r;
     else if (split === "1st.half") b.h1 = r;
     else if (split === "2nd.half") b.h2 = r;
+    else if (split === "1st.third") b.t1 = r;
+    else if (split === "2nd.third") b.t2 = r;
+    else if (split === "3rd.third") b.t3 = r;
     else if (split === "extra-time") b.et = r;
   }
 
@@ -376,6 +386,29 @@ export function buildGpsMatchReport(input: BuildInput): GpsMatchReportModel | nu
       ]
     : [];
 
+  // ── Thirds ────────────────────────────────────────────────────────────────
+  const thirdSum = (side: "t1" | "t2" | "t3", f: (r: GpsSession) => Num): Num => {
+    const vs = matchBundles.map(({ b }) => b[side] ? f(b[side]!) : null).filter((v): v is number => v != null);
+    return vs.length ? vs.reduce((a, b) => a + b, 0) : null;
+  };
+  const thirdLine = (id: string, label: string, unit: string, decimals: number, f: (r: GpsSession) => Num): ThirdLine =>
+    ({ id, label, unit, decimals, t1: thirdSum("t1", f), t2: thirdSum("t2", f), t3: thirdSum("t3", f) });
+  // Thirds are often unequal, so show intensity beside the totals.
+  const rate = thirdLine("dpm", "Intensity", "m/min", 0, r => (r.distanceKm == null ? null : r.distanceKm * 1000));
+  for (const side of ["t1", "t2", "t3"] as const) {
+    const mins = thirdSum(side, r => r.minsPlayed ?? null);
+    rate[side] = rate[side] != null && mins ? rate[side]! / mins : null;
+  }
+  const thirds: ThirdLine[] = matchBundles.some(({ b }) => b.t1 || b.t2 || b.t3)
+    ? [
+        thirdLine("km", "Distance", "km", 1, val.km),
+        rate,
+        thirdLine("hsm", "High-speed metres", "m", 0, val.hsm),
+        thirdLine("vhs", "Very high-speed metres", "m", 0, val.vhs),
+        thirdLine("load", "Player load", "", 0, val.load),
+      ]
+    : [];
+
   // ── Insights ──────────────────────────────────────────────────────────────
   const standouts: InsightLine[] = [];
   const watch: InsightLine[] = [];
@@ -492,6 +525,6 @@ export function buildGpsMatchReport(input: BuildInput): GpsMatchReportModel | nu
   return {
     version: 1,
     squad, round, opponent, dateLabel, year, teamLabel, generatedOn,
-    team, halves, players, standouts, watch, trend,
+    team, halves, thirds, players, standouts, watch, trend,
   };
 }

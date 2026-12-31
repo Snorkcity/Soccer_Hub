@@ -70,6 +70,7 @@ import {
   isActNplbLeague,
   canonicalGpsSplit,
   trainingGameRows,
+  matchPeriodRows,
   isTrainingGameRound,
   fixtureCode,
 } from "@workspace/api-zod";
@@ -1766,7 +1767,7 @@ router.get("/entry/gps-fixtures", async (req, res): Promise<void> => {
   const out = fixtures.flatMap(f => {
     const info = seasonInfo.get(f.seasonId);
     if (!info) return [];
-    const code = fixtureCode(f.matchId);
+    const code = fixtureCode(f.matchId) ?? /^FR\d{8}(?=-)/i.exec(f.matchId)?.[0].toUpperCase();
     if (!code) return [];
     return [{
       round: code,
@@ -1840,6 +1841,13 @@ router.post("/entry/gps-sessions", async (req, res): Promise<void> => {
   } else if (isTrainingGameRound(round)) {
     res.status(400).json({ error: "Choose Training game to save a TG round" });
     return;
+  } else {
+    try {
+      cleanRows = matchPeriodRows(cleanRows);
+    } catch (error) {
+      res.status(400).json({ error: error instanceof Error ? error.message : "Invalid match periods" });
+      return;
+    }
   }
 
   const { saved, replaced } = await db.transaction(async (tx) => {

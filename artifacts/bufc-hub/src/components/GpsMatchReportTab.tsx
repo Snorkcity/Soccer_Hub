@@ -309,6 +309,38 @@ function ReportBody({ model }: { model: GpsMatchReportModel }) {
         </CardContent>
       </Card>
 
+      {/* Thirds */}
+      {!!model.thirds?.length && (
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base">Match periods — thirds</CardTitle>
+            <CardDescription className="text-xs">Summed across players. Thirds can differ in length, so compare intensity as well as totals.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b text-left text-xs text-muted-foreground">
+                    <th className="py-1.5 pr-3 font-medium">Team output</th>
+                    <th className="py-1.5 px-3 text-center font-medium">1st third</th>
+                    <th className="py-1.5 px-3 text-center font-medium">2nd third</th>
+                    <th className="py-1.5 px-3 text-center font-medium">3rd third</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {model.thirds.map(line => (
+                    <tr key={line.id} className="border-b last:border-0">
+                      <td className="py-1.5 pr-3">{line.label}</td>
+                      {[line.t1, line.t2, line.t3].map((v, i) => <td key={i} className="py-1.5 px-3 text-center">{fmt(v, line.decimals, line.unit)}</td>)}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Halves */}
       {model.halves.length > 0 && (
         <Card>

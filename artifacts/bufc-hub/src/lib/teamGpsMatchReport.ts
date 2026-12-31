@@ -143,6 +143,28 @@ export async function generateTeamGpsMatchReport(
     addFooter(s, model);
   }
 
+  // ── Thirds ─────────────────────────────────────────────────────────────────
+  if (model.thirds?.length) {
+    const s = pptx.addSlide();
+    s.background = { color: BG };
+    addHeader(s, "Match periods — thirds", "Summed across players. Thirds can differ in length, so compare intensity as well as totals.");
+    const head = (text: string, align: "left" | "center" = "center"): Cell =>
+      ({ text, options: { bold: true, color: NAVY, fill: { color: SKY }, align } });
+    const rows: Cell[][] = [[head("Team output", "left"), head("1st third"), head("2nd third"), head("3rd third")]];
+    for (const line of model.thirds) {
+      const fill = { color: rows.length % 2 === 1 ? TINT : BG };
+      rows.push([
+        { text: line.label, options: { align: "left", color: INK, fill } },
+        ...[line.t1, line.t2, line.t3].map((v): Cell => ({ text: fmt(v, line.decimals, line.unit), options: { align: "center", color: PAPER, fill } })),
+      ]);
+    }
+    s.addTable(rows as never, {
+      x: 0.55, y: 1.7, w: 12.2, colW: [3.8, 2.8, 2.8, 2.8],
+      fontSize: 12, rowH: 0.5, border: { type: "solid", color: LINE, pt: 0.5 }, valign: "middle",
+    });
+    addFooter(s, model);
+  }
+
   // ── Player table ───────────────────────────────────────────────────────────
   {
     const s = pptx.addSlide();

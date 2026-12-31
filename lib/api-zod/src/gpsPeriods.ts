@@ -1,12 +1,12 @@
-export type GpsMatchSplit = "game" | "1st.half" | "2nd.half" | "extra-time";
+export type GpsMatchSplit = "game" | "1st.half" | "2nd.half" | "1st.third" | "2nd.third" | "3rd.third" | "extra-time";
 
-/** Canonical match splits accepted from Catapult exports. */
+/** Canonical match splits accepted from Catapult exports; blank means a legacy whole-game row. */
 export function canonicalGpsMatchSplit(value: string | null | undefined): GpsMatchSplit | null {
-  const split = (value ?? "game").trim().toLowerCase();
+  const split = (value ?? "").trim().toLowerCase().replace(/^(1st|2nd|3rd)[\s._-]+(half|third)$/, "$1.$2");
   if (split === "" || split === "all" || split === "game") return "game";
-  if (split === "1st.half") return "1st.half";
-  if (split === "2nd.half") return "2nd.half";
   if (split === "extra-time" || split === "extra.time" || split === "extra time") return "extra-time";
+  if (split === "1st.half" || split === "2nd.half") return split;
+  if (split === "1st.third" || split === "2nd.third" || split === "3rd.third") return split;
   return null;
 }
 

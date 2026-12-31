@@ -4099,7 +4099,7 @@ router.get("/analytics/match-report", async (req, res): Promise<void> => {
         ? leagueRow.gpsSourceLeagueId : seasonRow.leagueId)
         && gpsSquadOfRound(r.round) === wantSquad,
     );
-    const roundKey = (r: string) => fixtureCode(r) ?? r.toUpperCase();
+    const roundKey = (r: string) => fixtureCode(r) ?? r.replace(/-(1sts|res|r|u?23s?|1[78]s)$/i, "").toUpperCase();
     const explicitGpsKey = match.playerSourceSettings?.gpsKey;
     const gpsRows = allRows.filter(r => explicitGpsKey ? gpsGroupKey(r) === explicitGpsKey
       : r.round != null && roundKey(r.round) === roundShort.toUpperCase());

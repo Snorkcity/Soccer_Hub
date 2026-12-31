@@ -24,7 +24,7 @@ export const gpsGroupKey = (r: Pick<GpsRow, "round" | "sessionDate" | "sessionTi
 function gpsValues(rows: GpsRow[]): MetricValues {
   const split = (r: GpsRow) => canonicalGpsSplit(r.tags) ?? canonicalGpsSplit(r.splitName);
   const games = rows.filter(r => split(r) === "game");
-  const periods = rows.filter(r => ["1st.half", "2nd.half", "extra-time"].includes(split(r) ?? ""));
+  const periods = rows.filter(r => ["1st.half", "2nd.half", "1st.third", "2nd.third", "3rd.third", "extra-time"].includes(split(r) ?? ""));
   if (games.length > 1 || new Set(periods.map(split)).size !== periods.length) return {};
   const read = (field: keyof GpsRow, mode: "sum" | "max" = "sum") => {
     const whole = games.length ? finite(games[0][field] as string | number | null) : null;
