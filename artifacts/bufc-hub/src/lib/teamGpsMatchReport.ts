@@ -200,7 +200,7 @@ export async function generateTeamGpsMatchReport(
   }
 
   // ── Standouts ──────────────────────────────────────────────────────────────
-  addInsightSlide(pptx, model, "What stood out", "Season bests, above-normal outputs and the athletic radar — automatically flagged, worth a mention at training.", model.standouts, GOOD);
+  addInsightSlide(pptx, model, "What stood out", "Role-specific output, season bests, above-normal outputs and the athletic radar — worth a mention at training.", model.standouts, GOOD);
 
   // ── Watch list ─────────────────────────────────────────────────────────────
   addInsightSlide(pptx, model, "Worth keeping an eye on", "Below-normal outputs and month-long slides. Context first — game state, role and selection all move these numbers.", model.watch, ORANGE);
@@ -284,6 +284,12 @@ export async function generateTeamGpsMatchReport(
     s.addText(`${m.teamLabel}  •  ${matchLine}  •  ${m.year}`, { x: 0.6, y: 7.08, w: 9, h: 0.3, fontSize: 9, color: "9FB3C0" });
   }
   function addInsightSlide(p: InstanceType<typeof PptxGenJS>, m: GpsMatchReportModel, title: string, sub: string, items: InsightLine[], accent: string) {
+    for (let at = 0; at === 0 || at < items.length; at += 6) {
+      addInsightPage(p, m, at ? `${title} (continued)` : title, sub, items.slice(at, at + 6), accent);
+    }
+  }
+
+  function addInsightPage(p: InstanceType<typeof PptxGenJS>, m: GpsMatchReportModel, title: string, sub: string, items: InsightLine[], accent: string) {
     const s = p.addSlide();
     s.background = { color: BG };
     addHeader(s, title, sub);
@@ -294,7 +300,7 @@ export async function generateTeamGpsMatchReport(
         x: 0.75, y: 3.2, w: 11.8, h: 0.6, fontSize: 16, italic: true, color: GREY, align: "center",
       });
     } else {
-      const shown = items.slice(0, 9);
+      const shown = items;
       // Group by player so several highlights for one player read as one block.
       const runs: Runs = groupInsights(shown).flatMap(g => {
         if (g.player == null) return g.lines.map(it => ({ text: it.text, options: { color: INK, breakLine: true } }));
@@ -307,13 +313,10 @@ export async function generateTeamGpsMatchReport(
         ];
       });
       s.addText(runs as never, {
-        x: 0.75, y: 1.7, w: 11.8, h: 4.5, fontSize: shown.length > 6 ? 12.5 : 14,
-        lineSpacing: shown.length > 6 ? 22 : 26,
-        bullet: false, paraSpaceAfter: 8,
+        x: 0.75, y: 1.7, w: 11.8, h: 4.9, fontSize: 13,
+        lineSpacing: 20, valign: "top",
+        bullet: false, paraSpaceAfter: 6,
       });
-      if (items.length > 9) {
-        s.addText(`+ ${items.length - 9} more in the on-screen report`, { x: 0.75, y: 6.0, w: 11.8, h: 0.3, fontSize: 11, italic: true, color: GREY });
-      }
     }
     addFooter(s, m);
   }

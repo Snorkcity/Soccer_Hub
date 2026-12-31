@@ -116,6 +116,11 @@ export function GpsMatchReportTab({ year, metaRows }: { year: string; metaRows: 
     for (const p of positions ?? []) if (p.position) m.set(p.playerName, p.position);
     return m;
   }, [positions]);
+  const roleMap = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const p of positions ?? []) if (p.role) m.set(p.playerName, p.role);
+    return m;
+  }, [positions]);
 
   const liveModel = useMemo(() => {
     if (!allRows?.length || !round) return null;
@@ -123,9 +128,10 @@ export function GpsMatchReportTab({ year, metaRows }: { year: string; metaRows: 
       rows: allRows, squad, round, year,
       teamLabel: `Belconnen United FC — ${squad}`,
       positions: posMap,
+      roles: roleMap,
       generatedOn: new Date().toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric" }),
     });
-  }, [allRows, squad, round, year, posMap]);
+  }, [allRows, squad, round, year, posMap, roleMap]);
 
   // Saved reports
   const queryClient = useQueryClient();
@@ -401,7 +407,7 @@ function ReportBody({ model }: { model: GpsMatchReportModel }) {
       <div className="grid gap-6 lg:grid-cols-2">
         <InsightCard
           title="What stood out"
-          desc="Season bests, above-normal outputs and the athletic radar — automatically flagged."
+          desc="Role-specific output, season bests, above-normal outputs and the athletic radar — automatically flagged."
           items={model.standouts}
           empty="No automatic flags this week — a steady, normal-range performance across the group."
           tone="good"

@@ -17,6 +17,7 @@
  *    only" note instead of volume commentary.
  */
 import type { GpsSession } from "@workspace/api-client-react";
+import { MIN_VHS_METRES, roleFocus, roleStandout, type RoleSample } from "./gpsRoleFocus";
 import { canonicalGpsMatchSplit, gpsPeriodMinutes, gpsPeriodTotal } from "@workspace/api-zod";
 
 // ── Tunables ─────────────────────────────────────────────────────────────────
@@ -172,11 +173,12 @@ export interface BuildInput {
   year: string;
   teamLabel: string;               // e.g. "Belconnen United FC — 1sts"
   positions: Map<string, string>;  // canonical name → position text
+  roles?: Map<string, string>;     // canonical name → specific role (CB, FB, Winger…)
   generatedOn: string;
 }
 
 export function buildGpsMatchReport(input: BuildInput): GpsMatchReportModel | null {
-  const { rows, squad, round, year, teamLabel, positions, generatedOn } = input;
+  const { rows, squad, round, year, teamLabel, positions, roles, generatedOn } = input;
 
   // Player-round bundles for this squad's game rows only.
   const gameRows = rows.filter(r => r.tags === "game" && r.round && squadOf(r.round) === squad && r.playerName);
@@ -415,11 +417,41 @@ export function buildGpsMatchReport(input: BuildInput): GpsMatchReportModel | nu
   const push = (arr: InsightLine[], kind: InsightKind, player: string | null, text: string) =>
     arr.push({ kind, player, text });
 
+  // Every solid performance by role this season, for the position-specific lines.
+  const focusOf = (name: string) => roleFocus(positions.get(name), roles?.get(name));
+  const roleSamples: RoleSample[] = [...byKey.entries()].flatMap(([key, b]) => {
+    const player = key.slice(0, key.lastIndexOf("|"));
+    const focus = focusOf(player);
+    const current = b.round === round;
+    const m = mins(b);
+    if (!focus || !m || m < (current ? MIN_FLAG_MINS : BASELINE_MIN_MINS)) return [];
+    const v = total(b, focus.metric === "dpm" ? val.km : focus.metric === "hsm" ? val.hsm : val.vhs, true);
+    return v == null ? [] : [{ player, group: focus.group, current, rate: (focus.metric === "dpm" ? v * 1000 : v) / m }];
+  });
+
   for (const p of players) {
     const base = baselineOf.get(p.name)!;
     const m = p.mins ?? 0;
-    const group = posGroupOf(p.position);
-    const posBit = group && group !== "GK" ? ` — exactly what you want from a ${group.toLowerCase()}` : "";
+    const role = roles?.get(p.name);
+    const group = posGroupOf(role === "9" ? "Forward" : role === "FB" || role === "CB" || role === "Winger" ? role : p.position);
+    const posNames = { Fullback: "full-back", CB: role === "CB" ? "centre-back" : "defender", Midfielder: "midfielder", Forward: "forward" };
+    const posBit = group && group !== "GK" ? ` — exactly what you want from a ${posNames[group]}` : "";
+
+    // The number that matters for their role
+    const focus = focusOf(p.name);
+    const mine = roleSamples.find(s => s.current && s.player === p.name);
+    const hit = focus && mine ? roleStandout(focus, mine, roleSamples) : null;
+    if (focus && mine && hit && !(focus.metric === "vhs" && (p.vhs ?? 0) < MIN_VHS_METRES)) {
+      const unit = focus.metric === "dpm" ? "m/min" : "m per minute";
+      const d = focus.metric === "dpm" ? 0 : 1;
+      const headline = focus.metric === "dpm" ? `${fmt(mine.rate, 0)} m/min`
+        : `${fmt(focus.metric === "hsm" ? p.hsm : p.vhs, 0)} m (${fmt(mine.rate, 1)} m per minute)`;
+      const notes = [
+        hit.topOf ? `the highest rate of the ${hit.topOf} ${focus.plural} in this match` : null,
+        hit.abovePct != null ? `${fmt(hit.abovePct, 0)}% above the ${focus.plural}' season average of ${fmt(hit.average, d)} ${unit}` : null,
+      ].filter(Boolean).join(", and ");
+      push(standouts, "position", p.name, `${focus.group} focus — ${focus.label}: ${headline}, ${notes}.`);
+    }
 
     // Season bests
     if (p.topSpeed != null && base.bestTop != null && p.topSpeed > base.bestTop)
