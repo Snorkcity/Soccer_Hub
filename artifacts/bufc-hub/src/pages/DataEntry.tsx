@@ -2937,10 +2937,11 @@ function GpsUploadForm({ teamId, leagueId, campaignYear, onTrainingDetected }: {
                       <td className="px-2 py-1.5 whitespace-nowrap">{r.splitName}</td>
                       <td className="px-2 py-1">
                         <Input
-                          value={(isTrainingGame || source < 0) && r.minsPlayed != null ? Number(r.minsPlayed.toFixed(2)) : r.minsPlayed ?? ""} type="number" step="1" min="0"
+                          // Whole minutes on screen; the file's exact time is still saved unless edited.
+                          value={r.minsPlayed != null ? Math.round(r.minsPlayed) : ""} type="number" step="1" min="0"
                           disabled={isTrainingGame || source < 0}
                           onChange={e => setMins(source, e.target.value)}
-                          className="h-7 w-16 text-right text-xs ml-auto"
+                          className="h-7 w-20 min-w-20 text-right text-xs ml-auto"
                         />
                       </td>
                       <td className="px-2 py-1.5 text-right tabular-nums">{fmtN(r.distanceKm, 2)}</td>
