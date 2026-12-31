@@ -1,5 +1,6 @@
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ArrowDownWideNarrow, ArrowUpNarrowWide, CalendarArrowUp } from "lucide-react";
+import { trainingSessionType } from "@workspace/api-zod";
 import { C, canRate, fmtDate, fmtMin, fmtNum, metricDef, type PlayerHistorySort, type PlayerMetricHistoryItem } from "./shared";
 import { tooltipStyle } from "./ui";
 import { useMetricDisplay } from "./useMetricDisplay";
@@ -74,7 +75,7 @@ export function PlayerMetricHistoryChart({ metric, items, pm, playerName, period
               <BarChart data={data} margin={{ top: 22, right: 8, left: 0, bottom: 4 }}
                 onClick={(e: { activePayload?: { payload: PlayerMetricHistoryItem }[] } | null) => { const k = e?.activePayload?.[0]?.payload.key; if (k) onPick(k); }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(206 59% 25%)" vertical={false} />
-                <XAxis dataKey="key" interval={0} height={70} tickLine={false} stroke="hsl(215 20% 65%)"
+                <XAxis dataKey="key" interval={0} height={90} tickLine={false} stroke="hsl(215 20% 65%)"
                   tick={(p: { x: number; y: number; payload: { value: string } }) => {
                     const it = byKey.get(p.payload.value);
                     const cur = it?.key === currentKey;
@@ -85,7 +86,7 @@ export function PlayerMetricHistoryChart({ metric, items, pm, playerName, period
                         onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); onPick(p.payload.value); } }}>
                         <text transform="rotate(-35)" textAnchor="end" fontSize={11} fontWeight={cur ? 700 : 400}
                           fill={cur ? C.secondary : it?.partial ? "hsl(215 20% 65%)" : "hsl(210 40% 92%)"}>
-                          {it ? fmtDate(it.date) : ""}{it?.partial ? " *" : ""}{it?.value == null ? " (—)" : ""}
+                          {it ? [fmtDate(it.date), trainingSessionType(it.sessionType)?.short].filter(Boolean).join(" · ") : ""}{it?.partial ? " *" : ""}{it?.value == null ? " (—)" : ""}
                         </text>
                       </g>
                     );
@@ -96,7 +97,7 @@ export function PlayerMetricHistoryChart({ metric, items, pm, playerName, period
                     const p = item.payload;
                     return [display.format(v), `${fmtMin(p?.duration)} · ${p?.parts ?? 0}/5 parts${p?.partial ? " · partial" : ""}`];
                   }}
-                  labelFormatter={(k: string) => { const it = byKey.get(k); return it ? `${fmtDate(it.date)} · ${it.title || "Training"}` : k; }} />
+                  labelFormatter={(k: string) => { const it = byKey.get(k); return it ? `${[fmtDate(it.date), trainingSessionType(it.sessionType)?.short].filter(Boolean).join(" · ")} · ${it.title || "Training"}` : k; }} />
                 <Bar dataKey="bar" radius={[3, 3, 0, 0]} maxBarSize={34} className="cursor-pointer" isAnimationActive={false}>
                   {data.map(d => <Cell key={d.key} fill={d.partial ? C.mutedDark : d.key === currentKey ? C.secondary : C.primary} />)}
                   <LabelList dataKey="bar" position="top" fontSize={10} fill="hsl(210 40% 92%)" formatter={(v: number | null) => short(v)} />

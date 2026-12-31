@@ -132,3 +132,10 @@ The coach confirmed that the 2027 first-grade and U23 football squads stay separ
 **Why:** the coach explicitly said the squads would be together in the NPLM hub for GPS.
 
 **How to apply:** distinguish football competition membership from GPS hub membership. A roster is not evidence of match appearances or measured sessions; keep same-name entries separate until their identity is confirmed.
+
+### Training session types
+Each training session carries a coach-confirmed type (high load, normal, MD+2, MD−2, MD−1 at 60 min). Dates only suggest the match-relative ones; cross-session averages and ranks compare the same type only.
+
+**Why:** low-output days near a match were reading as poor sessions. The coach approved this without per-type target numbers, which should come from accumulated sessions later.
+
+**How to apply:** any new cross-session training comparison must filter by type; never infer a type from file names ("MD2" is ambiguous).

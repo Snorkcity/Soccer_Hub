@@ -6,7 +6,7 @@ import {
 } from "recharts";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
-  fmtDate, partIdFromLabel, fmtMetric, groupMean, groupWholeMean, isGk, metricDef, metricUnit, partRows, playerWhole, sessionKey, sessionPlayers, usePM, selectedPartLabel, trainingChartContext,
+  fmtDate, sessionDateLabel, partIdFromLabel, fmtMetric, groupMean, groupWholeMean, isGk, metricDef, metricUnit, partRows, playerWhole, sessionKey, sessionPlayers, usePM, selectedPartLabel, trainingChartContext,
   type TrainingFilters, type PartId, C } from "./shared";
 import { EmptyChart, InsightList, Note, Panel, Stat, axisProps, tooltipStyle } from "./ui";
 
@@ -45,7 +45,7 @@ export function PlayerTrainingTab({ sessions, session, f, set, drill, hidePlayer
     const me = partRows(s).find(r => trainingPlayerKey(r) === playerKey);
     const peerMean = me ? groupWholeMean(s, f.metric, pm, r => trainingPlayerKey(r) !== playerKey && isGk(r) === isGk(me) && (r.squad ?? null) === (me.squad ?? null)) : null;
     return {
-      id: sessionKey(s), date: fmtDate(s.date),
+      id: sessionKey(s), date: sessionDateLabel(s),
       complete: w && !w.partial ? w.value : null,
       partialV: w && w.partial ? w.value ?? null : null,
       parts: w?.parts ?? 0, peer: peerMean?.mean ?? null, peerN: peerMean?.n ?? 0,
@@ -70,7 +70,7 @@ export function PlayerTrainingTab({ sessions, session, f, set, drill, hidePlayer
     const me = rows.find(r => r.part === f.part && trainingPlayerKey(r) === playerKey);
     if (!me) return [];
     const sq = groupMean(peers(rows, me, "squad"), f.metric, pm);
-    return [{ id: sessionKey(s), date: fmtDate(s.date), me: trainingValue(me, f.metric, pm), peer: sq.mean, peerN: sq.n, partial: false }];
+    return [{ id: sessionKey(s), date: sessionDateLabel(s), me: trainingValue(me, f.metric, pm), peer: sq.mean, peerN: sq.n, partial: false }];
   });
 
   const insights = useMemo(() => playerKey ? trainingInsights(session, playerKey, sessions) : [], [session, playerKey, sessions]);

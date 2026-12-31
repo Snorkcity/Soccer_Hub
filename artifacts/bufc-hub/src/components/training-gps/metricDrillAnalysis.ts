@@ -1,5 +1,5 @@
 import type { TrainingGpsSession } from "@workspace/api-client-react";
-import { trainingPlayerKey, trainingPositionGroup } from "@workspace/api-zod";
+import { sameTypeSessions, trainingPlayerKey, trainingPositionGroup } from "@workspace/api-zod";
 import {
   canRate, matchesFilters, partRows, playerMetricHistory, selectedPlayerValues, sessionKey, sortPlayerMetricHistory,
   type TrainingFilters,
@@ -10,7 +10,9 @@ export function metricDrillAnalysis(sessions: TrainingGpsSession[], f: TrainingF
   const key = f.playerKey ?? "";
   const pm = f.perMinute && canRate(f.metric);
   const history = sortPlayerMetricHistory(playerMetricHistory(sessions, key, f.part, f.metric, pm));
-  const valid = history.filter(x => x.value != null && !x.partial);
+  // The date list keeps every session; means and ranks use the selected type only.
+  const comparable = sameTypeSessions(sessions, current);
+  const valid = history.filter(x => x.value != null && !x.partial && (!current?.sessionType || x.sessionType === current.sessionType));
   const ownMean = valid.length ? valid.reduce((sum, x) => sum + x.value!, 0) / valid.length : null;
   const highest = valid.length ? Math.max(...valid.map(x => x.value!)) : null;
   const currentItem = history.find(x => x.key === (current && sessionKey(current))) ?? null;
@@ -30,7 +32,7 @@ export function metricDrillAnalysis(sessions: TrainingGpsSession[], f: TrainingF
   const personalRank = currentItem?.value != null && !currentItem.partial
     ? { rank: 1 + valid.filter(x => x.value! > currentItem.value!).length, n: valid.length } : null;
   const seasonPlayers = new Map<string, { name: string; sum: number; n: number }>();
-  for (const s of sessions) for (const v of values(s)) {
+  for (const s of comparable) for (const v of values(s)) {
     const entry = seasonPlayers.get(v.key) ?? { name: v.name, sum: 0, n: 0 };
     entry.sum += v.value!; entry.n++;
     seasonPlayers.set(v.key, entry);

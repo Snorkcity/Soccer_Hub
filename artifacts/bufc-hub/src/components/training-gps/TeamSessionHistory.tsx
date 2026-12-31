@@ -1,8 +1,9 @@
 import { useState } from "react";
+import { trainingSessionType } from "@workspace/api-zod";
 import type { TrainingGpsSession } from "@workspace/api-client-react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { C, STANDING_PARTS, TRAINING_REVIEW_METRICS, canRate, fmtDate, groupMean, groupWholeMean, matchesFilters, metricDef, partRows, selectedPartLabel, sessionKey, type SelectedPart, type TrainingFilters } from "./shared";
+import { C, STANDING_PARTS, TRAINING_REVIEW_METRICS, canRate, fmtDate, sessionDateLabel, groupMean, groupWholeMean, matchesFilters, metricDef, partRows, selectedPartLabel, sessionKey, type SelectedPart, type TrainingFilters } from "./shared";
 import { useMetricDisplay } from "./useMetricDisplay";
 import { EmptyChart, Panel, Stat, axisProps, tooltipStyle } from "./ui";
 
@@ -25,11 +26,12 @@ export function TeamSessionHistory({ sessions, session, filters, onPick }: Props
     const result = part === "full"
       ? groupWholeMean(s, metric, pm, filter)
       : groupMean(partRows(s).filter(r => r.part === part && filter(r)), metric, pm);
-    return { id: sessionKey(s), date: fmtDate(s.date), title: s.title || "Training", mean: display.value(result.mean), n: result.n };
+    return { id: sessionKey(s), date: sessionDateLabel(s), type: s.sessionType, title: s.title || "Training", mean: display.value(result.mean), n: result.n };
   });
   const valid = history.filter((r): r is typeof r & { mean: number } => r.mean != null);
   const selected = history.find(r => r.id === sessionKey(session));
-  const others = valid.filter(r => r.id !== sessionKey(session));
+  const others = valid.filter(r => r.id !== sessionKey(session) && (!session.sessionType || r.type === session.sessionType));
+  const typeShort = trainingSessionType(session.sessionType)?.short;
   const baseline = others.length ? others.reduce((sum, r) => sum + r.mean, 0) / others.length : null;
   const difference = selected?.mean != null && baseline != null && baseline !== 0 ? (selected.mean - baseline) / baseline * 100 : null;
   const low = valid.length ? Math.min(...valid.map(r => r.mean)) : null;
@@ -70,7 +72,7 @@ export function TeamSessionHistory({ sessions, session, filters, onPick }: Props
       <div className="mb-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-4" data-testid="history-summary">
         <Stat label={`Selected · ${fmtDate(session.date)}`} value={fmt(selected?.mean)}
           sub={selected?.mean != null ? `${selected.n} contributing ${selected.n === 1 ? "player" : "players"}` : "No qualifying values in this filter"} />
-        <Stat label="Other sessions' average" value={fmt(baseline)}
+        <Stat label={typeShort ? `Other ${typeShort} sessions' average` : "Other sessions' average"} value={fmt(baseline)}
           sub={`${others.length} sessions · each session weighted equally`} />
         <Stat label="Lowest recorded mean" value={fmt(low)} sub={valid.length ? tiedDate(lowest) : "No qualifying sessions"} />
         <Stat label="Highest recorded mean" value={fmt(high)} sub={valid.length ? tiedDate(highest) : "No qualifying sessions"} />
@@ -97,7 +99,7 @@ export function TeamSessionHistory({ sessions, session, filters, onPick }: Props
         </div>
       )}
       <div className="mt-3 space-y-2 text-xs text-muted-foreground" data-testid="history-explanation">
-        {difference != null && <p><span className="font-semibold text-foreground">{fmtDate(session.date)}:</span> mean {metricDef(metric).label.toLowerCase()} was {Math.abs(difference).toFixed(1)}% {difference < 0 ? "below" : difference > 0 ? "above" : "different from"} the average of the other {others.length} tracked {others.length === 1 ? "session" : "sessions"}.</p>}
+        {difference != null && <p><span className="font-semibold text-foreground">{fmtDate(session.date)}:</span> mean {metricDef(metric).label.toLowerCase()} was {Math.abs(difference).toFixed(1)}% {difference < 0 ? "below" : difference > 0 ? "above" : "different from"} the average of the other {others.length} {typeShort ?? "tracked"} {others.length === 1 ? "session" : "sessions"}.</p>}
         <p>Each point is the average of the contributing players' own {metric === "speed" ? "top speeds" : pm || metric === "distancePerMinute" ? "per-minute rates" : "recorded values"}, not the squad total.
           {part === "full" ? " Full session includes only players with all five marked parts and a valid metric; the uncut recording is excluded." : ` Only ${label.toLowerCase()} is compared.`}
           {" "}Squad and position filters above apply; the players contributing can change between dates.</p>

@@ -1,12 +1,13 @@
 import { Router, type Request, type Response } from "express";
 import { isDeepStrictEqual } from "node:util";
-import { and, desc, eq, or, sql } from "drizzle-orm";
-import { db, gpsTrainingTable, leaguesTable, seasonsTable, seasonRosterTable } from "@workspace/db";
+import { and, desc, eq, ne, or, sql } from "drizzle-orm";
+import { db, gpsTrainingTable, leaguesTable, seasonsTable, seasonRosterTable, matchesTable, leagueMatchesTable } from "@workspace/db";
 import {
   ListGpsTrainingQueryParams, ListGpsTrainingResponse,
   PreviewGpsTrainingBody, PreviewGpsTrainingResponse,
   SaveGpsTrainingBody, SaveGpsTrainingResponse,
   UpdateGpsTrainingPlanBody, UpdateGpsTrainingPlanParams, UpdateGpsTrainingPlanResponse,
+  suggestTrainingType, trainingTypeMinutes,
   type TrainingGpsImportInput,
 } from "@workspace/api-zod";
 import { getSessionUser, canSeeLeague, hasModule } from "../middlewares/entryAuth";
@@ -45,6 +46,20 @@ async function prepare(input: TrainingGpsImportInput, club: string, focusClub: s
   return parseTrainingCsv(input.csv, input, roster, input.playerMappings);
 }
 
+/** Match dates for this competition's focus club: played results and the fixture list. */
+async function matchDates(leagueId: number, club: string) {
+  const played = await db.select({ date: matchesTable.matchDate, opponent: matchesTable.opponent })
+    .from(matchesTable).innerJoin(seasonsTable, eq(seasonsTable.id, matchesTable.seasonId))
+    .where(and(eq(seasonsTable.leagueId, leagueId), ne(matchesTable.matchType, "training_game")));
+  const fixtures = await db.select({
+    date: leagueMatchesTable.matchDate, home: leagueMatchesTable.homeTeam, away: leagueMatchesTable.awayTeam,
+  }).from(leagueMatchesTable).innerJoin(seasonsTable, eq(seasonsTable.id, leagueMatchesTable.seasonId))
+    .where(and(eq(seasonsTable.leagueId, leagueId), ne(leagueMatchesTable.matchType, "training_game"),
+      or(eq(leagueMatchesTable.homeTeam, club), eq(leagueMatchesTable.awayTeam, club))));
+  return [...played, ...fixtures.map(f => ({ date: f.date, opponent: f.home === club ? f.away : f.home }))]
+    .filter((m): m is { date: string; opponent: string } => !!m.date);
+}
+
 function sessionPredicate(leagueId: number, club: string, year: string, date: string, title: string) {
   return and(eq(gpsTrainingTable.leagueId, leagueId), eq(gpsTrainingTable.club, club),
     eq(gpsTrainingTable.year, year), eq(gpsTrainingTable.date, date), eq(gpsTrainingTable.title, title));
@@ -78,8 +93,11 @@ router.post("/entry/gps-training/preview", async (req, res): Promise<void> => {
   catch (err) { res.status(400).json({ error: err instanceof Error ? err.message : "Invalid training CSV." }); return; }
   const [existing] = await db.select().from(gpsTrainingTable).where(
     sessionPredicate(input.leagueId, access.club, input.year, prepared.session.date, prepared.session.title));
+  const suggestion = suggestTrainingType(prepared.session.date, await matchDates(input.leagueId, access.club));
   res.json(PreviewGpsTrainingResponse.parse({
-    ...prepared, existingId: existing?.id ?? null, existingVersion: existing?.version ?? null,
+    ...prepared,
+    suggestedType: existing?.sessionType ?? suggestion?.type ?? null,
+    suggestionReason: existing?.sessionType ? "already saved on this session" : suggestion?.reason ?? null, existingId: existing?.id ?? null, existingVersion: existing?.version ?? null,
     identical: !!existing && sameMeasurements(existing, prepared),
   }));
 });
@@ -104,7 +122,12 @@ router.post("/entry/gps-training", async (req, res): Promise<void> => {
     if (existing && (!input.replace || input.expectedVersion !== existing.version)) return { conflict: true as const };
     const { rows, warnings, sourceHash, sourceFilename } = prepared.session;
     if (existing) {
+      const retag = input.sessionType !== undefined && input.sessionType !== existing.sessionType;
       const [session] = await tx.update(gpsTrainingTable).set({
+        ...(retag ? { sessionType: input.sessionType } : {}),
+        // A planned length the coach typed in stays; only the old default moves.
+        ...(retag && existing.plannedMinutes === trainingTypeMinutes(existing.sessionType)
+          ? { plannedMinutes: trainingTypeMinutes(input.sessionType) } : {}),
         rows, warnings, sourceHash, sourceFilename, version: existing.version + 1, updatedAt: new Date(),
       }).where(and(eq(gpsTrainingTable.id, existing.id), eq(gpsTrainingTable.version, existing.version))).returning();
       return session ? { session } : { conflict: true as const };
@@ -113,6 +136,7 @@ router.post("/entry/gps-training", async (req, res): Promise<void> => {
       leagueId: input.leagueId, club: access.club, year: input.year,
       date: prepared.session.date, title: prepared.session.title,
       rows, warnings, sourceHash, sourceFilename,
+      sessionType: input.sessionType ?? null, plannedMinutes: trainingTypeMinutes(input.sessionType),
     }).returning();
     return { session };
   });
@@ -137,7 +161,7 @@ router.patch("/entry/gps-training/:id/plan", async (req, res): Promise<void> => 
   if (!existing) { res.status(404).json({ error: "Training session not found." }); return; }
   const [session] = await db.update(gpsTrainingTable).set({
     plannedMinutes: input.plannedMinutes, scheduledStartTime: input.scheduledStartTime,
-    allowances: input.allowances, version: existing.version + 1, updatedAt: new Date(),
+    allowances: input.allowances, sessionType: input.sessionType, version: existing.version + 1, updatedAt: new Date(),
   }).where(and(predicate, eq(gpsTrainingTable.version, input.expectedVersion))).returning();
   if (!session) { res.status(409).json({ error: "This session changed. Reload before saving its plan." }); return; }
   res.json(UpdateGpsTrainingPlanResponse.parse(session));

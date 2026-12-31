@@ -11,6 +11,7 @@ export const gpsTrainingTable = pgTable("gps_training_sessions", {
   year: text("year").notNull(),
   date: text("session_date").notNull(),
   title: text("title").notNull(),
+  sessionType: text("session_type"),
   sourceFilename: text("source_filename").notNull(),
   sourceHash: text("source_hash").notNull(),
   version: integer("version").notNull().default(1),

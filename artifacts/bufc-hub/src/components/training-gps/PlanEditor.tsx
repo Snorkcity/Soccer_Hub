@@ -40,7 +40,7 @@ export function PlanEditor({ session }: { session: TrainingGpsSession }) {
     if (session.id == null) return setError("This session has not been saved yet.");
     update.mutate({ id: session.id, data: {
       leagueId: session.leagueId, year: session.year, expectedVersion: session.version,
-      plannedMinutes: pm, scheduledStartTime: start || null, allowances,
+      sessionType: session.sessionType, plannedMinutes: pm, scheduledStartTime: start || null, allowances,
     } }, {
       onSuccess: () => { setSaved(true); void qc.invalidateQueries({ queryKey: getListGpsTrainingQueryKey({ leagueId: session.leagueId, year: session.year }) }); },
       onError: (e: unknown) => {

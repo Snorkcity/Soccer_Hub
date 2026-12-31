@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { TrainingGpsSession } from './trainingGpsSession';
+import type { TrainingGpsSessionType } from './trainingGpsSessionType';
 
 export interface TrainingGpsPreview {
   session: TrainingGpsSession;
@@ -16,4 +17,7 @@ export interface TrainingGpsPreview {
   /** @nullable */
   existingVersion: number | null;
   identical: boolean;
+  suggestedType: TrainingGpsSessionType | null;
+  /** @nullable */
+  suggestionReason: string | null;
 }

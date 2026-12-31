@@ -7,6 +7,7 @@
  */
 import type { TrainingGpsAllowance } from './trainingGpsAllowance';
 import type { TrainingGpsRow } from './trainingGpsRow';
+import type { TrainingGpsSessionType } from './trainingGpsSessionType';
 
 export interface TrainingGpsSession {
   /** @nullable */
@@ -15,6 +16,7 @@ export interface TrainingGpsSession {
   year: string;
   date: string;
   title: string;
+  sessionType: TrainingGpsSessionType | null;
   sourceFilename: string;
   sourceHash: string;
   version: number;

@@ -204,7 +204,7 @@ export function parseTrainingCsv(
     id: null, leagueId: scope.leagueId, year: scope.year, date: sessionDate, title,
     sourceFilename: (scope.sourceFilename ?? "Catapult training.csv").replace(/[\x00-\x1f]/g, "").slice(0, 200),
     sourceHash: createHash("sha256").update(csv.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n").trim()).digest("hex"),
-    version: 1, plannedMinutes: 90, scheduledStartTime: null, allowances: [], rows,
+    sessionType: null, version: 1, plannedMinutes: 90, scheduledStartTime: null, allowances: [], rows,
     warnings: [...warnings],
   };
   return { session, unmatchedNames: [...unknown], ambiguousNames: [...ambiguous] };

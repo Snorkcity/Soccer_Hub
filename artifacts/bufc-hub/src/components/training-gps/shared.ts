@@ -1,6 +1,6 @@
 import type { TrainingGpsRow, TrainingGpsSession } from "@workspace/api-client-react";
 import {
-  TRAINING_METRICS, TRAINING_PARTS, trainingPlayerKey, trainingPositionGroup, trainingTotal, trainingValue, trainingMean, trainingTimetable,
+  TRAINING_METRICS, TRAINING_PARTS, trainingSessionType, trainingPlayerKey, trainingPositionGroup, trainingTotal, trainingValue, trainingMean, trainingTimetable,
 } from "@workspace/api-zod";
 
 export type PartId = (typeof TRAINING_PARTS)[number]["id"];
@@ -44,6 +44,9 @@ export function sortTeamMetricItems<T extends { name: string; value: number | nu
   });
 }
 
+/** Axis label: date plus the session type, so low-load days read as such. */
+export const sessionDateLabel = (s: TrainingGpsSession) =>
+  [fmtDate(s.date), trainingSessionType(s.sessionType)?.short].filter(Boolean).join(" · ");
 export const sessionKey = (s: TrainingGpsSession) => String(s.id ?? `${s.date}-${s.version}`);
 export const metricDef = (id: string) => {
   const metric = TRAINING_METRICS.find(m => m.id === id) ?? TRAINING_METRICS[0];
@@ -226,7 +229,7 @@ export function selectedPlayerValues(s: TrainingGpsSession, part: SelectedPart, 
 
 export type PlayerHistorySort = "date" | "highest" | "lowest";
 export interface PlayerMetricHistoryItem {
-  key: string; date: string; version: number; title: string;
+  key: string; date: string; version: number; title: string; sessionType?: string | null;
   value: number | null; duration: number | null; partial: boolean; parts: number;
 }
 
@@ -240,7 +243,7 @@ export function playerMetricHistory(
     if (!marked.length) return [];
     const value = selectedPlayerValues({ ...s, rows }, part, metric, perMinute && canRate(metric))[0];
     return [{
-      key: sessionKey(s), date: s.date, version: s.version, title: s.title,
+      key: sessionKey(s), date: s.date, version: s.version, title: s.title, sessionType: s.sessionType,
       value: value?.value ?? null, duration: value?.duration ?? null, partial: value?.partial ?? false,
       parts: new Set(marked.map(r => r.part)).size,
     }];

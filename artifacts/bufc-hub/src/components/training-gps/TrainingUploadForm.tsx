@@ -5,7 +5,7 @@ import {
   usePreviewGpsTraining, useSaveGpsTraining, useGetSeasonRoster, getGetSeasonRosterQueryKey, getListGpsTrainingQueryKey,
   type TrainingGpsPreview, type TrainingGpsImportInput, type TrainingGpsSession,
 } from "@workspace/api-client-react";
-import { trainingPartLabel, trainingTimetable } from "@workspace/api-zod";
+import { trainingPartLabel, trainingTimetable, trainingSessionType, type TrainingSessionTypeId } from "@workspace/api-zod";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/core";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { CheckCircle2, FileUp, Loader2, AlertTriangle } from "lucide-react";
 import { fmtDate } from "./shared";
 import { isTrainingGpsText } from "./detect";
+import { SessionTypeSelect } from "./SessionTypeSelect";
 
 const errMsg = (e: unknown) => (e as { message?: string })?.message ?? "Request failed.";
 
@@ -27,6 +28,7 @@ export function TrainingUploadForm({ leagueId, year }: { leagueId: number; year:
   const [fileErr, setFileErr] = useState<string | null>(null);
   const [mappings, setMappings] = useState<Record<string, number>>({});
   const [allowUnmatched, setAllowUnmatched] = useState(false);
+  const [chosenType, setChosenType] = useState<TrainingSessionTypeId | null>(null);
   const [result, setResult] = useState<{ key: string; data: TrainingGpsPreview } | null>(null);
   const [confirmReplace, setConfirmReplace] = useState(false);
   const [saved, setSaved] = useState<TrainingGpsSession | null>(null);
@@ -47,7 +49,7 @@ export function TrainingUploadForm({ leagueId, year }: { leagueId: number; year:
 
   const onFile = async (f: File | undefined) => {
     const token = ++readToken.current;
-    setFile(null); setFileErr(null); setMappings({}); setAllowUnmatched(false); setResult(null); invalidate();
+    setFile(null); setFileErr(null); setChosenType(null); setMappings({}); setAllowUnmatched(false); setResult(null); invalidate();
     if (!f) return;
     if (!/\.csv$/i.test(f.name)) { setFileErr("Choose a .csv file exported from Catapult."); return; }
     let csv: string;
@@ -77,12 +79,13 @@ export function TrainingUploadForm({ leagueId, year }: { leagueId: number; year:
 
   const unresolved = pv ? [...pv.unmatchedNames, ...pv.ambiguousNames].filter(n => mappings[n] == null) : [];
   const needsReplace = !!pv && pv.existingId != null && !pv.identical;
-  const canSave = !!pv && !pv.identical && (unresolved.length === 0 || allowUnmatched) && (!needsReplace || confirmReplace) && !save.isPending;
+  const sessionType = chosenType ?? pv?.suggestedType ?? null;
+  const canSave = !!pv && !!sessionType && !pv.identical && (unresolved.length === 0 || allowUnmatched) && (!needsReplace || confirmReplace) && !save.isPending;
 
   const runSave = () => {
     if (!pv || !canSave) return;
     const key = inputKey;
-    save.mutate({ data: body(needsReplace ? { replace: true, expectedVersion: pv.existingVersion ?? undefined } : {}) }, {
+    save.mutate({ data: body({ sessionType, ...(needsReplace ? { replace: true, expectedVersion: pv.existingVersion ?? undefined } : {}) }) }, {
       onSuccess: s => {
         // Always refresh the scope that was written, even if the user moved on.
         void qc.invalidateQueries({ queryKey: getListGpsTrainingQueryKey({ leagueId: s.leagueId, year: s.year }) });
@@ -126,6 +129,15 @@ export function TrainingUploadForm({ leagueId, year }: { leagueId: number; year:
             <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
               <span><b>{fmtDate(pv.session.date)}</b> · {pv.session.title}</span>
               <span>{players} players · {tt.length} parts</span>
+            </div>
+            <div className="max-w-sm space-y-1">
+              <p className="text-sm font-semibold">Session type</p>
+              <SessionTypeSelect value={sessionType} onChange={setChosenType} disabled={pv.identical} testId="select-upload-session-type" />
+              <p className="text-xs text-muted-foreground">
+                {!sessionType ? "No match falls 1–2 days either side, so choose the type before saving."
+                  : chosenType == null && pv.suggestionReason ? `Suggested: ${pv.suggestionReason}. Change it if that is wrong.`
+                  : trainingSessionType(sessionType)?.note}
+              </p>
             </div>
             <ul className="grid gap-1 text-xs sm:grid-cols-2">
               {tt.map(t => <li key={t.part} className="font-mono">{trainingPartLabel(t.part)}: {t.durationSeconds != null ? `${(t.durationSeconds / 60).toFixed(1)} min` : "no duration"} · {t.playerCount} players</li>)}

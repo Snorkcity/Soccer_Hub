@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { TrainingGpsPlayerMapping } from './trainingGpsPlayerMapping';
+import type { TrainingGpsSessionType } from './trainingGpsSessionType';
 
 export interface TrainingGpsImportInput {
   /** @minimum 1 */
@@ -24,4 +25,5 @@ export interface TrainingGpsImportInput {
   replace?: boolean;
   /** @minimum 1 */
   expectedVersion?: number;
+  sessionType?: TrainingGpsSessionType | null;
 }

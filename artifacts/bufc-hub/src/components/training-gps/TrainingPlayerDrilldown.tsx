@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import type { TrainingGpsSession } from "@workspace/api-client-react";
-import { TRAINING_PARTS } from "@workspace/api-zod";
+import { TRAINING_PARTS, trainingSessionType } from "@workspace/api-zod";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -34,7 +34,8 @@ export function TrainingPlayerDrilldown({ sessions, initialFilters, onClose, onR
   const name = player?.name ?? "Player";
   const currentKey = a.currentItem?.key ?? null;
   const period = selectedPartLabel(f.part);
-  const sampleLabel = f.part === "full" ? "full-session" : period.toLowerCase();
+  const typeLabel = trainingSessionType(a.current?.sessionType)?.short;
+  const sampleLabel = [typeLabel, f.part === "full" ? "full-session" : period.toLowerCase()].filter(Boolean).join(" ");
   const cur = a.currentItem;
   const diff = cur?.value != null && !cur.partial && a.ownMean != null ? cur.value - a.ownMean : null;
   const slug = returnTo.toLowerCase().replace(/[^a-z0-9]+/g, "-");
@@ -59,7 +60,7 @@ export function TrainingPlayerDrilldown({ sessions, initialFilters, onClose, onR
               <label className="mb-1 block text-xs text-muted-foreground" id="drill-date-label">Session date</label>
               <Select value={currentKey ?? ""} onValueChange={sessionId => set({ sessionId })}>
                 <SelectTrigger aria-labelledby="drill-date-label" data-testid="select-drilldown-session"><SelectValue placeholder="No tracked session" /></SelectTrigger>
-                <SelectContent>{[...a.history].reverse().map(h => <SelectItem key={h.key} value={h.key}>{fmtDate(h.date)} · {h.title || "Training"}{h.partial ? " (partial)" : ""}</SelectItem>)}</SelectContent>
+                <SelectContent>{[...a.history].reverse().map(h => <SelectItem key={h.key} value={h.key}>{fmtDate(h.date)}{h.sessionType ? ` · ${trainingSessionType(h.sessionType)?.short}` : ""} · {h.title || "Training"}{h.partial ? " (partial)" : ""}</SelectItem>)}</SelectContent>
               </Select>
             </div>
             <div className="w-full sm:w-56">

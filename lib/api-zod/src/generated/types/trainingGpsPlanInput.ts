@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { TrainingGpsAllowance } from './trainingGpsAllowance';
+import type { TrainingGpsSessionType } from './trainingGpsSessionType';
 
 export interface TrainingGpsPlanInput {
   /** @minimum 1 */
@@ -14,6 +15,7 @@ export interface TrainingGpsPlanInput {
   year: string;
   /** @minimum 1 */
   expectedVersion: number;
+  sessionType: TrainingGpsSessionType | null;
   /**
      * @minimum 1
      * @maximum 240

@@ -1,4 +1,5 @@
 import type { TrainingGpsRow, TrainingGpsSession } from "./generated/types";
+import { sameTypeSessions } from "./trainingSessionType";
 
 export const TRAINING_PARTS = [
   { id: "warmup", label: "Warm-up" },
@@ -142,14 +143,14 @@ export function trainingInsights(
   if (incomplete.length) candidates.push({ title: "Some measurements are missing", tone: "watch", weight: 100,
     evidence: `${incomplete.length} part recordings lack duration or distance. Missing values are excluded, not replaced with zero.` });
   if (playerKey && history.length) {
-    const prior = history.filter(s => s.date < session.date).flatMap(s => {
+    const prior = sameTypeSessions(history, session).filter(s => s.date < session.date).flatMap(s => {
       const selected = s.rows.filter(r => trainingPlayerKey(r) === playerKey && r.part !== "recording");
       const v = trainingTotal(selected, "distance", true);
       return v == null || new Set(selected.map(r => r.part)).size !== 5 ? [] : [v];
     });
     const current = trainingTotal(rows, "distance", true), average = trainingMean(prior);
     if (prior.length >= 3 && current != null && average != null && average > 0 && current < average * .8) {
-      candidates.push({ title: "Lower recorded intensity than recent sessions", tone: "watch", weight: 95,
+      candidates.push({ title: "Lower recorded intensity than recent comparable sessions", tone: "watch", weight: 95,
         evidence: `${current.toFixed(1)} m/min versus ${average.toFixed(1)} across ${prior.length} earlier complete sessions. Practice content and participation may differ; this is not an effort grade.` });
     }
   }

@@ -475,6 +475,7 @@ export * from './trainingGpsPreview';
 export * from './trainingGpsRow';
 export * from './trainingGpsRowMetrics';
 export * from './trainingGpsSession';
+export * from './trainingGpsSessionType';
 export * from './unitBreakdownResponse';
 export * from './unitBreakdownUnit';
 export * from './unitBreakdownUnitUnit';

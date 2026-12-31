@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import { useListGpsTraining, getListGpsTrainingQueryKey } from "@workspace/api-client-react";
-import { TRAINING_PARTS } from "@workspace/api-zod";
+import { TRAINING_PARTS, trainingSessionType } from "@workspace/api-zod";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -13,6 +13,7 @@ import { fmtDate, sessionKey, DEFAULT_TRAINING_FILTERS, type TrainingFilters, ty
 import { PlayerTrainingOverview } from "./PlayerTrainingOverview";
 import { TeamTrainingTab } from "./TeamTrainingTab";
 import { CoachTrainingTab } from "./CoachTrainingTab";
+import { SessionTypeBar } from "./SessionTypeBar";
 
 export function TrainingView({ leagueId, year, sourceToggle }: { leagueId: number | null; year: string; sourceToggle?: ReactNode }) {
   const params = { leagueId: leagueId ?? 0, year };
@@ -75,7 +76,7 @@ export function TrainingView({ leagueId, year, sourceToggle }: { leagueId: numbe
           <p className={label}>Training session</p>
           <Select value={sessionKey(current)} onValueChange={v => set({ sessionId: v })}>
             <SelectTrigger data-testid="select-training-session"><SelectValue /></SelectTrigger>
-            <SelectContent>{[...sessions].reverse().map(s => <SelectItem key={sessionKey(s)} value={sessionKey(s)}>{fmtDate(s.date)} · {s.title || "Training"}</SelectItem>)}</SelectContent>
+            <SelectContent>{[...sessions].reverse().map(s => <SelectItem key={sessionKey(s)} value={sessionKey(s)}>{fmtDate(s.date)}{s.sessionType ? ` · ${trainingSessionType(s.sessionType)?.short}` : ""} · {s.title || "Training"}</SelectItem>)}</SelectContent>
           </Select>
         </div>
       </div>
@@ -85,6 +86,7 @@ export function TrainingView({ leagueId, year, sourceToggle }: { leagueId: numbe
           <TabsTrigger value="coach" data-testid="tab-training-coach">Coach</TabsTrigger>
         </TabsList>
         </StickyNav>
+        <div className="mt-4"><SessionTypeBar key={sessionKey(current)} sessions={sessions} session={current} canWrite={canWrite} /></div>
         {tab !== "coach" && <div className="mt-4 flex flex-wrap items-end gap-3 rounded-xl border border-border bg-card/40 p-3" data-testid="training-controls">
           {partSelect}
           {tab === "player" && <p className="pb-2 text-xs text-muted-foreground">Charts are grouped below; totals or per-minute and sort order are set on each chart.</p>}

@@ -733,6 +733,7 @@ export const ListGpsTrainingResponseItem = zod.object({
   "year": zod.string(),
   "date": zod.string(),
   "title": zod.string(),
+  "sessionType": zod.union([zod.literal('high'),zod.literal('normal'),zod.literal('md_plus_2'),zod.literal('md_minus_2'),zod.literal('md_minus_1'),zod.literal(null)]).nullable(),
   "sourceFilename": zod.string(),
   "sourceHash": zod.string(),
   "version": zod.number(),
@@ -787,7 +788,8 @@ export const PreviewGpsTrainingBody = zod.object({
 })).optional(),
   "allowUnmatched": zod.boolean().default(previewGpsTrainingBodyAllowUnmatchedDefault),
   "replace": zod.boolean().default(previewGpsTrainingBodyReplaceDefault),
-  "expectedVersion": zod.number().min(1).optional()
+  "expectedVersion": zod.number().min(1).optional(),
+  "sessionType": zod.union([zod.literal('high'),zod.literal('normal'),zod.literal('md_plus_2'),zod.literal('md_minus_2'),zod.literal('md_minus_1'),zod.literal(null)]).nullish()
 })
 
 export const previewGpsTrainingResponseSessionAllowancesItemMinMinutesMin = 0;
@@ -805,6 +807,7 @@ export const PreviewGpsTrainingResponse = zod.object({
   "year": zod.string(),
   "date": zod.string(),
   "title": zod.string(),
+  "sessionType": zod.union([zod.literal('high'),zod.literal('normal'),zod.literal('md_plus_2'),zod.literal('md_minus_2'),zod.literal('md_minus_1'),zod.literal(null)]).nullable(),
   "sourceFilename": zod.string(),
   "sourceHash": zod.string(),
   "version": zod.number(),
@@ -834,7 +837,9 @@ export const PreviewGpsTrainingResponse = zod.object({
   "ambiguousNames": zod.array(zod.string()),
   "existingId": zod.number().nullable(),
   "existingVersion": zod.number().nullable(),
-  "identical": zod.boolean()
+  "identical": zod.boolean(),
+  "suggestedType": zod.union([zod.literal('high'),zod.literal('normal'),zod.literal('md_plus_2'),zod.literal('md_minus_2'),zod.literal('md_minus_1'),zod.literal(null)]).nullable(),
+  "suggestionReason": zod.string().nullable()
 })
 
 
@@ -864,7 +869,8 @@ export const SaveGpsTrainingBody = zod.object({
 })).optional(),
   "allowUnmatched": zod.boolean().default(saveGpsTrainingBodyAllowUnmatchedDefault),
   "replace": zod.boolean().default(saveGpsTrainingBodyReplaceDefault),
-  "expectedVersion": zod.number().min(1).optional()
+  "expectedVersion": zod.number().min(1).optional(),
+  "sessionType": zod.union([zod.literal('high'),zod.literal('normal'),zod.literal('md_plus_2'),zod.literal('md_minus_2'),zod.literal('md_minus_1'),zod.literal(null)]).nullish()
 })
 
 export const saveGpsTrainingResponseAllowancesItemMinMinutesMin = 0;
@@ -881,6 +887,7 @@ export const SaveGpsTrainingResponse = zod.object({
   "year": zod.string(),
   "date": zod.string(),
   "title": zod.string(),
+  "sessionType": zod.union([zod.literal('high'),zod.literal('normal'),zod.literal('md_plus_2'),zod.literal('md_minus_2'),zod.literal('md_minus_1'),zod.literal(null)]).nullable(),
   "sourceFilename": zod.string(),
   "sourceHash": zod.string(),
   "version": zod.number(),
@@ -936,6 +943,7 @@ export const UpdateGpsTrainingPlanBody = zod.object({
   "leagueId": zod.number().min(1),
   "year": zod.string().regex(updateGpsTrainingPlanBodyYearRegExp),
   "expectedVersion": zod.number().min(1),
+  "sessionType": zod.union([zod.literal('high'),zod.literal('normal'),zod.literal('md_plus_2'),zod.literal('md_minus_2'),zod.literal('md_minus_1'),zod.literal(null)]).nullable(),
   "plannedMinutes": zod.number().min(1).max(updateGpsTrainingPlanBodyPlannedMinutesMax),
   "scheduledStartTime": zod.string().regex(updateGpsTrainingPlanBodyScheduledStartTimeRegExp).nullable(),
   "allowances": zod.array(zod.object({
@@ -959,6 +967,7 @@ export const UpdateGpsTrainingPlanResponse = zod.object({
   "year": zod.string(),
   "date": zod.string(),
   "title": zod.string(),
+  "sessionType": zod.union([zod.literal('high'),zod.literal('normal'),zod.literal('md_plus_2'),zod.literal('md_minus_2'),zod.literal('md_minus_1'),zod.literal(null)]).nullable(),
   "sourceFilename": zod.string(),
   "sourceHash": zod.string(),
   "version": zod.number(),

@@ -4220,15 +4220,19 @@ components:
         part: { $ref: "#/components/schemas/TrainingGpsPart" }
         minMinutes: { type: number, minimum: 0, maximum: 240 }
         maxMinutes: { type: number, minimum: 0, maximum: 240 }
+    TrainingGpsSessionType:
+      type: [string, "null"]
+      enum: [high, normal, md_plus_2, md_minus_2, md_minus_1, null]
     TrainingGpsSession:
       type: object
-      required: [id, leagueId, year, date, title, sourceFilename, sourceHash, version, plannedMinutes, scheduledStartTime, allowances, rows, warnings]
+      required: [sessionType, id, leagueId, year, date, title, sourceFilename, sourceHash, version, plannedMinutes, scheduledStartTime, allowances, rows, warnings]
       properties:
         id: { type: [integer, "null"] }
         leagueId: { type: integer }
         year: { type: string }
         date: { type: string }
         title: { type: string }
+        sessionType: { $ref: "#/components/schemas/TrainingGpsSessionType" }
         sourceFilename: { type: string }
         sourceHash: { type: string }
         version: { type: integer }
@@ -4263,9 +4267,10 @@ components:
         allowUnmatched: { type: boolean, default: false }
         replace: { type: boolean, default: false }
         expectedVersion: { type: integer, minimum: 1 }
+        sessionType: { $ref: "#/components/schemas/TrainingGpsSessionType" }
     TrainingGpsPreview:
       type: object
-      required: [session, unmatchedNames, ambiguousNames, existingId, existingVersion, identical]
+      required: [session, unmatchedNames, ambiguousNames, existingId, existingVersion, identical, suggestedType, suggestionReason]
       properties:
         session: { $ref: "#/components/schemas/TrainingGpsSession" }
         unmatchedNames: { type: array, items: { type: string } }
@@ -4273,13 +4278,16 @@ components:
         existingId: { type: [integer, "null"] }
         existingVersion: { type: [integer, "null"] }
         identical: { type: boolean }
+        suggestedType: { $ref: "#/components/schemas/TrainingGpsSessionType" }
+        suggestionReason: { type: [string, "null"] }
     TrainingGpsPlanInput:
       type: object
-      required: [leagueId, year, expectedVersion, plannedMinutes, scheduledStartTime, allowances]
+      required: [leagueId, year, expectedVersion, plannedMinutes, scheduledStartTime, allowances, sessionType]
       properties:
         leagueId: { type: integer, minimum: 1 }
         year: { type: string, pattern: '^\d{4}$' }
         expectedVersion: { type: integer, minimum: 1 }
+        sessionType: { $ref: "#/components/schemas/TrainingGpsSessionType" }
         plannedMinutes: { type: number, minimum: 1, maximum: 240 }
         scheduledStartTime: { type: [string, "null"], pattern: '^([01]\d|2[0-3]):[0-5]\d$' }
         allowances:

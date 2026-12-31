@@ -22,6 +22,7 @@ export async function migrateGpsTraining(): Promise<void> {
       updated_at timestamptz NOT NULL DEFAULT now()
     )
   `);
+  await db.execute(sql`ALTER TABLE gps_training_sessions ADD COLUMN IF NOT EXISTS session_type text`);
   await db.execute(sql`
     CREATE UNIQUE INDEX IF NOT EXISTS gps_training_session_scope_unique
     ON gps_training_sessions(league_id, club, year, session_date, title)

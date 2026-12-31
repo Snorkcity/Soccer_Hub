@@ -53,6 +53,20 @@ export interface TrainingGpsAllowance {
   maxMinutes: number;
 }
 
+/**
+ * @nullable
+ */
+export type TrainingGpsSessionType = typeof TrainingGpsSessionType[keyof typeof TrainingGpsSessionType] | null;
+
+
+export const TrainingGpsSessionType = {
+  high: 'high',
+  normal: 'normal',
+  md_plus_2: 'md_plus_2',
+  md_minus_2: 'md_minus_2',
+  md_minus_1: 'md_minus_1',
+} as const;
+
 export interface TrainingGpsSession {
   /** @nullable */
   id: number | null;
@@ -60,6 +74,7 @@ export interface TrainingGpsSession {
   year: string;
   date: string;
   title: string;
+  sessionType: TrainingGpsSessionType | null;
   sourceFilename: string;
   sourceHash: string;
   version: number;
@@ -95,6 +110,7 @@ export interface TrainingGpsImportInput {
   replace?: boolean;
   /** @minimum 1 */
   expectedVersion?: number;
+  sessionType?: TrainingGpsSessionType | null;
 }
 
 export interface TrainingGpsPreview {
@@ -106,6 +122,9 @@ export interface TrainingGpsPreview {
   /** @nullable */
   existingVersion: number | null;
   identical: boolean;
+  suggestedType: TrainingGpsSessionType | null;
+  /** @nullable */
+  suggestionReason: string | null;
 }
 
 export interface TrainingGpsPlanInput {
@@ -115,6 +134,7 @@ export interface TrainingGpsPlanInput {
   year: string;
   /** @minimum 1 */
   expectedVersion: number;
+  sessionType: TrainingGpsSessionType | null;
   /**
      * @minimum 1
      * @maximum 240
