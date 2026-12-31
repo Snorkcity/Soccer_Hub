@@ -5,6 +5,7 @@ import { useLeagueModules } from "@/hooks/useLeagueModules";
 import { useActiveLeague } from "@/contexts/LeagueContext";
 import { CompetitionPicker, SeasonPicker } from "@/components/layout/ContextPicker";
 import { CoachAssistantOverlay } from "@/components/assistant/CoachAssistantOverlay";
+import { useAssistant } from "@/contexts/AssistantContext";
 const clubLogo = `${import.meta.env.BASE_URL}club-crest.png`;
 
 // `module` gates a module-locked item to the ACTIVE league. `moduleAnywhere`
@@ -86,6 +87,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
     .filter((s) => s.items.length > 0);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  // On wide screens the open assistant sits beside the page instead of over it.
+  const { isVisible: assistantOpen } = useAssistant();
+  const makeRoomForAssistant = assistantOpen && !location.startsWith("/assistant");
   const contentRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -97,7 +101,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
   }, [location]);
 
   return (
-    <div data-testid="app-shell" className="flex h-dvh flex-col overflow-hidden bg-background md:flex-row">
+    <div
+      data-testid="app-shell"
+      className={`flex h-dvh flex-col overflow-hidden bg-background transition-[padding] duration-300 ease-out md:flex-row ${
+        makeRoomForAssistant ? "lg:pr-[360px] xl:pr-[420px]" : ""
+      }`}
+    >
       {/* Sidebar */}
       <aside
         className={`w-full min-h-0 max-h-full shrink-0 border-b border-border bg-card bg-gradient-to-b from-primary/[0.08] via-primary/[0.03] to-transparent md:border-b-0 md:border-r flex flex-col z-20 transition-[width] duration-200 ease-in-out ${

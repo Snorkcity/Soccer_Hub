@@ -60,7 +60,7 @@ export function CoachAssistantOverlay() {
 
       {/* Overlay Panel */}
       <div className={`fixed z-50 flex flex-col bg-card shadow-2xl transition-transform duration-300 ease-out
-        md:inset-y-0 md:left-auto md:right-0 md:w-[420px] md:border-l md:border-border
+        md:inset-y-0 md:left-auto md:right-0 md:w-[420px] lg:w-[360px] xl:w-[420px] md:border-l md:border-border
         inset-x-0 bottom-0 top-[10vh] rounded-t-2xl border-t border-border md:rounded-none md:border-t-0
         ${isVisible ? 'translate-y-0 md:translate-x-0' : 'translate-y-full md:translate-y-0 md:translate-x-full'}
       `}>
