@@ -266,6 +266,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
               else stays in the usual centred column. */}
           {location === "/" || location.startsWith("/hub/") ? (
             <div className="flex flex-1 flex-col">{children}</div>
+          ) : location.startsWith("/assistant") ? (
+            // The chat fills the screen and scrolls itself, so its buttons stay put.
+            <div className="flex min-h-0 flex-1 flex-col">{children}</div>
           ) : (
             <div className="mx-auto w-full max-w-7xl">{children}</div>
           )}

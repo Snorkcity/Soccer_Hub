@@ -126,6 +126,7 @@ export function matchLabel(m: AssistantMatchOption): string {
 interface AssistantContextValue {
   messages: Msg[];
   setMessages: React.Dispatch<React.SetStateAction<Msg[]>>;
+  returnPathRef: React.RefObject<string>;
   input: string;
   setInput: React.Dispatch<React.SetStateAction<string>>;
   busy: boolean;
@@ -221,6 +222,12 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     (assistantLeagues.some((league) => league.id === activeLeagueId) ? activeLeagueId : (assistantLeagues[0]?.id ?? null));
   const activeMatchContext = matchContext ?? pageMatchContext;
   const pageContext = pageContextOverride ?? pageKeyForLocation(location);
+
+  // Where the full-screen assistant goes back to.
+  const returnPathRef = useRef("/");
+  useEffect(() => {
+    if (!location.startsWith('/assistant')) returnPathRef.current = location + window.location.search;
+  });
 
   const previousLocationRef = useRef(location);
   useEffect(() => {
@@ -449,6 +456,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   }
 
   const value = {
+    returnPathRef,
     messages, setMessages,
     input, setInput,
     busy, error, listening,
