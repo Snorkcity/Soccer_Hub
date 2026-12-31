@@ -9,6 +9,8 @@ import {
   getDefaultHeaders,
   type AssistantMatchOption,
 } from '@workspace/api-client-react';
+import { useQueryClient } from '@tanstack/react-query';
+import { screenSnapshot } from '@/lib/screenData';
 import { useActiveLeague } from '@/contexts/LeagueContext';
 import { useLeagueModules } from '@/hooks/useLeagueModules';
 
@@ -88,6 +90,10 @@ function pageKeyForLocation(location: string): AssistantPageKey {
   return "account";
 }
 
+/** Pages whose contents are never handed to the assistant. */
+export const canReadPage = (page: AssistantPageKey) =>
+  page !== "account" && page !== "user-management" && page !== "coach-assistant";
+
 export const SUGGESTIONS_DEFAULT = [
   "What should we train this week?",
   "Build a match plan for our next opponent",
@@ -156,6 +162,7 @@ const AssistantContext = createContext<AssistantContextValue | null>(null);
 
 export function AssistantProvider({ children }: { children: ReactNode }) {
   const [location] = useLocation();
+  const queryClient = useQueryClient();
   const { activeLeagueId, leagueOptions } = useActiveLeague();
   const { hasModule, isSuperadmin } = useLeagueModules();
   const { data: seasons } = useListSeasons();
@@ -375,6 +382,15 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
           ...(activeMatchContext?.matchRowId != null ? { matchRowId: activeMatchContext.matchRowId } : {}),
           ...(activeMatchContext?.veoId != null ? { veoId: activeMatchContext.veoId } : {}),
         };
+      }
+      // Read the page at the moment of asking, so filters and tabs are current.
+      // Only when it belongs to the league the question is scoped to.
+      if (leagueContextId != null && leagueContextId === activeLeagueId && canReadPage(pageContext)) {
+        const visible = [...document.querySelectorAll<HTMLElement>('main, [role="dialog"]')]
+          .map((element) => element.innerText).join("\n");
+        const queries = queryClient.getQueryCache().findAll({ type: "active" })
+          .map((query) => ({ key: query.queryKey, data: query.state.data }));
+        body.screen = screenSnapshot(visible, queries, pageContext);
       }
       const res = await fetch("/api/assistant/chat", {
         method: "POST",

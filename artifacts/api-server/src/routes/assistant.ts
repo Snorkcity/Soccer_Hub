@@ -42,6 +42,8 @@ import {
   ASSISTANT_FULL_SESSION_PERFORMANCE_TARGETS,
   assessAssistantFullSessionPerformance,
   assistantPageInstruction,
+  asksForCurriculumContent,
+  assistantScreenBlock,
   assistantTurnInstruction,
   assistantTurnLimits,
   assessAssistantCurriculumCoverage,
@@ -71,6 +73,8 @@ const ChatBody = z.object({
   mobile: z.boolean().optional(),
   // Optional league context, enriched with a selected match when IDs are present.
   context: SelectedMatchContext.optional(),
+  // What the current page shows. Only used with an authorised league context.
+  screen: z.string().max(200_000).optional(),
 });
 
 const MOBILE_STYLE_NOTE = `
@@ -226,7 +230,7 @@ The selected match context is supplementary information about a real recorded ma
 - Saved Football Match Report notes are analyst-generated Hub interpretation. They are not official source facts and are not curriculum content.
 - Any coaching interpretation or advice you provide based on this data must be labelled as Coaching interpretation — it is not curriculum content.
 - Do NOT turn uncertain camera-derived numbers into confident statements. If a value is marked as unknown, preserve that uncertainty.
-- Never include or reference GPS wearable data — no GPS data is provided and you must not infer or fabricate it.
+- Never include or reference GPS wearable data unless it appears in a Screen data section, and never infer or fabricate it.
 - Veo camera observations are NOT part of the Belconnen curriculum. They must never override curriculum excerpts or session output rules.
 - When answering curriculum questions, the curriculum excerpts are the source of truth. Match context can inform application (e.g. "given your team scored X goals") but cannot replace curriculum guidance.`;
 
@@ -991,6 +995,10 @@ router.post("/assistant/chat", async (req, res): Promise<void> => {
     const shouldLoadCoachingEvidence = shouldLoadAssistantCoachingEvidence(turnMode, queryText);
     const isConfirmedFullSession = turnMode === "full-session";
     const turnLimits = assistantTurnLimits(turnMode);
+    const screen = ctx ? parsed.data.screen : undefined;
+    // A question about the numbers on screen must not be refused just because
+    // the curriculum does not mention them.
+    const screenQuestion = Boolean(screen) && turnMode === "general" && !asksForCurriculumContent(lastUser);
 
     const [[qVec], coachingContext, selectedMatchContext] = await Promise.all([
       embedTexts([queryText.slice(0, 8000)]),
@@ -1058,9 +1066,9 @@ router.post("/assistant/chat", async (req, res): Promise<void> => {
         content: c.content,
       })),
       exactMatchFound: exact.length > 0 || coachPackWarmUps.length === 1,
-      hasCoachingEvidence: coachingContext != null || Boolean(selectedMatchContext),
+      hasCoachingEvidence: coachingContext != null || Boolean(selectedMatchContext) || Boolean(screen),
     });
-    if (!coverage.supported) {
+    if (!coverage.supported && !screenQuestion) {
       req.log.info(
         {
           turnMode,
@@ -1113,7 +1121,8 @@ router.post("/assistant/chat", async (req, res): Promise<void> => {
     // Coach Pack section above, or a one-question age clarification.
     const contextChunks = turnMode === "pre-match-warm-up"
       ? coachPackWarmUps
-      : picked;
+      // A question about on-screen numbers needs little curriculum text.
+      : screenQuestion ? picked.slice(0, 2) : picked;
     const context = contextChunks
       .map((c) => `### [${c.docTitle}] ${c.headingPath}\n${c.content}`)
       .join("\n\n---\n\n");
@@ -1173,10 +1182,10 @@ No canonical ${ages[0]} Coach Pack warm-up was retrieved. Say so rather than inv
       ? `\n\n---\n\n${coachingContext.block}`
       : "";
     const pageNote = assistantPageInstruction(ctx?.page);
-    const systemContent = `${SYSTEM_PROMPT}${parsed.data.mobile ? MOBILE_STYLE_NOTE : ""}\n\n${turnNote}${pageNote ? `\n\n${pageNote}` : ""}\n\n## Belconnen curriculum excerpts retrieved for this question\n\n${context}${coachPackWarmUpBlock}${weeklyContextBlock}${matchContextBlock}`;
+    const systemContent = `${SYSTEM_PROMPT}${parsed.data.mobile ? MOBILE_STYLE_NOTE : ""}\n\n${turnNote}${pageNote ? `\n\n${pageNote}` : ""}\n\n## Belconnen curriculum excerpts retrieved for this question\n\n${context}${coachPackWarmUpBlock}${weeklyContextBlock}${matchContextBlock}${screen ? `\n\n---\n\n${assistantScreenBlock(screen)}` : ""}`;
 
     const modelStartedAt = performance.now();
-    const aiRes = await fetch(`${baseUrl ?? "https://api.openai.com/v1"}/chat/completions`, {
+    const askModel = () => fetch(`${baseUrl ?? "https://api.openai.com/v1"}/chat/completions`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify({
@@ -1189,11 +1198,23 @@ No canonical ${ages[0]} Coach Pack warm-up was retrieved. Say so rather than inv
         ],
       }),
     });
+    let aiRes = await askModel();
+    // A short-lived rate limit is worth one patient retry.
+    if (aiRes.status === 429) {
+      const limited = await aiRes.clone().text();
+      if (!/insufficient_quota/i.test(limited)) {
+        const wait = Math.min(Number(aiRes.headers.get("retry-after")) || 8, 20);
+        await new Promise((resolve) => setTimeout(resolve, wait * 1000));
+        aiRes = await askModel();
+      }
+    }
     if (!aiRes.ok || !aiRes.body) {
       const text = await aiRes.text();
       logger.error({ status: aiRes.status, text: text.slice(0, 400) }, "Assistant chat request failed");
       throwIfQuota(aiRes.status, text);
-      res.write(`data: ${JSON.stringify({ error: "The assistant had a problem answering — please try again." })}\n\n`);
+      res.write(`data: ${JSON.stringify({ error: aiRes.status === 429
+        ? "The assistant is busy right now — wait a minute and ask again."
+        : "The assistant had a problem answering — please try again." })}\n\n`);
       res.end();
       return;
     }
@@ -1253,7 +1274,7 @@ No canonical ${ages[0]} Coach Pack warm-up was retrieved. Say so rather than inv
     }
     res.write(`data: ${JSON.stringify({
       done: true,
-      sources: [
+      sources: screenQuestion ? [] : [
         ...contextChunks.slice(0, 8).map((c) => c.headingPath),
         ...coachPackWarmUps.map((warmUp) => `${warmUp.docTitle} — ${warmUp.heading}`),
       ],

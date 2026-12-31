@@ -76,7 +76,7 @@ export function CoachAssistantOverlay() {
               </div>
               <div>
                 <h3 className="font-bold text-sm leading-none text-foreground">Coach Assistant</h3>
-                <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-widest mt-0.5">BUFC Curriculum</p>
+                <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-widest mt-0.5">Curriculum + this page</p>
               </div>
             </div>
             <div className="flex items-center gap-0.5">

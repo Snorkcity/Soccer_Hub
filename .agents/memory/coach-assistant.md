@@ -39,3 +39,8 @@ description: RAG chat over the 14-doc Belconnen development curriculum (U11–16
 **How to apply:** require exactly one age group, carry warm-up mode through the age clarification reply, and preserve the selected pack's timing, sequence and coaching detail verbatim. Never choose a semantically similar routine from another age group.
 
 **Multi-club readiness (Scott, Jul 2026):** the 14 curriculum docx are Belconnen-flavoured. Before selling the assistant to other clubs, either rewrite docs club-neutral or make the assistant club-aware (know which club the signed-in user belongs to and adapt wording/examples). Decide alongside the payments build — no work started.
+
+## Reading the current page
+The assistant receives the visible page plus the data the browser already loaded, captured when the question is asked (not on account or user pages; emails stripped). GPS numbers are allowed only from that screen data; drills and sessions stay curriculum-only, and data questions bypass the curriculum coverage gate.
+
+**Why:** the coach asked for questions about any busy page; reusing loaded data cannot widen a user's access. Very large requests hit the AI proxy's rate limit, so keep the snapshot compact, with per-player summaries for long tables.

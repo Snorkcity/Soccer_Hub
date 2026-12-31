@@ -5,14 +5,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Bot, Loader2, Mic, Send, User, Video, X, ChevronDown } from "lucide-react";
-import { useAssistant, SUGGESTIONS_DEFAULT, suggestionsForMatch, matchLabel } from "@/contexts/AssistantContext";
+import { useAssistant, SUGGESTIONS_DEFAULT, suggestionsForMatch, matchLabel, canReadPage } from "@/contexts/AssistantContext";
 
 export function CoachAssistantChat({ variant }: { variant: "full" | "overlay" }) {
   const {
     messages, input, setInput, busy, error, listening,
     matchContext: manualMatchContext, activeMatchContext: matchContext,
     setMatchContext, speechSupported,
-    send, toggleMic,
+    send, toggleMic, pageContext,
     assistantLeagues, availableMatches, matchListLoading,
     effectiveSelectorLeagueId, setSelectorLeagueId,
     selectorOpen, setSelectorOpen, handleSelectMatch
@@ -25,7 +25,11 @@ export function CoachAssistantChat({ variant }: { variant: "full" | "overlay" })
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  const suggestions = matchContext ? suggestionsForMatch(matchContext.opponent) : SUGGESTIONS_DEFAULT;
+  const readsPage = variant === "overlay" && canReadPage(pageContext);
+  const suggestions = [
+    ...(readsPage ? ["What stands out on this page?"] : []),
+    ...(matchContext ? suggestionsForMatch(matchContext.opponent) : SUGGESTIONS_DEFAULT),
+  ];
 
   return (
     <div className="flex flex-col flex-1 overflow-hidden relative">
@@ -141,7 +145,9 @@ export function CoachAssistantChat({ variant }: { variant: "full" | "overlay" })
                   ? matchContext.matchRowId != null
                     ? `Match context selected: ${matchContext.label}. The assistant will use official Hub facts${matchContext.veoId != null ? " and clearly labelled Veo estimates" : ""}. Curriculum guidance takes priority.`
                     : `Match context selected: ${matchContext.label}. This unlinked Veo recording supplies camera-derived estimates only; no official Hub match facts are attached. Curriculum guidance takes priority.`
-                  : 'Ask your team analyst what to train, how to approach a match, what to say at half-time, or which approved warm-up fits. Try one of these:'}
+                  : readsPage
+                    ? 'Ask about anything on this page, what to train, how to approach a match or what to say at half-time. Try one of these:'
+                    : 'Ask your team analyst what to train, how to approach a match, what to say at half-time, or which approved warm-up fits. Try one of these:'}
               </p>
               <div className="flex flex-wrap gap-2">
                 {suggestions.map((s) => (
