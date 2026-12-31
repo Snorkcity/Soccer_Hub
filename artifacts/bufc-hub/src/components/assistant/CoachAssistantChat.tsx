@@ -1,5 +1,6 @@
 import React, { useRef, useEffect } from "react";
 import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
@@ -166,13 +167,23 @@ export function CoachAssistantChat({ variant }: { variant: "full" | "overlay" })
                 <Bot className="h-4 w-4 text-primary" />
               </div>
             )}
-            <div className={`rounded-lg px-3.5 py-2.5 text-sm max-w-[85%] ${
+            <div className={`rounded-lg px-3.5 py-2.5 text-sm max-w-[85%] min-w-0 ${
               m.role === "user" ? "bg-primary text-primary-foreground" : "bg-muted"
             }`}>
               {m.role === "assistant" ? (
                 m.content ? (
                   <div className="prose prose-sm prose-invert prose-p:text-foreground prose-li:text-foreground prose-strong:text-foreground prose-headings:text-foreground prose-blockquote:text-foreground/80 max-w-none [&_h1]:text-base [&_h2]:text-sm [&_h3]:text-sm [&_p]:my-1.5 [&_ul]:my-1.5 [&_li]:my-0.5">
-                    <ReactMarkdown>{m.content}</ReactMarkdown>
+                    <ReactMarkdown
+                      remarkPlugins={[remarkGfm]}
+                      components={{
+                        // Wide tables scroll inside the bubble on narrow screens.
+                        table: ({ node: _node, ...props }) => (
+                          <div className="my-2 overflow-x-auto">
+                            <table {...props} className="w-full border-collapse text-xs text-foreground [&_td]:border-b [&_td]:border-border [&_td]:px-2 [&_td]:py-1 [&_th]:border-b [&_th]:border-foreground/30 [&_th]:px-2 [&_th]:py-1 [&_th]:font-semibold" />
+                          </div>
+                        ),
+                      }}
+                    >{m.content}</ReactMarkdown>
                   </div>
                 ) : (
                   <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
