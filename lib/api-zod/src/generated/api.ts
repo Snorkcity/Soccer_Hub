@@ -6039,7 +6039,7 @@ export const GetVeoSeasonFootballQueryParams = zod.object({
   "year": zod.coerce.string().regex(getVeoSeasonFootballQueryYearRegExp),
   "teamId": zod.coerce.number().min(1),
   "seasonId": zod.coerce.number().min(1),
-  "recordingType": zod.enum(['competitive', 'friendly', 'training_game', 'unclassified'])
+  "recordingType": zod.enum(['competitive', 'friendly', 'training_game', 'unclassified']).optional()
 })
 
 export const GetVeoSeasonFootballResponse = zod.object({
@@ -6068,7 +6068,9 @@ export const GetVeoSeasonFootballResponse = zod.object({
   "observedMatches": zod.number(),
   "perAppearance": zod.number().nullable(),
   "source": zod.string()
-}))
+})),
+  "minutes": zod.number().nullish(),
+  "minutesSource": zod.union([zod.literal('hub'),zod.literal('veo'),zod.literal(null)]).nullish()
 }))
 })),
   "note": zod.string()

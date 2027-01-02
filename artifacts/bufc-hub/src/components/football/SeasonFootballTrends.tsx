@@ -1,12 +1,12 @@
 // Season Report — Player view: match-by-match season story in charts.
 // Observed values only: nulls stay gaps (no connectNulls, no zero-fill, no
-// interpolation), counts and metres never share an axis, no minutes/per-90.
-import { useMemo } from 'react';
+// interpolation), counts and metres never share an axis. Per 90 is an optional view per chart.
+import { useMemo, useState } from 'react';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipProps } from 'recharts';
 import type { FootballSeasonPlayer } from '@workspace/api-client-react';
 import { ChartExplainer } from '@/components/ChartExplainer';
 import { JumpNav } from '@/components/football/ReportSections';
-import { buildFootballSeasonTrends, type FootballTrendGroup, type FootballTrendPoint } from '@/lib/footballSeasonTrends';
+import { buildFootballSeasonTrends, per90, PER90_MIN_MINUTES, type FootballTrendGroup, type FootballTrendPoint } from '@/lib/footballSeasonTrends';
 
 const COLORS = ['hsl(var(--chart-1))', 'hsl(var(--chart-2))', 'hsl(var(--chart-3))'];
 const DASH = ['', '6 4', '2 3'];
@@ -107,18 +107,24 @@ function TrendChart({ group, points, index, totalMatches, undated }: {
   group: FootballTrendGroup; points: FootballTrendPoint[]; index: number; totalMatches: number; undated: number;
 }) {
   const metrics = group.metrics;
+  const isMetres = group.unit === 'metres';
+  const [wantsPer90, setPer90] = useState(false);
+  // Pass lengths are already averages, so they have no per-90 view.
+  const canPer90 = !isMetres && points.some(p => metrics.some(m => per90(p.values[m.key], p.minutes) != null));
+  const rate = wantsPer90 && canPer90;
+  const shown = (p: FootballTrendPoint, key: string) => rate ? per90(p.values[key], p.minutes) : p.values[key];
+  const leftOut = rate ? points.filter(p => metrics.some(m => p.values[m.key] != null) && metrics.every(m => shown(p, m.key) == null)).length : 0;
   const ts = points.map(p => p.timestamp);
   const min = ts[0], max = ts[ts.length - 1];
   const pad = max === min ? 7 * DAY : Math.max(DAY, (max - min) * 0.03);
   const observed = Math.max(...metrics.map(m => m.observedMatches));
-  const isMetres = group.unit === 'metres';
   const sources = [...new Set(metrics.flatMap(m => m.sources))];
   const coverage = metrics.map(m => `${m.label}: ${m.observedMatches} of ${points.length} dated matches`).join('; ');
 
   const explanation = {
-    shows: `${group.title} for this player in each dated match, plotted in date order on a true calendar scale (${isMetres ? 'metres' : 'action counts'}). Coverage — ${coverage}. ${totalMatches} matches are in scope${undated ? `; ${undated} undated match${undated === 1 ? ' is' : 'es are'} not charted` : ''}.`,
+    shows: `${group.title} for this player in each dated match, plotted in date order on a true calendar scale (${isMetres ? 'metres' : rate ? 'actions per 90 minutes' : 'action counts'}). Coverage — ${coverage}. ${totalMatches} matches are in scope${undated ? `; ${undated} undated match${undated === 1 ? ' is' : 'es are'} not charted` : ''}.`,
     read: `Left to right is time; horizontal spacing reflects real gaps between matches. Each dot is one observed match value; lines only join consecutive recorded matches, and a break means the value was missing in between. ${metrics.length > 1 ? 'Line colour and dash pattern identify each metric. ' : ''}Hover or tap a dot for opponent, date, exact value and source.`,
-    caution: `${observed <= 1 ? 'A single point is a snapshot, not a trend. ' : observed < 4 ? 'Very few observations: treat any apparent direction as tentative. ' : ''}${isMetres ? 'Averages are per match passes, not distance covered. ' : 'These are raw counts, not adjusted for minutes played, role or opponent; no per-90 is implied. '}Values are observed camera/Hub records (${sources.join(', ') || 'source unknown'}) and can miss or mislabel events. Missing values are not zero, and charting a match does not confirm an appearance.`,
+    caution: `${observed <= 1 ? 'A single point is a snapshot, not a trend. ' : observed < 4 ? 'Very few observations: treat any apparent direction as tentative. ' : ''}${isMetres ? 'Averages are per match passes, not distance covered. ' : rate ? `Per 90 = count × 90 ÷ minutes. Minutes are the Hub\'s recorded minutes, otherwise Veo tracked time (an estimate that can be well out). Matches under ${PER90_MIN_MINUTES} minutes or with no minutes are left out. Not adjusted for role or opponent. ` : 'These are raw counts, not adjusted for minutes played, role or opponent. '}Values are observed camera/Hub records (${sources.join(', ') || 'source unknown'}) and can miss or mislabel events. Missing values are not zero, and charting a match does not confirm an appearance.`,
   };
 
   if (group.key === "forward") explanation.shows += " Progressive passes are completed forward passes gaining more than 20/15/10 m from defensive/middle/attacking starting thirds, on a nominal 105 m pitch. This is not total pass length, a role classification, or proof of a line break.";
@@ -128,10 +134,24 @@ function TrendChart({ group, points, index, totalMatches, undated }: {
     <article id={`sr-player-${group.key}`} className="scroll-mt-20 rounded-lg border bg-card p-3 sm:p-4 min-w-0" data-testid={`chart-trend-${group.key}`}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="font-mono text-[11px] text-muted-foreground tabular-nums">{String(index).padStart(2, '0')} · {isMetres ? 'metres' : 'counts'}</p>
+          <p className="font-mono text-[11px] text-muted-foreground tabular-nums">{String(index).padStart(2, '0')} · {isMetres ? 'metres' : rate ? 'per 90 minutes' : 'counts'}</p>
           <h4 className="text-base font-semibold break-words">{group.title}</h4>
         </div>
-        <ChartExplainer title={group.title} explanation={explanation} className="-mr-2 -mt-1" />
+        <div className="flex shrink-0 items-start gap-2">
+          {!isMetres && (
+            <div className="inline-flex rounded-md border bg-muted/40 p-0.5" role="group" aria-label={`${group.title} view`}>
+              {[false, true].map(v => (
+                <button key={String(v)} type="button" aria-pressed={rate === v} disabled={v && !canPer90} onClick={() => setPer90(v)}
+                  title={v && !canPer90 ? `Needs a match with at least ${PER90_MIN_MINUTES} recorded minutes` : undefined}
+                  data-testid={`button-${v ? 'per90' : 'total'}-${group.key}`}
+                  className={`rounded px-2.5 py-1.5 text-xs font-medium disabled:opacity-40 ${rate === v ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
+                  {v ? 'Per 90' : 'Total'}
+                </button>
+              ))}
+            </div>
+          )}
+          <ChartExplainer title={group.title} explanation={explanation} className="-mr-2 -mt-1" />
+        </div>
       </div>
       <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
         {metrics.map((m, i) => (
@@ -149,12 +169,12 @@ function TrendChart({ group, points, index, totalMatches, undated }: {
             <XAxis dataKey="timestamp" type="number" scale="time" domain={[min - pad, max + pad]}
               ticks={ticksFor(ts)} tickFormatter={t => fmtDate(t)} tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }}
               stroke="hsl(var(--border))" minTickGap={12} />
-            <YAxis allowDecimals={isMetres} domain={[0, 'auto']} width={44}
+            <YAxis allowDecimals={isMetres || rate} domain={[0, 'auto']} width={44}
               tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }} stroke="hsl(var(--border))"
               label={isMetres ? { value: 'm', position: 'insideTopLeft', offset: 10, fill: 'hsl(var(--muted-foreground))', fontSize: 11 } : undefined} />
-            <Tooltip content={<TrendTooltip group={group} points={points} />} cursor={{ stroke: 'hsl(var(--primary))', strokeOpacity: 0.3 }} />
+            <Tooltip content={<TrendTooltip group={group} points={points} rate={rate} />} cursor={{ stroke: 'hsl(var(--primary))', strokeOpacity: 0.3 }} />
             {metrics.map((m, i) => (
-              <Line key={m.key} dataKey={(p: FootballTrendPoint) => p.values[m.key]} name={m.label}
+              <Line key={m.key} dataKey={(p: FootballTrendPoint) => shown(p, m.key)} name={m.label}
                 type="linear" connectNulls={false} isAnimationActive={false}
                 stroke={COLORS[i % 3]} strokeWidth={2} strokeDasharray={DASH[i % 3]}
                 dot={{ r: 4, fill: COLORS[i % 3], strokeWidth: 0 }} activeDot={{ r: 6 }} />
@@ -162,12 +182,13 @@ function TrendChart({ group, points, index, totalMatches, undated }: {
           </LineChart>
         </ResponsiveContainer>
       </div>
+      {leftOut > 0 && <p className="mt-1 text-xs text-muted-foreground">{leftOut} match{leftOut === 1 ? '' : 'es'} left out: under {PER90_MIN_MINUTES} minutes or no minutes recorded.</p>}
       {observed <= 1 && <p className="mt-1 text-xs text-muted-foreground">One observed match: a snapshot, not a trend.</p>}
     </article>
   );
 }
 
-function TrendTooltip({ active, payload, group, points }: TooltipProps<number, string> & { group: FootballTrendGroup; points: FootballTrendPoint[] }) {
+function TrendTooltip({ active, payload, group, points, rate }: TooltipProps<number, string> & { group: FootballTrendGroup; points: FootballTrendPoint[]; rate: boolean }) {
   const p = payload?.[0]?.payload as FootballTrendPoint | undefined;
   if (!active || !p) return null;
   const matches = points.filter(match => match.timestamp === p.timestamp);
@@ -176,6 +197,8 @@ function TrendTooltip({ active, payload, group, points }: TooltipProps<number, s
       <p className="text-muted-foreground">{fmtDate(p.timestamp, true)}</p>
       {matches.map(match => <div key={match.key} className="mt-2 border-t pt-2">
       <p className="font-semibold break-words">v {match.opponent}</p>
+      <p className="text-muted-foreground">{match.minutes == null ? 'Minutes not recorded'
+        : `${Math.round(match.minutes)} min · ${match.minutesSource === 'hub' ? 'Hub record' : 'Veo estimate'}`}</p>
       <ul className="mt-1.5 space-y-1">
         {group.metrics.map((m, i) => {
           const v = match.values[m.key];
@@ -183,6 +206,7 @@ function TrendTooltip({ active, payload, group, points }: TooltipProps<number, s
             <li key={m.key}>
               <span className="inline-block h-2 w-2 rounded-full mr-1.5" style={{ background: COLORS[i % 3] }} />
               {m.label}: <span className="font-mono tabular-nums">{v == null ? 'Not recorded' : fmtVal(v, group.unit)}</span>
+              {rate && per90(v, match.minutes) != null && <span className="font-mono tabular-nums"> · {per90(v, match.minutes)!.toFixed(1)} per 90</span>}
               {v != null && group.unit === 'actions' && <span className="text-muted-foreground"> actions</span>}
               <div className="pl-3.5 text-[10px] text-muted-foreground break-words">{v == null ? 'No value, not zero' : match.sources[m.key]}</div>
             </li>

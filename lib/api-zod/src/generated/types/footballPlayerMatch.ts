@@ -5,6 +5,7 @@
  * Belconnen United FC Performance Hub API
  * OpenAPI spec version: 0.1.0
  */
+import type { FootballPlayerMatchMinutesSource } from './footballPlayerMatchMinutesSource';
 import type { FootballPlayerMetric } from './footballPlayerMetric';
 
 export interface FootballPlayerMatch {
@@ -14,4 +15,8 @@ export interface FootballPlayerMatch {
   /** @nullable */
   date: string | null;
   metrics: FootballPlayerMetric[];
+  /** @nullable */
+  minutes?: number | null;
+  /** @nullable */
+  minutesSource?: FootballPlayerMatchMinutesSource;
 }

@@ -14,3 +14,5 @@ Keep Veo Insights and GPS Insights focused on their specialist purposes; their s
 **Why:** the coach wants less crowding in the specialist pages and one consistent Team | Player home for reviewing a season.
 
 **How to apply:** prefer Season Report for deeper longitudinal views rather than adding more season charts and controls to Veo or GPS pages. The coach has now approved simplifying both specialist areas alongside Season Report improvements. Preserve specialist functionality through clearer grouping and optional detail rather than deleting access to useful evidence.
+
+**Per-90 on player charts:** optional per chart; minutes are Hub-recorded first, otherwise Veo tracked time labelled as an estimate (independent of the Veo gap-fill switch, since the actions are Veo's too). Short stints are left out and NPLB never gets it.

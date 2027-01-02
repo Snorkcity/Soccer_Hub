@@ -1,6 +1,6 @@
 import { StickyNav } from "@/components/layout/StickyNav";
 import { useTabletChart } from "@/hooks/use-tablet-chart";
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useRef, useLayoutEffect } from "react";
 import {
   useListGpsSessions,
   getListGpsSessionsQueryKey,
@@ -250,6 +250,16 @@ export default function GpsInsights() {
   const search = useSearch();
   const [view, setView] = useState<"matches" | "training">(() => new URLSearchParams(search).get("view") === "training" ? "training" : "matches");
   const { hasModule, ready } = useLeagueModules();
+  // Switching Matches/Training keeps the switch at the same height, even when scrolled.
+  const pageRef = useRef<HTMLDivElement>(null);
+  const switchTop = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const from = switchTop.current;
+    switchTop.current = null;
+    const toggle = pageRef.current?.querySelector('[aria-label="GPS source"]');
+    const scroller = pageRef.current?.closest('[data-testid="page-scroll"]');
+    if (from != null && toggle && scroller) scroller.scrollTop += toggle.getBoundingClientRect().top - from;
+  }, [view]);
 
   // Meta query includes period-only matches too, so rounds remain discoverable
   // when Catapult did not provide an authoritative whole-game row.
@@ -266,7 +276,7 @@ export default function GpsInsights() {
       <p className="mb-1 block text-[10px] uppercase tracking-wider text-muted-foreground">Activity <span className="normal-case tracking-normal">(matches incl. training games)</span></p>
       <div className="inline-flex h-10 shrink-0 items-center rounded-lg border border-border bg-muted/40 p-1" role="tablist" aria-label="GPS source">
       {(["matches", "training"] as const).map(v => (
-        <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)} data-testid={`button-gps-view-${v}`}
+        <button key={v} role="tab" aria-selected={view === v} onClick={e => { switchTop.current = e.currentTarget.parentElement!.getBoundingClientRect().top; setView(v); }} data-testid={`button-gps-view-${v}`}
           className={`rounded-md px-5 py-1.5 text-sm font-medium transition-colors ${view === v ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>
           {v === "matches" ? "Matches" : "Training"}
         </button>
@@ -276,7 +286,8 @@ export default function GpsInsights() {
   );
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
+    // Tall enough to stay scrolled while the other view is still loading.
+    <div ref={pageRef} className="min-h-[calc(100dvh+6rem)] space-y-6 animate-in fade-in duration-500">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">GPS Insights</h1>

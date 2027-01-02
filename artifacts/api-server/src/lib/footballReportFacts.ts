@@ -9,7 +9,7 @@ export interface FootballFacts {
   assistsComplete: boolean;
   goalsComplete: boolean;
   scoreKnown?: boolean;
-  players: Array<{ key: string; name: string; linkedIdentity: boolean; appearance: boolean | null; goals: number | null; assists: number | null }>;
+  players: Array<{ key: string; name: string; linkedIdentity: boolean; appearance: boolean | null; minutes?: number | null; goals: number | null; assists: number | null }>;
 }
 
 /** Read confirmed Hub facts only. Never write or promote camera observations. */
@@ -37,7 +37,7 @@ export async function loadFootballFacts(matchRowId: number | null, focusClub: st
     const safeName = nameCount.get(s.playerName) === 1;
     const g = safeName ? own.filter(g => g.scorer === s.playerName && g.scorer !== "OG").length : 0;
     const a = safeName ? own.filter(g => g.assist === s.playerName && g.assist !== "OG").length : 0;
-    return { key, name: s.playerName, linkedIdentity: true, appearance: s.appearance,
+    return { key, name: s.playerName, linkedIdentity: true, appearance: s.appearance, minutes: s.minsPlayed,
       goals: safeName && (g > 0 || (goalsComplete && s.appearance === true)) ? g : null,
       assists: safeName && (a > 0 || (assistsComplete && s.appearance === true)) ? a : null };
   });

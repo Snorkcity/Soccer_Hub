@@ -30,7 +30,8 @@ export function TrainingView({ leagueId, year, sourceToggle }: { leagueId: numbe
   const current = sessions.find(s => sessionKey(s) === f.sessionId) ?? sessions[sessions.length - 1];
   const drill = (patch: Partial<TrainingFilters>, toTab?: string) => { set(patch); if (toTab) setTab(toTab); };
 
-  const wrap = (body: ReactNode) => <div className="min-w-0 space-y-6">{sourceToggle}{body}</div>;
+  // The Matches/Training switch sits where it does on the Matches view, so it never jumps.
+  const wrap = (body: ReactNode) => <div className="min-w-0 space-y-6"><div className="py-3">{sourceToggle}</div>{body}</div>;
   if (q.isLoading) return wrap(
     <div className="space-y-4" data-testid="training-loading">
       <Skeleton className="h-16 w-full" /><Skeleton className="h-80 w-full" /><Skeleton className="h-48 w-full" />
@@ -70,9 +71,9 @@ export function TrainingView({ leagueId, year, sourceToggle }: { leagueId: numbe
 
       <Tabs value={tab} onValueChange={setTab}>
         <StickyNav testId="nav-gps-training" summary={[`GPS ${year}`, "Training", `${fmtDate(current.date)} ${current.title || "Training"}`, ({ player: "Player", team: "Team", coach: "Coach" } as Record<string, string>)[tab] + (tab !== "coach" ? ` · ${f.part === "full" ? "Full session" : TRAINING_PARTS.find(p => p.id === f.part)?.label ?? f.part}` : "")]}>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end" data-testid="training-header">
         {sourceToggle}
-        <div className="min-w-0 flex-1 sm:max-w-md">
+        <div data-testid="training-header">
+        <div className="min-w-0 sm:max-w-md">
           <p className={label}>Training session</p>
           <Select value={sessionKey(current)} onValueChange={v => set({ sessionId: v })}>
             <SelectTrigger data-testid="select-training-session"><SelectValue /></SelectTrigger>

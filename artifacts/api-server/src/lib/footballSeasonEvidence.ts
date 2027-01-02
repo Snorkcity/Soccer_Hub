@@ -7,6 +7,7 @@ export interface FootballSeasonMatchEvidence {
   date: string | null;
   badges: VeoReportBadge[];
   facts?: FootballFacts;
+  minutes?: Map<string, { value: number; source: "hub" | "veo" }>;
   passSamples?: Map<string, { located: number; finalThirdEntries: number }>;
 }
 
@@ -50,7 +51,9 @@ export function aggregateFootballSeason(records: FootballSeasonMatchEvidence[]):
     for (const [key, entry] of entries) {
       const player = players.get(key) ?? { key, name: entry.name, linkedIdentity: entry.linkedIdentity,
         appearances: null, metrics: [], matches: [] };
-      player.matches.push({ key: record.key, opponent: record.opponent, date: record.date, metrics: entry.metrics });
+      const minutes = record.minutes?.get(key);
+      player.matches.push({ key: record.key, opponent: record.opponent, date: record.date, metrics: entry.metrics,
+        minutes: minutes?.value ?? null, minutesSource: minutes?.source ?? null });
       players.set(key, player);
     }
   }
@@ -74,5 +77,5 @@ export function aggregateFootballSeason(records: FootballSeasonMatchEvidence[]):
     p.matches.sort((a, b) => (b.date ?? "").localeCompare(a.date ?? "") || a.key.localeCompare(b.key));
   }
   return { totalMatches: records.length, players: [...players.values()].sort((a, b) => a.name.localeCompare(b.name)),
-    note: "Confirmed Hub goals and assists take precedence. Veo action summaries and pass events retain separate coverage. Totals include observed values only; unavailable is not zero. Per appearance uses only the same matches with a value and a confirmed Hub appearance, and is unavailable if any observed match lacks that evidence. No minutes or per-90 rates are inferred. One saved recording per linked match (latest matching recording) is used; shirt-only identities remain match-scoped." };
+    note: "Confirmed Hub goals and assists take precedence. Veo action summaries and pass events retain separate coverage. Totals include observed values only; unavailable is not zero. Per appearance uses only the same matches with a value and a confirmed Hub appearance, and is unavailable if any observed match lacks that evidence. Per-90 chart views use recorded Hub minutes, otherwise Veo tracked time, which is an estimate. One saved recording per linked match (latest matching recording) is used; shirt-only identities remain match-scoped." };
 }

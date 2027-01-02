@@ -1,5 +1,5 @@
 // Season Report — Player view. Veo-attributed football evidence per player.
-// Counts only: no minutes, per-90, starts or subs are implied.
+// Totals are counts; the charts can optionally show a per-90 rate.
 import { useEffect, useMemo, useState } from 'react';
 import {
   useGetVeoSeasonFootball, getGetVeoSeasonFootballQueryKey,
@@ -24,11 +24,11 @@ const matchDate = (value: string | null) => {
 export function SeasonFootballPlayers({ leagueId, year, teamId, seasonId }: {
   leagueId: number; year: string; teamId: number; seasonId: number;
 }) {
-  const [recordingType, setRecordingType] = useState<VeoRecordingType>(VeoRecordingType.competitive);
+  const [recordingType, setRecordingType] = useState<VeoRecordingType | 'all'>(VeoRecordingType.competitive);
   const [playerKey, setPlayerKey] = useState('');
   useEffect(() => { setPlayerKey(''); }, [leagueId, year, teamId, seasonId, recordingType]);
 
-  const params = { leagueId, year, teamId, seasonId, recordingType };
+  const params = { leagueId, year, teamId, seasonId, ...(recordingType === 'all' ? {} : { recordingType }) };
   const { data, isLoading, isError, refetch } = useGetVeoSeasonFootball(params, {
     query: { queryKey: getGetVeoSeasonFootballQueryKey(params) },
   });
@@ -44,9 +44,10 @@ export function SeasonFootballPlayers({ leagueId, year, teamId, seasonId }: {
             <CardDescription className="text-xs">Confirmed Hub goals and assists, plus source-labelled Veo actions. Appearances require a confirmed Hub appearance; camera tagging alone does not prove one.</CardDescription>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Select value={recordingType} onValueChange={v => setRecordingType(v as VeoRecordingType)}>
+            <Select value={recordingType} onValueChange={v => setRecordingType(v as VeoRecordingType | 'all')}>
               <SelectTrigger className="w-40" data-testid="select-recording-type"><SelectValue /></SelectTrigger>
               <SelectContent>
+                <SelectItem value="all">All</SelectItem>
                 {Object.values(VeoRecordingType).map(t => <SelectItem key={t} value={t}>{TYPE_LABEL[t]}</SelectItem>)}
               </SelectContent>
             </Select>
@@ -71,7 +72,7 @@ export function SeasonFootballPlayers({ leagueId, year, teamId, seasonId }: {
           </div>
         ) : !player ? (
           <p className="rounded-md border border-dashed p-4 text-sm text-muted-foreground" data-testid="text-players-empty">
-            No player evidence for {TYPE_LABEL[recordingType].toLowerCase()} matches this season
+            No player evidence for {recordingType === 'all' ? 'any' : TYPE_LABEL[recordingType].toLowerCase()} matches this season
             {data ? ` (${data.totalMatches} match${data.totalMatches === 1 ? '' : 'es'} in scope)` : ''}.
           </p>
         ) : (

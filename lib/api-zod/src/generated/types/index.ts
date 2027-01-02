@@ -108,6 +108,7 @@ export * from './footballBreakdown';
 export * from './footballContribution';
 export * from './footballOpponentEvidence';
 export * from './footballPlayerMatch';
+export * from './footballPlayerMatchMinutesSource';
 export * from './footballPlayerMetric';
 export * from './footballSeasonEvidence';
 export * from './footballSeasonPlayer';

@@ -1578,6 +1578,17 @@ export interface FootballPlayerMetric {
   source: string;
 }
 
+/**
+ * @nullable
+ */
+export type FootballPlayerMatchMinutesSource = typeof FootballPlayerMatchMinutesSource[keyof typeof FootballPlayerMatchMinutesSource] | null;
+
+
+export const FootballPlayerMatchMinutesSource = {
+  hub: 'hub',
+  veo: 'veo',
+} as const;
+
 export interface FootballPlayerMatch {
   key: string;
   /** @nullable */
@@ -1585,6 +1596,10 @@ export interface FootballPlayerMatch {
   /** @nullable */
   date: string | null;
   metrics: FootballPlayerMetric[];
+  /** @nullable */
+  minutes?: number | null;
+  /** @nullable */
+  minutesSource?: FootballPlayerMatchMinutesSource;
 }
 
 export interface FootballSeasonPlayer {
@@ -6420,7 +6435,7 @@ teamId: number;
  * @minimum 1
  */
 seasonId: number;
-recordingType: VeoRecordingType;
+recordingType?: VeoRecordingType;
 };
 
 export type GetVeoSeasonPassProgressionParams = {

@@ -24,5 +24,5 @@ teamId: number;
  * @minimum 1
  */
 seasonId: number;
-recordingType: VeoRecordingType;
+recordingType?: VeoRecordingType;
 };

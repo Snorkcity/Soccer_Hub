@@ -3678,7 +3678,8 @@ paths:
         - { name: year, in: query, required: true, schema: { type: string, pattern: '^\d{4}$' } }
         - { name: teamId, in: query, required: true, schema: { type: integer, minimum: 1 } }
         - { name: seasonId, in: query, required: true, schema: { type: integer, minimum: 1 } }
-        - { name: recordingType, in: query, required: true, schema: { $ref: "#/components/schemas/VeoRecordingType" } }
+        # Omitted = every recording type.
+        - { name: recordingType, in: query, required: false, schema: { $ref: "#/components/schemas/VeoRecordingType" } }
       responses:
         "200":
           description: Player totals and observed-match denominators
@@ -5442,6 +5443,8 @@ components:
         metrics:
           type: array
           items: { $ref: "#/components/schemas/FootballPlayerMetric" }
+        minutes: { type: ["number", "null"] }
+        minutesSource: { type: ["string", "null"], enum: [hub, veo, null] }
     FootballSeasonPlayer:
       type: object
       required: [key, name, linkedIdentity, appearances, metrics, matches]

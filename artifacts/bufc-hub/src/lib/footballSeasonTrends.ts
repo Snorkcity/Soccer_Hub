@@ -13,6 +13,15 @@ export interface FootballTrendPoint {
   opponent: string;
   values: Record<string, number | null>;
   sources: Record<string, string>;
+  minutes: number | null;
+  minutesSource: "hub" | "veo" | null;
+}
+
+/** Shorter stints turn one action into a wild rate, so they are left out. */
+export const PER90_MIN_MINUTES = 15;
+
+export function per90(value: number | null, minutes: number | null): number | null {
+  return value == null || minutes == null || minutes < PER90_MIN_MINUTES ? null : (value * 90) / minutes;
 }
 
 export interface FootballTrendGroup {
@@ -76,7 +85,8 @@ export function buildFootballSeasonTrends(player: FootballSeasonPlayer) {
       values[key] = metric?.value != null && Number.isFinite(metric.value) && metric.value >= 0 ? metric.value : null;
       sources[key] = metric?.source || "Not recorded";
     }
-    dated.push({ key: match.key, timestamp, opponent: match.opponent || "Opponent unknown", values, sources });
+    dated.push({ key: match.key, timestamp, opponent: match.opponent || "Opponent unknown", values, sources,
+      minutes: match.minutes ?? null, minutesSource: match.minutesSource ?? null });
   }
   dated.sort((a, b) => a.timestamp - b.timestamp || a.key.localeCompare(b.key));
   const labels = new Map(player.metrics.map(m => [m.key, m.label]));

@@ -31,8 +31,9 @@ router.get("/veo/season-football", async (req, res): Promise<void> => {
   if (!season || !league || !team || await focusClubForLeagueRequest(req, leagueId) !== focusClub) {
     res.status(404).json({ error: "Campaign not found" }); return;
   }
+  // No recording type means every type.
   const hub = await db.select().from(matchesTable).where(and(eq(matchesTable.teamId, teamId),
-    eq(matchesTable.seasonId, seasonId), eq(matchesTable.matchType, recordingType)));
+    eq(matchesTable.seasonId, seasonId), recordingType ? eq(matchesTable.matchType, recordingType) : undefined));
   const linkedProofs = await db.select({
     teamId: matchesTable.teamId,
     campaignYear: sql<string>`COALESCE(${veoMatchesTable.confirmedSource}->>'campaignYear', ${seasonsTable.year}::text)`,
@@ -122,7 +123,23 @@ router.get("/veo/season-football", async (req, res): Promise<void> => {
         return player && value != null ? [{ ...player, value }] : [];
       });
     }
-    records.push({ key, date: row?.startsAt ?? match?.matchDate ?? null, opponent: row?.opponent ?? match?.opponent ?? null,
+    // Minutes for per-90 views: the Hub's recorded minutes first, otherwise Veo's
+    // tracked time. NPLB rolling subs never support minute-based figures.
+    const minutes = new Map<string, { value: number; source: "hub" | "veo" }>();
+    if (!/ACT NPLB/i.test(league.name)) {
+      const length = (periods ?? []).reduce<number>((sum, p) => sum + Math.max(0, Number((p as { duration?: unknown }).duration) || 0), 0) / 60;
+      const tracked = evidence.players.map((p, i) => ({ p, key: seasonKey(p, veoId, i) })).filter(t => t.p.team.side === "own");
+      for (const { p, key: playerKey } of tracked) {
+        const value = Number(p.metrics.minutesPlayed);
+        // Two shirts on one identity are ambiguous, and impossible durations are ignored.
+        if (tracked.filter(t => t.key === playerKey).length === 1 && value > 0 && value <= (length > 0 ? length + 1 : 180))
+          minutes.set(playerKey, { value, source: "veo" });
+      }
+      for (const p of facts?.players ?? []) {
+        if (p.minutes != null && p.minutes > 0) minutes.set(p.key, { value: p.minutes, source: "hub" });
+      }
+    }
+    records.push({ minutes, key, date: row?.startsAt ?? match?.matchDate ?? null, opponent: row?.opponent ?? match?.opponent ?? null,
       facts, passSamples, badges: [...overview.attacking.filter(b => ["goals", "assists", "dribbles"].includes(b.key)),
         ...overview.defending, ...overview.distribution.filter(b => ["completed", "forward"].includes(b.key)), ...extra] });
     }));
@@ -136,6 +153,7 @@ router.get("/veo/season-football", async (req, res): Promise<void> => {
     };
     for (const p of record.facts?.players ?? []) p.key = canonical(p.key);
     for (const badge of record.badges) for (const p of badge.breakdown?.players ?? []) p.key = canonical(p.key);
+    if (record.minutes) record.minutes = new Map([...record.minutes].map(([key, value]) => [canonical(key), value]));
     if (record.passSamples) record.passSamples = new Map([...record.passSamples].map(([key, value]) => [canonical(key), value]));
   }
   const result = aggregateFootballSeason(records);
